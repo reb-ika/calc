@@ -13,11 +13,9 @@
     "@safe-path/content": "workspace:*",
     "@safe-path/nlp": "workspace:*",
     "@safe-path/shared": "workspace:*",
-    "@safe-path/ui": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router-dom": "7.18.7",
-    "zustand": "5.0.9"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.7.0",

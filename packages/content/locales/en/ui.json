@@ -1,7 +1,40 @@
 {
-  "lang": "en",
-  "status": "source",
-  "exit": "Exit",
-  "helplineNote": "Calls appear in this phone's call history.",
-  "translationPending": "Translation pending, showing English."
+  "status": "reviewed",
+  "TODO_REVIEW": false,
+  "reviewed_by": "Sosena (Phase 3 English baseline)",
+  "reviewed_at": "2026-12-04",
+  "calculator": {
+    "title": "Calc Plus",
+    "clear": "C",
+    "equals": "="
+  },
+  "nav": {
+    "home": "Home",
+    "immediate_safety": "Immediate Safety",
+    "support_options": "Support Options",
+    "rights": "Rights",
+    "digital_safety": "Digital Safety",
+    "services": "Support Directory"
+  },
+  "actions": {
+    "exit": "Exit",
+    "talk_to_person": "Talk to a person",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "call_helpline": "Call helpline",
+    "change_language": "Language"
+  },
+  "privacy_meter": {
+    "label": "Privacy level",
+    "high": "High privacy (on-device only)",
+    "medium": "Standard privacy",
+    "low": "Shared or monitored risk"
+  },
+  "badges": {
+    "ai": "AI",
+    "draft_not_reviewed": "Draft, not reviewed",
+    "translation_pending": "Translation pending, showing English",
+    "synthetic": "SYNTHETIC DEMO"
+  }
 }

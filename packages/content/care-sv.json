@@ -1,23 +1,27 @@
 [
   {
-    "id": "care-sv-window",
-    "locale": "en",
+    "id": "care-sv-window-01",
+    "type": "care_item",
+    "category": "sexual",
+    "title": "Time-sensitive health care",
+    "body": "After sexual violence, visiting a health clinic or one-stop centre soon can help with medical care and support. You do not have to decide everything at once. TODO_REVIEW: exact medical care windows and clinical guidance must be confirmed by a nurse.",
     "status": "draft",
-    "title": "Time-sensitive clinical care",
-    "body": "Some medical options work best sooner. A health worker can explain what is available where you are. This card is not medical advice and does not replace a clinician."
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "timeframe": "TODO_REVIEW: nurse to confirm care window"
   },
   {
-    "id": "care-first-aid-limit",
-    "locale": "en",
+    "id": "care-sv-psychosocial-02",
+    "type": "care_item",
+    "category": "sexual",
+    "title": "Talking with a health worker or counsellor",
+    "body": "You may want to speak with a trained nurse or counsellor about how you are feeling and what care options are available to you. TODO_REVIEW: psychosocial care referral framing to be reviewed by a counsellor.",
     "status": "draft",
-    "title": "If you are hurt now",
-    "body": "If you can, get to a clinic or call 991. This app cannot dispatch help and cannot see your location."
-  },
-  {
-    "id": "care-hiv-pep",
-    "locale": "en",
-    "status": "draft",
-    "title": "Ask a clinician about follow-up care",
-    "body": "A clinician can talk through tests, prevention medicine, and follow-up. We do not name drugs or doses here."
+    "TODO_REVIEW": true,
+    "safety_critical": false,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"]
   }
 ]

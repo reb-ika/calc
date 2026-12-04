@@ -1,7 +1,4 @@
 {
-  "lang": "am",
-  "status": "TODO_REVIEW",
-  "exit": "TODO_REVIEW",
-  "helplineNote": "TODO_REVIEW",
-  "translationPending": "Translation pending, showing English."
+  "status": "draft",
+  "TODO_REVIEW": true
 }

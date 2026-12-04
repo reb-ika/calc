@@ -1,7 +1,7 @@
-import type { ApiError } from '@safe-path/shared';
+import type { ApiError, ErrorCode } from '@safe-path/shared';
 import type { FastifyInstance } from 'fastify';
 
-function formatSafeError(code: string, message: string): ApiError {
+function formatSafeError(code: ErrorCode, message: string): ApiError {
   return {
     error: {
       code,
@@ -16,13 +16,21 @@ export function registerErrorHandlers(app: FastifyInstance): void {
   });
 
   app.setErrorHandler((error, _request, reply) => {
-    const statusCode =
-      typeof (error as { statusCode?: unknown }).statusCode === 'number'
-        ? (error as { statusCode: number }).statusCode
-        : 500;
+    const errObj = error as { statusCode?: unknown; code?: unknown };
+    const statusCode = typeof errObj.statusCode === 'number' ? errObj.statusCode : 500;
 
     if (statusCode === 400) {
       void reply.status(400).send(formatSafeError('VALIDATION_ERROR', 'Invalid request'));
+      return;
+    }
+
+    if (statusCode === 403) {
+      void reply.status(403).send(formatSafeError('FORBIDDEN', 'Request forbidden'));
+      return;
+    }
+
+    if (statusCode === 413 || errObj.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+      void reply.status(413).send(formatSafeError('PAYLOAD_TOO_LARGE', 'Payload too large'));
       return;
     }
 

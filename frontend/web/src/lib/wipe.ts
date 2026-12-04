@@ -1,8 +1,7 @@
+// OWNER: Elsa | TASK: B6
 export function wipeLocalData(): void {
-  try {
-    sessionStorage.clear();
-    localStorage.clear();
-  } catch {
-    /* ignore */
-  }
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  const list = indexedDB?.databases?.();
+  if (list) void list.then((databases) => { databases.forEach((database) => { if (database.name) indexedDB.deleteDatabase(database.name); }); }).catch(() => undefined);
 }

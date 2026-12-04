@@ -1,17 +1,10 @@
-import { quickExit } from './quickExit.js';
-
-const IDLE_MS = 5 * 60 * 1000;
-
-export function initAutoLock(): () => void {
-  let timer = window.setTimeout(quickExit, IDLE_MS);
-  const bump = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(quickExit, IDLE_MS);
-  };
-  const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart'];
-  for (const event of events) window.addEventListener(event, bump);
-  return () => {
-    window.clearTimeout(timer);
-    for (const event of events) window.removeEventListener(event, bump);
-  };
+// OWNER: Elsa | TASK: B6
+const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
+export function initAutoLock(onLock: () => void, timeoutMs = DEFAULT_TIMEOUT_MS): () => void {
+  let timer: number | undefined;
+  const reset = () => { if (timer !== undefined) window.clearTimeout(timer); timer = window.setTimeout(onLock, timeoutMs); };
+  const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'touchstart'];
+  events.forEach((event) => window.addEventListener(event, reset, { passive: true }));
+  reset();
+  return () => { if (timer !== undefined) window.clearTimeout(timer); events.forEach((event) => window.removeEventListener(event, reset)); };
 }

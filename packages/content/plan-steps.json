@@ -1,30 +1,40 @@
 [
   {
-    "id": "plan-bag",
-    "locale": "en",
+    "id": "plan-step-safe-space-01",
+    "type": "plan_step",
+    "category": "physical",
+    "title": "Finding a safer place nearby",
+    "body": "If you feel unsafe at home, you may want to think about a place nearby where you can go, such as a trusted person's home or a public building. TODO_REVIEW: local safe-space guidance and emergency steps to be confirmed by a responder or counsellor.",
+    "steps": [
+      "Think of one or two places nearby where you feel safer.",
+      "TODO_REVIEW: add responder-reviewed exit step."
+    ],
     "status": "draft",
-    "title": "A small bag you can take",
-    "body": "If it is safe: ID copies, a little money, medication, a spare SIM or airtime, and a list of numbers written on paper. Skip anything that would put you at more risk."
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "drawer": "immediate_safety",
+    "order": 1,
+    "urgent": true
   },
   {
-    "id": "plan-signal",
-    "locale": "en",
+    "id": "plan-step-bag-02",
+    "type": "plan_step",
+    "category": "physical",
+    "title": "Keeping key items together",
+    "body": "Some people find it helpful to keep a few personal items, such as identification or spare money, in a place they can reach quickly if they decide to leave. TODO_REVIEW: practical checklist items to be reviewed by a counsellor.",
+    "steps": [
+      "Keep essential items in one easy-to-reach spot if it is safe to do so.",
+      "TODO_REVIEW: add counsellor-reviewed checklist."
+    ],
     "status": "draft",
-    "title": "A signal that means leave",
-    "body": "Agree a word or emoji with one person you trust, only if that feels safe. You can also choose not to tell anyone yet."
-  },
-  {
-    "id": "plan-place",
-    "locale": "en",
-    "status": "draft",
-    "title": "A place you could go",
-    "body": "A neighbour, a workplace, a place of worship, or a service from the directory. This list is optional. You do not have to leave to use the other cards."
-  },
-  {
-    "id": "plan-children",
-    "locale": "en",
-    "status": "draft",
-    "title": "If children are with you",
-    "body": "Think through school pickup, a trusted adult, and what you would tell them in one short sentence. There is no single right plan."
+    "TODO_REVIEW": true,
+    "safety_critical": false,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "drawer": "immediate_safety",
+    "order": 2,
+    "urgent": false
   }
 ]

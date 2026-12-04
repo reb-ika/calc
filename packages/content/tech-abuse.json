@@ -1,23 +1,28 @@
 [
   {
-    "id": "tech-accounts",
-    "locale": "en",
+    "id": "tech-abuse-monitoring-01",
+    "type": "tech_abuse_item",
+    "category": "tech_facilitated",
+    "title": "If someone may be checking your phone",
+    "body": "If you think someone can see your messages, calls, or location, you may want to use the quick exit in this app and avoid changing phone settings suddenly if that could raise suspicion. TODO_REVIEW: digital safety steps and stalkerware checks to be reviewed by a digital-safety specialist.",
     "status": "draft",
-    "title": "Accounts on a shared phone",
-    "body": "If it is safe: check whether email, cloud backup or location sharing is on. Changing a password on a watched device can increase risk. A trusted person or a service can help you plan this."
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "platform": "mobile_device"
   },
   {
-    "id": "tech-location",
-    "locale": "en",
+    "id": "tech-abuse-accounts-02",
+    "type": "tech_abuse_item",
+    "category": "tech_facilitated",
+    "title": "Protecting your online accounts",
+    "body": "You may want to review who has access to your email, social media, or shared accounts when you are in a safe place. TODO_REVIEW: account recovery and password-safety steps to be reviewed by a digital-safety specialist.",
     "status": "draft",
-    "title": "Location sharing",
-    "body": "This app never reads GPS. Other apps might. Check Maps, Find My, and family-sharing tools only if you can do so unseen."
-  },
-  {
-    "id": "tech-images",
-    "locale": "en",
-    "status": "draft",
-    "title": "Images or accounts used against you",
-    "body": "You can ask a legal officer or helpline what options exist. This app cannot take a platform down or contact a company for you."
+    "TODO_REVIEW": true,
+    "safety_critical": false,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "platform": "online_accounts"
   }
 ]

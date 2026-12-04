@@ -1,3 +1,8 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  ReceiptSignRequestSchema,
+  ReceiptSignResponseSchema,
+  ReceiptPublicKeyResponseSchema,
+  type ReceiptSignRequest,
+  type ReceiptSignResponse,
+  type ReceiptPublicKeyResponse,
+} from '@safe-path/shared';

@@ -1,59 +1,45 @@
+// OWNER: Sosi & Elsa | TASK: C2 / B8
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { join, relative } from 'node:path';
 
-const ROOT = process.cwd();
-const SKIP = new Set(['node_modules', 'dist', '.git', 'playwright-report', 'test-results']);
-const HEX = /#([0-9a-fA-F]{6})\b/g;
+const roots = ['frontend', 'packages', 'backend'];
+const ignored = new Set(['node_modules', 'dist', 'coverage', '.git']);
+const hexPattern = /#[0-9a-f]{6}\b/gi;
 
-function walk(dir: string, acc: string[]): string[] {
-  for (const name of readdirSync(dir)) {
-    if (SKIP.has(name)) continue;
-    const full = join(dir, name);
-    const stat = statSync(full);
-    if (stat.isDirectory()) walk(full, acc);
-    else if (['.css', '.ts', '.tsx', '.js', '.jsx'].includes(extname(name))) acc.push(full);
+function hueAndSaturation(hex: string): { hue: number; saturation: number } {
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const [red, green, blue] = channels;
+  const max = Math.max(red!, green!, blue!);
+  const min = Math.min(red!, green!, blue!);
+  const delta = max - min;
+  const saturation = max === 0 ? 0 : delta / max;
+  let hue = 0;
+  if (delta !== 0) {
+    if (max === red) hue = 60 * (((green! - blue!) / delta) % 6);
+    else if (max === green) hue = 60 * ((blue! - red!) / delta + 2);
+    else hue = 60 * ((red! - green!) / delta + 4);
   }
-  return acc;
+  return { hue: hue < 0 ? hue + 360 : hue, saturation };
 }
 
-function hexToHs(hex: string): { h: number; s: number } {
-  const n = Number.parseInt(hex, 16);
-  const r = ((n >> 16) & 255) / 255;
-  const g = ((n >> 8) & 255) / 255;
-  const b = (n & 255) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-  const l = (max + min) / 2;
-  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  let h = 0;
-  if (d !== 0) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  return { h, s: s * 100 };
+function filesUnder(path: string): string[] {
+  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
+    if (ignored.has(entry.name)) return [];
+    const fullPath = join(path, entry.name);
+    return entry.isDirectory() ? filesUnder(fullPath) : /\.(css|ts|tsx|js|jsx|html)$/.test(entry.name) ? [fullPath] : [];
+  });
 }
 
-const files = walk(ROOT, []);
-const hits: string[] = [];
-for (const file of files) {
-  const text = readFileSync(file, 'utf8');
-  for (const match of text.matchAll(HEX)) {
-    const hex = match[1];
-    if (!hex) continue;
-    const { h, s } = hexToHs(hex);
-    if (h >= 255 && h <= 345 && s > 10) {
-      hits.push(`${file}: #${hex} hue ${h.toFixed(1)} sat ${s.toFixed(1)}`);
+const violations: string[] = [];
+for (const root of roots) {
+  if (!statSync(root, { throwIfNoEntry: false })) continue;
+  for (const file of filesUnder(root)) {
+    const source = readFileSync(file, 'utf8');
+    for (const hex of source.match(hexPattern) ?? []) {
+      const { hue, saturation } = hueAndSaturation(hex.slice(1));
+      if (hue >= 255 && hue <= 345 && saturation > 0.1) violations.push(`${relative(process.cwd(), file)}: ${hex}`);
     }
   }
 }
-
-if (hits.length) {
-  console.error('Palette check failed (purple/violet/pink family):\n' + hits.join('\n'));
-  process.exit(1);
-}
-
-console.log(`Palette check passed (${files.length} files)`);
+if (violations.length) { console.error(`Forbidden palette colours found:\n${violations.join('\n')}`); process.exit(1); }
+console.log('Palette check passed');
