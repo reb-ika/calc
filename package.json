@@ -50,6 +50,9 @@
     "onlyBuiltDependencies": [
       "argon2",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "esbuild": "0.25.12"
+    }
   }
 }
