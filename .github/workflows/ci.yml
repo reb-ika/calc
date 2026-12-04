@@ -50,6 +50,12 @@ jobs:
       - name: Check disguise bundle guard
         run: pnpm check:disguise
 
+      - name: Check content guard
+        run: pnpm check:content
+
+      - name: Run NLP evals (danger recall >= 0.95)
+        run: pnpm eval
+
       - name: Audit dependencies
         run: pnpm audit
 
