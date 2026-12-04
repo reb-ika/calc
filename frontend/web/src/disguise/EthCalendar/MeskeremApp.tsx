@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addDaysToKey,
   type CalendarMode,
@@ -256,6 +256,54 @@ export function MeskeremApp({
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [unlockCode, setUnlockCode] = useState('');
   const [unlockError, setUnlockError] = useState('');
+  const keyBufferRef = useRef('');
+  const keyTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const clearBuffer = () => {
+      keyBufferRef.current = '';
+      if (keyTimerRef.current !== undefined) {
+        window.clearTimeout(keyTimerRef.current);
+        keyTimerRef.current = undefined;
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (unlockOpen) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      if (/^[0-9]$/.test(event.key)) {
+        const next = (keyBufferRef.current + event.key).slice(-4);
+        keyBufferRef.current = next;
+        if (keyTimerRef.current !== undefined) window.clearTimeout(keyTimerRef.current);
+        keyTimerRef.current = window.setTimeout(clearBuffer, 4000);
+        if (next === pin) {
+          clearBuffer();
+          onUnlock();
+        }
+        return;
+      }
+      if (event.key === 'Backspace') {
+        keyBufferRef.current = keyBufferRef.current.slice(0, -1);
+        return;
+      }
+      if (event.key === 'Escape') {
+        clearBuffer();
+      } else if (event.key === 'Enter' && keyBufferRef.current === pin) {
+        clearBuffer();
+        onUnlock();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      clearBuffer();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onUnlock, pin, unlockOpen]);
 
   // Audio readout state
   const [speaking, setSpeaking] = useState(false);
@@ -422,12 +470,22 @@ export function MeskeremApp({
     window.speechSynthesis.speak(utterance);
   };
 
-  const submitUnlock = () => {
-    if (unlockCode === pin) {
+  const submitUnlock = (codeToCheck = unlockCode) => {
+    if (codeToCheck === pin) {
       setUnlockOpen(false);
       onUnlock();
     } else {
       setUnlockError(copy.wrongPin);
+    }
+  };
+
+  const handleUnlockInput = (nextRaw: string) => {
+    const next = nextRaw.replace(/\D/g, '').slice(0, 4);
+    setUnlockCode(next);
+    setUnlockError('');
+    if (next.length === 4 && next === pin) {
+      setUnlockOpen(false);
+      onUnlock();
     }
   };
 
@@ -975,18 +1033,6 @@ export function MeskeremApp({
                     );
                   })}
               </div>
-              {onResetSetup && (
-                <button
-                  type="button"
-                  className="meskerem-link-btn"
-                  onClick={() => {
-                    setUnlockOpen(false);
-                    onResetSetup();
-                  }}
-                >
-                  {copy.resetSetup}
-                </button>
-              )}
               <div className="meskerem-modal-actions">
                 <button
                   type="button"
@@ -1046,26 +1092,46 @@ export function MeskeremApp({
               inputMode="numeric"
               maxLength={4}
               value={unlockCode}
-              onChange={(event) => {
-                setUnlockCode(event.target.value.replace(/\D/g, '').slice(0, 4));
-                setUnlockError('');
-              }}
+              onChange={(event) => handleUnlockInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') submitUnlock();
               }}
             />
-            {onResetSetup && (
+            <div className="meskerem-keypad" role="group" aria-label="Passcode keypad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  className="meskerem-keypad-btn"
+                  onClick={() => handleUnlockInput(unlockCode + digit)}
+                >
+                  {digit}
+                </button>
+              ))}
               <button
                 type="button"
-                className="meskerem-link-btn"
-                onClick={() => {
-                  setUnlockOpen(false);
-                  onResetSetup();
-                }}
+                className="meskerem-keypad-btn"
+                aria-label="Backspace"
+                onClick={() => handleUnlockInput(unlockCode.slice(0, -1))}
               >
-                {copy.resetSetup}
+                ⌫
               </button>
-            )}
+              <button
+                type="button"
+                className="meskerem-keypad-btn"
+                onClick={() => handleUnlockInput(unlockCode + '0')}
+              >
+                0
+              </button>
+              <button
+                type="button"
+                className="meskerem-keypad-btn"
+                aria-label="Clear"
+                onClick={() => handleUnlockInput('')}
+              >
+                C
+              </button>
+            </div>
             {onResetSetup && (
               <button
                 type="button"
@@ -1086,7 +1152,7 @@ export function MeskeremApp({
               >
                 {copy.cancel}
               </button>
-              <button type="button" className="meskerem-btn-primary" onClick={submitUnlock}>
+              <button type="button" className="meskerem-btn-primary" onClick={() => submitUnlock()}>
                 {copy.unlock}
               </button>
             </div>

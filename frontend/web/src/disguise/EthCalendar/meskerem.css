@@ -862,6 +862,26 @@
   margin-top: 4px;
 }
 
+.meskerem-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.meskerem-keypad-btn {
+  min-height: 44px !important;
+  border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.meskerem-keypad-btn:hover {
+  background: var(--m-surface-hover);
+  border-color: var(--m-primary-border);
+}
+
 .meskerem-link-btn {
   padding: 0 4px;
   min-height: 32px !important;
