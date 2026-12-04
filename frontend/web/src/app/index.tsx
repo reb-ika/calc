@@ -3,6 +3,7 @@ import type { Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
 import { KokebLogo, PasswordEyeIcon } from '../components/KokebLogo.js';
 import { initAutoLock } from '../lib/autoLock.js';
+import { getLocaleUi, isTranslationPending } from '../lib/i18n.js';
 import {
   clearDualPinStore,
   hashPin,
@@ -48,19 +49,26 @@ function Header({
   setView,
   theme,
   onToggleTheme,
+  language,
+  onChangeLanguage,
 }: {
   onExit: () => void;
   view: View;
   setView: (view: View) => void;
   theme: 'night' | 'light';
   onToggleTheme: () => void;
+  language: Language;
+  onChangeLanguage: (lang: Language) => void;
 }) {
-  const isMoreActive = ['more', 'passport', 'rights', 'vault', 'trust'].includes(view);
+  const ui = getLocaleUi(language);
+  const isMoreActive = ['more', 'passport', 'rights', 'vault', 'trust', 'picture_cards'].includes(
+    view,
+  );
   const links: [View, string, boolean][] = [
-    ['helper', 'Help Chat', view === 'helper'],
-    ['care', 'Care (72h)', view === 'care'],
-    ['directory', 'Support', view === 'directory'],
-    ['more', 'More', isMoreActive],
+    ['helper', ui.helper.title, view === 'helper'],
+    ['care', ui.nav.care, view === 'care'],
+    ['directory', ui.nav.support, view === 'directory'],
+    ['more', ui.nav.more, isMoreActive],
   ];
 
   return (
@@ -83,6 +91,17 @@ function Header({
         ))}
       </nav>
       <div className="header-actions">
+        <select
+          aria-label="App language"
+          className="lang-select"
+          value={language}
+          onChange={(e) => onChangeLanguage(e.target.value as Language)}
+        >
+          <option value="en">EN</option>
+          <option value="am">አማርኛ</option>
+          <option value="om">Afaan Oromoo (Draft)</option>
+          <option value="ti">ትግርኛ (Draft)</option>
+        </select>
         <button
           type="button"
           className="sp-theme-btn"
@@ -92,7 +111,7 @@ function Header({
           {theme === 'night' ? 'Light' : 'Night'}
         </button>
         <button type="button" className="exit" onClick={onExit}>
-          Exit
+          {ui.actions.exit}
         </button>
       </div>
     </header>
@@ -237,13 +256,22 @@ export default function ProtectedApp() {
         setView={setView}
         theme={theme}
         onToggleTheme={toggleTheme}
+        language={language}
+        onChangeLanguage={setLanguage}
       />
+
+      {isTranslationPending(language) && (
+        <p className="notice" role="status">
+          {getLocaleUi(language).badges.translation_pending} ({language})
+        </p>
+      )}
 
       <div className="sp-content">
         {view === 'helper' && (
           <HelperPage
             language={language}
             timingStatus={timingStatus}
+            onNavigate={(target) => setView(target)}
             onTalkToPerson={() => setView('directory')}
             onOpenCare={() => setView('care')}
             onOpenMore={() => setView('more')}
@@ -255,9 +283,12 @@ export default function ProtectedApp() {
           />
         )}
 
-        {view === 'care' && <CarePage onTalkToPerson={() => setView('directory')} />}
+        {view === 'care' && (
+          <CarePage language={language} onTalkToPerson={() => setView('directory')} />
+        )}
         {view === 'directory' && (
           <DirectoryPage
+            language={language}
             onRouteToOrg={(serviceId) => {
               setPassportTargetServiceId(serviceId);
               setView('passport');

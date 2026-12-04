@@ -1,4 +1,4 @@
-import type { Service } from '@safe-path/shared';
+import type { Language, Service } from '@safe-path/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { createApiClient } from '../../lib/api.js';
 import {
@@ -11,7 +11,14 @@ import {
 
 type FilterTab = 'all' | SupportCategory;
 
-export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: string) => void }) {
+export function DirectoryPage({
+  language = 'en',
+  onRouteToOrg,
+}: {
+  language?: Language;
+  onRouteToOrg?: (serviceId: string) => void;
+}) {
+  const isAm = language === 'am';
   const [category, setCategory] = useState<FilterTab>('all');
   const [region, setRegion] = useState('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -81,18 +88,25 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
     return 0;
   });
 
-  const tabs: Array<[FilterTab, string]> = [
-    ['all', 'All in Ethiopia'],
-    ['one_stop_center', 'One-Stop Centers'],
-    ['girls_women_org', 'Girls & Women Support'],
-    ['helpline', 'Toll-Free & Helplines'],
-  ];
+  const tabs: Array<[FilterTab, string]> = isAm
+    ? [
+        ['all', 'ሁሉም በኢትዮጵያ'],
+        ['one_stop_center', 'One-Stop ማዕከላት'],
+        ['girls_women_org', 'የሴቶች እና ልጃገረዶች ድጋፍ'],
+        ['helpline', 'ነጻ የእርዳታ መስመሮች'],
+      ]
+    : [
+        ['all', 'All in Ethiopia'],
+        ['one_stop_center', 'One-Stop Centers'],
+        ['girls_women_org', 'Girls & Women Support'],
+        ['helpline', 'Toll-Free & Helplines'],
+      ];
 
   return (
     <section aria-label="Ethiopia support directory">
       <div className="sp-support-head">
         <div className="banner-row">
-          <h1>Ethiopia Support &amp; One-Stop Centers</h1>
+          <h1>{isAm ? 'የኢትዮጵያ የድጋፍ እና One-Stop ማዕከላት' : 'Ethiopia Support & One-Stop Centers'}</h1>
           {apiServices.length > 0 && (
             <span className="badge warn">
               {apiFallback ? 'OFFLINE FALLBACK' : 'LIVE CAPACITY SYNCED'}
@@ -100,8 +114,9 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
           )}
         </div>
         <p className="notice">
-          Confidential One-Stop Centers, safe houses, and women &amp; girls support organizations
-          registered in the Safe Path network.
+          {isAm
+            ? 'በመላው ኢትዮጵያ የሚገኙ ሚስጥራዊ One-Stop ማዕከላት፣ የደህንነት መጠለያዎች እና የሴቶችና ልጃገረዶች የድጋፍ ድርጅቶች።'
+            : 'Confidential One-Stop Centers, safe houses, and women & girls support organizations registered in the Safe Path network.'}
         </p>
       </div>
 
@@ -125,7 +140,7 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
         >
           {regions.map((reg) => (
             <option key={reg} value={reg}>
-              {reg === 'all' ? 'All regions' : reg}
+              {reg === 'all' ? (isAm ? 'ሁሉም ክልሎች' : 'All regions') : reg}
             </option>
           ))}
         </select>
@@ -140,10 +155,16 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
               <div className="sp-support-main">
                 <span className="sp-support-eyebrow">
                   {item.category === 'one_stop_center'
-                    ? 'ONE-STOP CENTER'
+                    ? isAm
+                      ? 'ONE-STOP ማዕከል'
+                      : 'ONE-STOP CENTER'
                     : item.category === 'helpline'
-                      ? 'ETHIOPIA HELPLINE'
-                      : 'GIRLS & WOMEN SUPPORT'}
+                      ? isAm
+                        ? 'የኢትዮጵያ እርዳታ መስመር'
+                        : 'ETHIOPIA HELPLINE'
+                      : isAm
+                        ? 'የሴቶች እና ልጃገረዶች ድጋፍ'
+                        : 'GIRLS & WOMEN SUPPORT'}
                   {' · '}
                   {item.region.toUpperCase()}
                   {live ? ` · ${live.capacity_status.toUpperCase()}` : ''}
@@ -152,21 +173,24 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
                 {item.id === nearestMatch.resource.id && (
                   <span className="sp-nearest-pill">Nearest to {nearestMatch.cityLabel}</span>
                 )}
-                <h2>{item.name}</h2>
-                <p>{item.services}</p>
+                <h2>{isAm ? item.nameAm : item.name}</h2>
+                <p>{isAm ? item.servicesAm : item.services}</p>
                 {isExpanded && (
                   <p className="hint">
-                    <strong>Amharic:</strong> {item.nameAm} — {item.servicesAm}
+                    <strong>{isAm ? 'English:' : 'Amharic:'}</strong>{' '}
+                    {isAm
+                      ? `${item.name} — ${item.services}`
+                      : `${item.nameAm} — ${item.servicesAm}`}
                   </p>
                 )}
               </div>
 
               <div className="sp-support-meta">
                 <span>
-                  <strong>Location:</strong> {item.city}
+                  <strong>{isAm ? 'አድራሻ፦' : 'Location:'}</strong> {item.city}
                 </span>
                 <span>
-                  <strong>Languages:</strong> {item.languages}
+                  <strong>{isAm ? 'ቋንቋዎች፦' : 'Languages:'}</strong> {item.languages}
                 </span>
               </div>
 
@@ -182,7 +206,7 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
                 )}
                 {item.phone && (
                   <a className="sp-outline-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
-                    Call {item.phone}
+                    {isAm ? `ደውል ${item.phone}` : `Call ${item.phone}`}
                   </a>
                 )}
                 {item.website && (
@@ -192,7 +216,7 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Visit website
+                    {isAm ? 'ድረ-ገጽ ክፈት' : 'Visit website'}
                   </a>
                 )}
                 {!item.phone && !item.website && (
@@ -201,7 +225,13 @@ export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: str
                     className="sp-outline-pill"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
                   >
-                    {isExpanded ? 'Hide details' : 'View details'}
+                    {isAm
+                      ? isExpanded
+                        ? 'ዝርዝር ደብቅ'
+                        : 'ዝርዝር ይመልከቱ'
+                      : isExpanded
+                        ? 'Hide details'
+                        : 'View details'}
                   </button>
                 )}
               </div>

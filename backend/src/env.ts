@@ -35,6 +35,7 @@ const EnvSchema = z
       .transform((value) => value === 'true'),
     AI_MODEL: z.string().default(''),
     ANTHROPIC_API_KEY: z.string().default(''),
+    GOOGLE_API_KEY: z.string().default(''),
     STAFF_MFA_REQUIRED: z
       .enum(['true', 'false'])
       .default('true')

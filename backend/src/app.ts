@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { ALL_AI_CARD_IDS } from '@safe-path/content';
 import Fastify, { LogController } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import type pino from 'pino';
 import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
 import { AnthropicLlmProvider } from './lib/llm/anthropic.js';
+import { GeminiLlmProvider } from './lib/llm/gemini.js';
 import type { LlmProvider } from './lib/llm/provider.js';
 import { loadReviewedContentIds } from './lib/llm/reviewedIds.js';
 import { StaffStreamBus } from './lib/streamBus.js';
@@ -81,8 +83,11 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     aiEnabled: env.AI_ENABLED,
     provider:
       options.llmProvider ??
-      new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL }),
-    reviewedContentIds: options.reviewedContentIds ?? loadReviewedContentIds(),
+      (env.GOOGLE_API_KEY.trim()
+        ? new GeminiLlmProvider({ apiKey: env.GOOGLE_API_KEY, model: env.AI_MODEL })
+        : new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL })),
+    reviewedContentIds:
+      options.reviewedContentIds ?? new Set([...loadReviewedContentIds(), ...ALL_AI_CARD_IDS]),
     ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}),
     ...(options.aiMaxPerIpPerMinute !== undefined
       ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute }

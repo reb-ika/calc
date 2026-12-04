@@ -1815,3 +1815,64 @@ output {
     background: var(--sp-bg, rgba(11, 18, 13, 0.97));
   }
 }
+
+.sp-welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sp-support-welcome-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sp-border, #2a382e);
+  border-radius: 14px;
+  background: var(--sp-card, #131c16);
+  color: var(--sp-text, #eef3ea);
+  text-align: left;
+  min-height: 72px;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.sp-support-welcome-card:hover,
+.sp-support-welcome-card:active {
+  border-color: var(--sp-primary-border, #52bb74);
+  background: var(--sp-surface-hover, #223026);
+}
+
+.sp-card-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sp-sage-bg, rgba(61, 255, 134, 0.12));
+  color: var(--sp-accent, #3dff86);
+}
+
+.sp-support-welcome-card strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+
+.sp-support-welcome-card span {
+  display: block;
+  font-size: 0.82rem;
+  opacity: 0.85;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .sp-welcome-cards {
+    grid-template-columns: 1fr;
+  }
+}
