@@ -375,3 +375,352 @@ export async function seedDatabase(db: DbClient, appEncryptionKey: string): Prom
     createdStaff,
   };
 }
+
+export const PARTNER_ORG_SERVICES_SEED: readonly Omit<Service, 'verified_by' | 'verified_at'>[] = [
+  {
+    id: 'gandhi-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Gandhi Memorial Hospital One-Stop Center (SYNTHETIC DEMO)',
+      am: 'ጋንዲ መታሰቢያ ሆስፒታል የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Tajaajila Tokko Hospitaala Gaandii',
+      ti: 'ሆስፒታል ጋንዲ ማእከል ሓደ መስኮት',
+    },
+    region: 'Addis Ababa',
+    zone: 'Kirkos',
+    woreda: 'Addis Ababa Central',
+    landmark: 'Gandhi Memorial Hospital Campus (DEMO)',
+    phone_public: 'SYNTHETIC-GANDHI',
+    hours: '24/7 confidential medical care (72h PEP), counseling & legal desk',
+    languages: ['en', 'am', 'om'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01', 'rightnow-placeholder-01'],
+  },
+  {
+    id: 'menelik-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Menelik II Referral Hospital One-Stop Center (SYNTHETIC DEMO)',
+      am: 'ዳግማዊ ምኒልክ ሪፈራል ሆስፒታል የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Hospitaala Miiniilik II',
+      ti: 'ሆስፒታል ዳግማይ ምኒልክ ማእከል ሓደ መስኮት',
+    },
+    region: 'Addis Ababa',
+    zone: 'Yeka',
+    woreda: 'Yeka Sub-City',
+    landmark: 'Menelik II Hospital Grounds (DEMO)',
+    phone_public: 'SYNTHETIC-MENELIK',
+    hours: '24/7 medical treatment, counseling & legal linkage',
+    languages: ['en', 'am', 'om'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'tirunesh-beijing-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Tirunesh Beijing Hospital One-Stop Center (SYNTHETIC DEMO)',
+      am: 'ጥሩነሽ ቤጂንግ ሆስፒታል የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Hospitaala Xirunash Beejing',
+      ti: 'ሆስፒታል ጥሩነሽ ቤጂንግ ማእከል ሓደ መስኮት',
+    },
+    region: 'Addis Ababa',
+    zone: 'Akaki Kality',
+    woreda: 'Akaki Kality',
+    landmark: 'Tirunesh Beijing Campus (DEMO)',
+    phone_public: 'SYNTHETIC-TIRUNESH',
+    hours: '24/7 hospital care & counseling',
+    languages: ['en', 'am', 'om'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'adama-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Adama Hospital Medical College One-Stop Center (SYNTHETIC DEMO)',
+      am: 'አዳማ ሆስፒታል ሜዲካል ኮሌጅ የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Tajaajila Tokko Hospitaala Adaamaa',
+      ti: 'ሆስፒታል ኣዳማ ማእከል ሓደ መስኮት',
+    },
+    region: 'Oromia',
+    zone: 'Adama',
+    woreda: 'Adama City',
+    landmark: 'Adama Hospital Medical College (DEMO)',
+    phone_public: 'SYNTHETIC-ADAMA',
+    hours: '24/7 medical care, counseling & legal support',
+    languages: ['om', 'am', 'en'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'hawassa-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Hawassa University Hospital One-Stop Center (SYNTHETIC DEMO)',
+      am: 'ሀዋሳ ዩኒቨርሲቲ ሆስፒታል የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Hospitaala Yuunivarsiitii Hawaasaa',
+      ti: 'ሆስፒታል ዩኒቨርሲቲ ሃዋሳ ማእከል ሓደ መስኮት',
+    },
+    region: 'Sidama',
+    zone: 'Hawassa',
+    woreda: 'Hawassa City',
+    landmark: 'Hawassa Referral Hospital (DEMO)',
+    phone_public: 'SYNTHETIC-HAWASSA',
+    hours: '24/7 emergency medical care & referrals',
+    languages: ['am', 'en'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'bahirdar-osc',
+    type: 'one_stop_centre',
+    names: {
+      en: 'Felege Hiwot & Tibebe Ghion One-Stop Center (SYNTHETIC DEMO)',
+      am: 'ፈለገ ሕይወት እና ጥበበ ግዮን የአንድ መስኮት ማዕከል',
+      om: 'Giddugala Baahir Daar',
+      ti: 'ማእከል ሓደ መስኮት ባህር ዳር',
+    },
+    region: 'Amhara',
+    zone: 'Bahir Dar',
+    woreda: 'Bahir Dar City',
+    landmark: 'Hospital One-Stop Unit (DEMO)',
+    phone_public: 'SYNTHETIC-BAHIRDAR',
+    hours: '24/7 trauma care, medical exam & psychosocial support',
+    languages: ['am', 'en'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'awsad-shelter',
+    type: 'shelter',
+    names: {
+      en: "AWSAD (Association for Women's Sanctuary & Development) (SYNTHETIC DEMO)",
+      am: 'አውሳድ (የሴቶች መጠለያና ልማት ማኅበር)',
+      om: 'AWSAD Mana Eegumsaa Dubartootaa',
+      ti: 'ኣውሳድ (መዕቆቢ ኣንስቲ)',
+    },
+    region: 'Nationwide',
+    zone: 'Addis Ababa & Regional Branches',
+    woreda: 'Intake by safe referral',
+    landmark: 'Confidential Shelter Network (DEMO)',
+    phone_public: 'SYNTHETIC-AWSAD',
+    hours: '24/7 safe house intake, trauma healing, legal & medical help',
+    languages: ['en', 'am', 'om', 'ti'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'limited',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['rightnow-placeholder-02'],
+  },
+  {
+    id: 'oprifs-girls',
+    type: 'shelter',
+    names: {
+      en: 'OPRIFS (Safe Homes & Girls Protection) (SYNTHETIC DEMO)',
+      am: 'ኦፕሪፍስ (የልጃገረዶች እና ሴቶች ጥበቃ እና መጠለያ)',
+      om: 'OPRIFS Eegumsa Shamarranii',
+      ti: 'ኦፕሪፍስ (ሓለዋ ደቂ ኣንስትዮ)',
+    },
+    region: 'Addis Ababa',
+    zone: 'Addis Ababa',
+    woreda: 'Safe Home Network',
+    landmark: 'Safe House Desk (DEMO)',
+    phone_public: 'SYNTHETIC-OPRIFS',
+    hours: 'Safe homes, counseling & reintegration',
+    languages: ['en', 'am', 'om'],
+    female_staff: true,
+    accessibility: [],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['rightnow-placeholder-02'],
+  },
+  {
+    id: 'ewla-legal',
+    type: 'free_legal_aid',
+    names: {
+      en: 'EWLA Legal Aid Offices (SYNTHETIC DEMO)',
+      am: 'የኢትዮጵያ የሴቶች ሕግ ባለሙያዎች ማኅበር ቢሮዎች',
+      om: 'Waajjira Gargaarsa Seeraa EWLA',
+      ti: 'ቤት ጽሕፈት ሕጋዊ ሓገዝ EWLA',
+    },
+    region: 'Nationwide',
+    zone: 'Addis Ababa & Regional Chapters',
+    woreda: 'Legal Aid Desk',
+    landmark: 'EWLA Center (DEMO)',
+    phone_public: 'SYNTHETIC-EWLA',
+    hours: 'Mon-Fri free legal representation & court accompaniment',
+    languages: ['en', 'am', 'om', 'ti'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['rights-placeholder-01'],
+  },
+  {
+    id: 'ewla-7711',
+    type: 'hotline',
+    names: {
+      en: 'EWLA National Helpline Desk (SYNTHETIC DEMO)',
+      am: 'የኢትዮጵያ የሴቶች ሕግ ባለሙያዎች ማኅበር የእርዳታ መስመር',
+      om: 'Toora Bilbilaa Bilisaa EWLA',
+      ti: 'ነጻ መስመር ሓገዝ EWLA',
+    },
+    region: 'Nationwide',
+    zone: 'National Desk',
+    woreda: 'Remote Intake',
+    landmark: 'Toll-Free Dispatch Desk (DEMO)',
+    phone_public: 'SYNTHETIC-7711',
+    hours: 'Free legal advice, crisis counseling & referrals',
+    languages: ['en', 'am', 'om', 'ti'],
+    female_staff: true,
+    accessibility: [],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['rights-placeholder-01'],
+  },
+  {
+    id: 'fgae-youth',
+    type: 'health_facility',
+    names: {
+      en: 'FGAE Confidential Health & Youth Clinics (SYNTHETIC DEMO)',
+      am: 'የኢትዮጵያ ቤተሰብ መምሪያ ማኅበር (FGAE)',
+      om: 'Kiliniika Fayyaa FGAE',
+      ti: 'ክሊኒክ ጥዕና FGAE',
+    },
+    region: 'Nationwide',
+    zone: 'Addis Ababa & Regional Clinics',
+    woreda: 'Clinic Network',
+    landmark: 'Youth Clinic Desk (DEMO)',
+    phone_public: 'SYNTHETIC-FGAE',
+    hours: 'Confidential women & youth health clinics',
+    languages: ['en', 'am', 'om', 'ti'],
+    female_staff: true,
+    accessibility: ['step_free_entry'],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-01'],
+  },
+  {
+    id: 'setaweet',
+    type: 'psychosocial',
+    names: {
+      en: 'Setaweet Movement Psychosocial Desk (SYNTHETIC DEMO)',
+      am: 'ሴታዊት ንቅናቄ',
+      om: 'Sochii Setaweet',
+      ti: 'ምንቅስቓስ ሰታዊት',
+    },
+    region: 'Addis Ababa',
+    zone: 'Addis Ababa',
+    woreda: 'Counseling Center',
+    landmark: 'Psychosocial Hub (DEMO)',
+    phone_public: 'SYNTHETIC-SETAWEET',
+    hours: 'Psychosocial support circles & advocacy',
+    languages: ['am', 'en'],
+    female_staff: true,
+    accessibility: [],
+    capacity_status: 'available',
+    source: 'PARTNER_DEMO_SEED',
+    synthetic: true,
+    content_ids: ['care-placeholder-02'],
+  },
+];
+
+const PARTNER_STAFF_SPECS: readonly SeedStaffSpec[] = [
+  { email: 'gandhi@synthetic.local', role: 'nurse', serviceId: 'gandhi-osc' },
+  { email: 'menelik@synthetic.local', role: 'nurse', serviceId: 'menelik-osc' },
+  { email: 'adama@synthetic.local', role: 'nurse', serviceId: 'adama-osc' },
+  { email: 'awsad@synthetic.local', role: 'shelter_coordinator', serviceId: 'awsad-shelter' },
+  { email: 'oprifs@synthetic.local', role: 'shelter_coordinator', serviceId: 'oprifs-girls' },
+  { email: 'ewla@synthetic.local', role: 'legal_officer', serviceId: 'ewla-legal' },
+  { email: 'setaweet@synthetic.local', role: 'counsellor', serviceId: 'setaweet' },
+];
+
+export async function seedPartnerOrganizations(
+  db: DbClient,
+  appEncryptionKey: string,
+): Promise<SeedResult> {
+  assertSafeSeedEnvironment();
+  for (const svc of PARTNER_ORG_SERVICES_SEED) {
+    await db
+      .insert(services)
+      .values({
+        ...svc,
+        verified_by: null,
+        verified_at: null,
+      })
+      .onConflictDoNothing({ target: services.id });
+  }
+
+  const createdStaff: SeededStaffCredential[] = [];
+
+  for (const spec of PARTNER_STAFF_SPECS) {
+    const existing = await db
+      .select({ id: staffUsers.id })
+      .from(staffUsers)
+      .where(eq(staffUsers.email, spec.email))
+      .limit(1);
+
+    if (existing.length > 0) {
+      continue;
+    }
+
+    const password = randomBytes(12).toString('base64url');
+    const passwordHash = await hashSecretArgon2id(password);
+    const totpSecret = generateSecret();
+    const totpSecretEnc = encryptAes256Gcm(totpSecret, appEncryptionKey);
+
+    await db
+      .insert(staffUsers)
+      .values({
+        email: spec.email,
+        role: spec.role,
+        service_id: spec.serviceId,
+        password_hash: passwordHash,
+        totp_secret_enc: totpSecretEnc,
+      })
+      .onConflictDoNothing({ target: staffUsers.email });
+
+    createdStaff.push({
+      email: spec.email,
+      role: spec.role,
+      serviceId: spec.serviceId,
+      password,
+      totpSecret,
+    });
+  }
+
+  return {
+    servicesCount: PARTNER_ORG_SERVICES_SEED.length,
+    createdStaff,
+  };
+}

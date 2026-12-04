@@ -6,8 +6,11 @@ import { getLocaleUi, tUi } from '../../lib/i18n.js';
 import { createAsrProvider } from '../../lib/voice/asr.js';
 import { createTtsProvider } from '../../lib/voice/tts.js';
 import {
+  detectTimezoneLocation,
   ETHIOPIA_SUPPORT_RESOURCES,
+  findNearestSupportResource,
   type EthiopiaSupportResource,
+  type GeoCoords,
 } from '../data/ethiopiaSupport.js';
 import { CardIcon } from './CardIcon.js';
 import {
@@ -29,7 +32,7 @@ type StructuredReport = {
   location: string;
   concernSummary: string;
   supportNeeded: string;
-  recommendedContacts: Array<{ name: string; phone?: string; city: string }>;
+  recommendedContacts: Array<{ id: string; name: string; phone?: string; city: string }>;
   plainText: string;
 };
 
@@ -102,6 +105,7 @@ const ETHIOPIAN_PLACES = [
   'dire dawa',
   'gondar',
   'jimma',
+  'durame',
   'oromia',
   'amhara',
   'sidama',
@@ -125,19 +129,6 @@ function nearestEthiopianCity(lat: number, lon: number): string {
   }
   return `${closest.name}, Ethiopia`;
 }
-
-function detectInitialLocation(): string {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz === 'Africa/Addis_Ababa') {
-      return 'Addis Ababa, Ethiopia';
-    }
-  } catch {
-    // Ignore Intl errors
-  }
-  return 'Ethiopia';
-}
-
 function detectPlaceInText(text: string): string | null {
   const lower = text.toLowerCase();
   for (const place of ETHIOPIAN_PLACES) {
@@ -208,6 +199,7 @@ function buildStructuredReport(
   language: Language,
   timingStatus: TimingStatus,
   detectedLocation: string,
+  coords: GeoCoords | null,
 ): StructuredReport {
   const combined = userHistory.join(' | ');
   const analysis = analyzeMessage(combined || 'Support request', { languageHint: language });
@@ -242,23 +234,30 @@ function buildStructuredReport(
     needs.push('Confidential Counseling, Medical Check, and Safe Referral');
   }
 
-  const locLower = finalLocation.toLowerCase();
-  const matchedPlaces = ETHIOPIA_SUPPORT_RESOURCES.filter((item) => {
-    if (
-      item.city.toLowerCase().split(',')[0] &&
-      locLower.includes(item.city.toLowerCase().split(',')[0]!)
-    ) {
-      return true;
-    }
-    return (
-      item.id === 'ewla-7711' ||
-      item.id === 'gandhi-osc' ||
-      item.id === 'awsad-shelter' ||
-      item.id === 'oprifs-girls'
-    );
-  }).slice(0, 4);
+  const nearestCenter = findNearestSupportResource({
+    coords: textPlace ? null : coords,
+    locationText: finalLocation,
+  });
+  const nearestCallable = findNearestSupportResource({
+    coords: textPlace ? null : coords,
+    locationText: finalLocation,
+    requirePhone: true,
+  });
+  const matchedPlaces = Array.from(
+    new Map(
+      [
+        nearestCenter.resource,
+        nearestCallable.resource,
+        ...ETHIOPIA_SUPPORT_RESOURCES.filter(
+          (item) =>
+            item.id === 'ewla-7711' || item.id === 'awsad-shelter' || item.id === 'oprifs-girls',
+        ),
+      ].map((r) => [r.id, r]),
+    ).values(),
+  ).slice(0, 4);
 
   const recommendedContacts = matchedPlaces.map((m) => ({
+    id: m.id,
     name: m.name,
     city: m.city,
     ...(m.phone ? { phone: m.phone } : {}),
@@ -296,6 +295,7 @@ export function HelperPage({
   onTalkToPerson,
   onOpenCare,
   onOpenMore,
+  onPreparePassport,
 }: {
   language: Language;
   timingStatus: TimingStatus;
@@ -303,13 +303,16 @@ export function HelperPage({
   onTalkToPerson: () => void;
   onOpenCare: () => void;
   onOpenMore: () => void;
+  onPreparePassport?: (summaryText: string, serviceId?: string) => void;
 }) {
   const [input, setInput] = useState('');
   const [userHistory, setUserHistory] = useState<string[]>([]);
   const [reportOffered, setReportOffered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [detectedLocation, setDetectedLocation] = useState<string>(detectInitialLocation);
+  const [detectedCoords, setDetectedCoords] = useState<GeoCoords | null>(null);
+  const [detectedLocation, setDetectedLocation] = useState<string>(detectTimezoneLocation);
   const [showCardsGrid, setShowCardsGrid] = useState(true);
+  const isAm = language === 'am';
   const enUi = useMemo(() => getLocaleUi(language), [language]);
   const [sessionId] = useState(() => `web-${crypto.randomUUID()}`);
 
@@ -345,7 +348,9 @@ export function HelperPage({
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         const city = nearestEthiopianCity(pos.coords.latitude, pos.coords.longitude);
+        setDetectedCoords(coords);
         setDetectedLocation(city);
         setMessages((prev) =>
           prev.map((m) => (m.report ? { ...m, report: { ...m.report, location: city } } : m)),
@@ -358,6 +363,17 @@ export function HelperPage({
     );
   };
 
+  const nearestOneStop = findNearestSupportResource({
+    coords: detectedCoords,
+    locationText: detectedLocation,
+    category: 'one_stop_center',
+  });
+  const nearestCallable = findNearestSupportResource({
+    coords: detectedCoords,
+    locationText: detectedLocation,
+    requirePhone: true,
+  });
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
@@ -368,6 +384,7 @@ export function HelperPage({
   ]);
 
   useEffect(() => {
+    const nearestLabel = `${nearestOneStop.resource.name} (${nearestOneStop.cityLabel})`;
     if (timingStatus === 'within72') {
       setMessages((prev) => {
         if (prev.some((m) => m.id === 'timing-72h')) return prev;
@@ -376,7 +393,10 @@ export function HelperPage({
           {
             id: 'timing-72h',
             role: 'assistant',
-            text: 'Since you mentioned it has been within 72 hours, you may want to look at the 72-hour Care guide or One-Stop Centers in the Support directory. Care is always available.',
+            text:
+              language === 'am'
+                ? `በ72 ሰዓት ውስጥ ስለሆነ በአቅራቢያዎ ባለው የአንድ መስኮት ማዕከል (${nearestOneStop.resource.nameAm}) ወይም በሌሎች የኢትዮጵያ ማዕከላት ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ።`
+                : `Since it has been within 72 hours, free confidential care is available at your nearest center — ${nearestLabel} — as well as One-Stop Centers across Ethiopia. Would you like to talk here first or check the 72h care guide?`,
             actions: ['care', 'support'],
           },
         ];
@@ -395,7 +415,13 @@ export function HelperPage({
         ];
       });
     }
-  }, [timingStatus]);
+  }, [
+    language,
+    nearestOneStop.cityLabel,
+    nearestOneStop.resource.name,
+    nearestOneStop.resource.nameAm,
+    timingStatus,
+  ]);
 
   const handleCardSelect = (card: SupportWelcomeCard) => {
     const localizedTitle = tUi(language, card.titleKey, card.title);
@@ -424,7 +450,13 @@ export function HelperPage({
   };
 
   const appendReportCard = (history: string[]) => {
-    const report = buildStructuredReport(history, language, timingStatus, detectedLocation);
+    const report = buildStructuredReport(
+      history,
+      language,
+      timingStatus,
+      detectedLocation,
+      detectedCoords,
+    );
     setMessages((prev) => [
       ...prev,
       {
@@ -534,8 +566,14 @@ export function HelperPage({
         {
           id: replyId,
           role: 'assistant',
-          aiBadge: 'AI · Immediate Safety (Helplines First)',
-          text: 'Is it safe for you to continue chatting right now? Your safety comes first—the emergency card and confidential helplines are below, and you can press Esc anytime.',
+          aiBadge:
+            language === 'am'
+              ? 'AI · አስቸኳይ ደህንነት (እርዳታ መስመር ቅድሚያ)'
+              : 'AI · Immediate Safety (Helplines First)',
+          text:
+            language === 'am'
+              ? 'አሁን ውይይቱን መቀጠል ለእርስዎ ደህና ነው? ደህንነትዎ ቅድሚያ ይሰጠዋል—የአስቸኳይ ደህንነት ካርድ እና ሚስጥራዊ የእርዳታ መስመሮች ከታች አሉ፤ በማንኛውም ጊዜ Esc መጫን ይችላሉ።'
+              : 'Is it safe for you to continue chatting right now? Your safety comes first—the emergency card and confidential helplines are below, and you can press Esc anytime.',
           cards: emergencyCards,
           suggestedCenters: pickSuggestedCenters(analysis.category, true),
           actions: ['confirm_report', 'decline_report', 'support'],
@@ -820,6 +858,47 @@ export function HelperPage({
           </button>
         </div>
 
+        <div className="sp-aside-card" aria-label="Nearest support center">
+          <div className="sp-aside-nearest-row">
+            <p className="sp-aside-eyebrow">
+              {isAm
+                ? `በአቅራቢያዎ ያለ ማዕከል · ${nearestOneStop.cityLabel}`
+                : `NEAREST TO YOU · ${nearestOneStop.cityLabel.toUpperCase()}`}
+            </p>
+            <span className="sp-nearest-pill">{isAm ? 'በጣም ቅርብ' : 'Nearest'}</span>
+          </div>
+          <h3 className="sp-aside-center-name">
+            {isAm ? nearestOneStop.resource.nameAm : nearestOneStop.resource.name}
+          </h3>
+          <p className="sp-aside-desc">
+            {nearestOneStop.distanceKm !== null
+              ? isAm
+                ? `ከአካባቢዎ (~${nearestOneStop.distanceKm} ኪ.ሜ) በጣም ቅርብ የሆነ ማዕከል።`
+                : `Suggested as the nearest One-Stop Center to your location (~${nearestOneStop.distanceKm} km).`
+              : isAm
+                ? `${nearestOneStop.cityLabel} አካባቢ በጣም ቅርብ የሆነ ማዕከል።`
+                : `Suggested as your nearest center in ${nearestOneStop.cityLabel}.`}
+          </p>
+          {nearestCallable.resource.phone && (
+            <>
+              {nearestCallable.resource.id !== nearestOneStop.resource.id && (
+                <p className="sp-aside-desc">
+                  <strong>{isAm ? 'የቅርብ የስልክ መስመር፡' : 'Nearest call line:'}</strong>{' '}
+                  {isAm ? nearestCallable.resource.nameAm : nearestCallable.resource.name}
+                </p>
+              )}
+              <a
+                className="sp-aside-call"
+                href={`tel:${nearestCallable.resource.phone.replace(/\s+/g, '')}`}
+              >
+                {isAm
+                  ? `ይደውሉ ${nearestCallable.resource.phone}`
+                  : `Call ${nearestCallable.resource.phone}`}
+              </a>
+            </>
+          )}
+        </div>
+
         <div className="sp-aside-card">
           <p className="sp-aside-eyebrow">
             {language === 'am' ? 'ብሔራዊ የእርዳታ መስመር' : 'NATIONAL HELPLINE'}
@@ -1027,8 +1106,17 @@ export function HelperPage({
                     </p>
                     <ul className="sp-report-list">
                       {msg.report.recommendedContacts.map((c) => (
-                        <li key={c.name}>
-                          {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city})
+                        <li key={c.id}>
+                          {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city}){' '}
+                          {onPreparePassport && (
+                            <button
+                              type="button"
+                              className="sp-chip-btn"
+                              onClick={() => onPreparePassport(msg.report!.plainText, c.id)}
+                            >
+                              Send encrypted report &amp; get code →
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -1043,6 +1131,20 @@ export function HelperPage({
                       <button type="button" onClick={() => downloadReport(msg.report!)}>
                         Download (.txt)
                       </button>
+                      {onPreparePassport && (
+                        <button
+                          type="button"
+                          className="talk-person"
+                          onClick={() =>
+                            onPreparePassport(
+                              msg.report!.plainText,
+                              msg.report!.recommendedContacts[0]?.id,
+                            )
+                          }
+                        >
+                          Encrypt into Tell-Once Passport
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

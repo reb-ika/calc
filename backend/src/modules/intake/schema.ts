@@ -5,6 +5,9 @@ export {
   StaffIntakeResponseSchema,
   StaffPassportStatusUpdateRequestSchema,
   StaffPassportStatusUpdateResponseSchema,
+  StaffPassportMessageCreateRequestSchema,
+  PassportMessageItemSchema,
+  PassportMessageListResponseSchema,
   PassportIdParamsSchema,
   type StaffPassportRedeemRequest,
   type StaffPassportRedeemResponse,
@@ -12,4 +15,7 @@ export {
   type StaffIntakeResponse,
   type StaffPassportStatusUpdateRequest,
   type StaffPassportStatusUpdateResponse,
+  type StaffPassportMessageCreateRequest,
+  type PassportMessageItem,
+  type PassportMessageListResponse,
 } from '@safe-path/shared';

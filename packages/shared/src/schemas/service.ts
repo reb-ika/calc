@@ -53,3 +53,53 @@ export const ServiceListResponseSchema = z.object({
 export type ServiceListResponse = z.infer<typeof ServiceListResponseSchema>;
 export const ServiceDetailResponseSchema = z.object({ service: ServiceSchema });
 export type ServiceDetailResponse = z.infer<typeof ServiceDetailResponseSchema>;
+
+export const ServiceCreateRequestSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(3)
+    .max(64)
+    .regex(/^[a-z0-9-]+$/, 'Service ID must use lowercase letters, numbers, or hyphens'),
+  type: ServiceTypeSchema,
+  names: ServiceNamesSchema,
+  region: z.string().trim().min(1).max(80),
+  zone: z.string().trim().min(1).max(80),
+  woreda: z.string().trim().min(1).max(80),
+  landmark: z.string().trim().min(1).max(160),
+  phone_public: z.string().trim().min(1).max(40),
+  hours: z.string().trim().min(1).max(120),
+  languages: z.array(LanguageSchema).min(1),
+  female_staff: z.boolean().default(true),
+  accessibility: z.array(z.string().min(1)).default([]),
+  capacity_status: CapacityStatusSchema.default('available'),
+  source: z.string().trim().min(1).max(120),
+  synthetic: z.boolean().default(false),
+  content_ids: z.array(z.string().min(1)).default([]),
+  verified: z.boolean().default(false),
+});
+export type ServiceCreateRequest = z.infer<typeof ServiceCreateRequestSchema>;
+
+export const ServiceUpdateRequestSchema = z
+  .object({
+    type: ServiceTypeSchema.optional(),
+    names: ServiceNamesSchema.optional(),
+    region: z.string().trim().min(1).max(80).optional(),
+    zone: z.string().trim().min(1).max(80).optional(),
+    woreda: z.string().trim().min(1).max(80).optional(),
+    landmark: z.string().trim().min(1).max(160).optional(),
+    phone_public: z.string().trim().min(1).max(40).optional(),
+    hours: z.string().trim().min(1).max(120).optional(),
+    languages: z.array(LanguageSchema).min(1).optional(),
+    female_staff: z.boolean().optional(),
+    accessibility: z.array(z.string().min(1)).optional(),
+    capacity_status: CapacityStatusSchema.optional(),
+    source: z.string().trim().min(1).max(120).optional(),
+    synthetic: z.boolean().optional(),
+    content_ids: z.array(z.string().min(1)).optional(),
+    verified: z.boolean().optional(),
+  })
+  .refine((val) => Object.keys(val).length > 0, {
+    message: 'At least one service field is required',
+  });
+export type ServiceUpdateRequest = z.infer<typeof ServiceUpdateRequestSchema>;

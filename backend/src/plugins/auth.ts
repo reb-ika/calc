@@ -160,6 +160,7 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
         service_id: staffUsers.service_id,
         role: staffUsers.role,
         email: staffUsers.email,
+        active: staffUsers.active,
       })
       .from(sessions)
       .innerJoin(staffUsers, eq(sessions.staff_id, staffUsers.id))
@@ -172,6 +173,18 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
         error: {
           code: 'UNAUTHORIZED',
           message: 'Authentication required',
+        },
+      };
+      return reply.status(401).send(errBody);
+    }
+
+    if (!sessionRow.active) {
+      await db.delete(sessions).where(eq(sessions.token_hash, tokenHash));
+      clearStaffSessionCookie(reply, env);
+      const errBody: ApiError = {
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Account disabled',
         },
       };
       return reply.status(401).send(errBody);

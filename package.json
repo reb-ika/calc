@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @safe-path/web dev",
-    "dev:all": "pnpm --parallel --filter @safe-path/web --filter @safe-path/portal --filter @safe-path/api dev",
+    "dev:all": "pnpm --parallel --filter @safe-path/web --filter @safe-path/api dev",
     "dev:web": "pnpm --filter @safe-path/web dev",
     "dev:portal": "pnpm --filter @safe-path/portal dev",
     "dev:api": "pnpm --filter @safe-path/api dev",
@@ -24,6 +24,9 @@
     "check:palette": "tsx scripts/check-palette.ts",
     "check:disguise": "tsx scripts/check-disguise-bundle.ts",
     "check:content": "tsx scripts/check-content.ts",
+    "audio:placeholders": "tsx scripts/gen-silent-audio.ts",
+    "check:audio": "tsx scripts/validate-picture-audio.ts",
+    "smoke:picture": "tsx scripts/smoke-picture-audio.ts",
     "content:export-csv": "tsx scripts/translation-csv.ts export",
     "content:import-csv": "tsx scripts/translation-csv.ts import",
     "nlp:demo": "tsx scripts/nlp-demo.ts",

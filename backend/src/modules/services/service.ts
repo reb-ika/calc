@@ -77,7 +77,7 @@ export async function listServices(
     total,
     page: query.page,
     limit: query.limit,
-    synthetic: true,
+    synthetic: items.length === 0 ? true : items.some((item) => item.synthetic),
   };
 }
 

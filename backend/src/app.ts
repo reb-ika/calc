@@ -8,7 +8,9 @@ import type { AppEnv } from './env.js';
 import { AnthropicLlmProvider } from './lib/llm/anthropic.js';
 import { GeminiLlmProvider } from './lib/llm/gemini.js';
 import type { LlmProvider } from './lib/llm/provider.js';
+import { loadReviewedContentIds } from './lib/llm/reviewedIds.js';
 import { StaffStreamBus } from './lib/streamBus.js';
+import { registerAdminRoutes } from './modules/admin/routes.js';
 import { registerAiRoutes } from './modules/ai/routes.js';
 import { AiClassificationService } from './modules/ai/service.js';
 import { registerAlertsRoutes } from './modules/alerts/routes.js';
@@ -18,6 +20,7 @@ import { registerGapsRoutes } from './modules/gaps/routes.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerIntakeRoutes } from './modules/intake/routes.js';
 import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
+import { registerPictureAudioRoutes } from './modules/pictureAudio/routes.js';
 import { registerReceiptsRoutes } from './modules/receipts/routes.js';
 import { registerReferralsRoutes } from './modules/referrals/routes.js';
 import { registerServicesRoutes } from './modules/services/routes.js';
@@ -76,7 +79,8 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
       (env.GOOGLE_API_KEY.trim()
         ? new GeminiLlmProvider({ apiKey: env.GOOGLE_API_KEY, model: env.AI_MODEL })
         : new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL })),
-    reviewedContentIds: options.reviewedContentIds ?? ALL_AI_CARD_IDS,
+    reviewedContentIds:
+      options.reviewedContentIds ?? new Set([...loadReviewedContentIds(), ...ALL_AI_CARD_IDS]),
     ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}),
     ...(options.aiMaxPerIpPerMinute !== undefined
       ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute }
@@ -89,6 +93,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await app.register(
     async (scopedApp) => {
       await registerHealthRoutes(scopedApp);
+      await registerPictureAudioRoutes(scopedApp);
       await registerReceiptsRoutes(scopedApp, env);
       await registerUssdRoutes(scopedApp);
       await registerSmsRoutes(scopedApp);
@@ -102,14 +107,18 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     await app.register(
       async (scopedApp) => {
         await registerServicesRoutes(scopedApp, db);
-        await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
-        await registerAlertsRoutes(scopedApp, db, streamBus);
+        await registerPassportsRoutes(scopedApp, db, {
+          ...options.passportRoutes,
+          streamBus,
+        });
+        await registerAlertsRoutes(scopedApp, db, env, streamBus);
         await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes);
         await registerIntakeRoutes(scopedApp, db, env, streamBus);
         await registerReferralsRoutes(scopedApp, db, env, streamBus);
         await registerCapacityRoutes(scopedApp, db, env);
         await registerGapsRoutes(scopedApp, db, env);
         await registerAuditRoutes(scopedApp, db, env);
+        await registerAdminRoutes(scopedApp, db, env);
         await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
       },
       { prefix: '/api/v1' },

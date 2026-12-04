@@ -17,8 +17,17 @@ import {
   AuthMeResponseSchema,
   AuthMfaRequestSchema,
   AuthMfaResponseSchema,
+  AuthRegisterOrganizationRequestSchema,
+  AuthRegisterOrganizationResponseSchema,
 } from './schema.js';
-import { AccountLockedError, loginStaff, logoutStaff, verifyStaffMfa } from './service.js';
+import {
+  AccountLockedError,
+  RegistrationConflictError,
+  loginStaff,
+  logoutStaff,
+  registerOrganizationAndStaff,
+  verifyStaffMfa,
+} from './service.js';
 
 export interface StaffAuthRouteOptions {
   rateLimitMax?: number;
@@ -73,7 +82,14 @@ export async function registerStaffAuthRoutes(
     },
     async (request, reply) => {
       try {
-        const result = await loginStaff(db, request.body.email, request.body.password, getNow());
+        const mfaRequired = env.STAFF_MFA_REQUIRED;
+        const result = await loginStaff(
+          db,
+          request.body.email,
+          request.body.password,
+          getNow(),
+          mfaRequired,
+        );
         if (!result) {
           const authErr: ApiError = {
             error: {
@@ -86,7 +102,7 @@ export async function registerStaffAuthRoutes(
 
         setStaffSessionCookie(reply, env, result.sessionToken, result.expiresAt);
         return reply.status(200).send({
-          mfaRequired: true,
+          mfaRequired,
           staff: result.staff,
         });
       } catch (error) {
@@ -119,6 +135,7 @@ export async function registerStaffAuthRoutes(
         response: {
           200: AuthMfaResponseSchema,
           401: ApiErrorSchema,
+          423: ApiErrorSchema,
         },
       },
     },
@@ -130,26 +147,35 @@ export async function registerStaffAuthRoutes(
         });
       }
 
-      const verified = await verifyStaffMfa(
-        db,
-        staff.id,
-        staff.sessionTokenHash,
-        request.body.code,
-        env.APP_ENCRYPTION_KEY,
-        getNow(),
-      );
+      try {
+        const verified = await verifyStaffMfa(
+          db,
+          staff.id,
+          staff.sessionTokenHash,
+          request.body.code,
+          env.APP_ENCRYPTION_KEY,
+          getNow(),
+        );
 
-      if (!verified) {
-        return reply.status(401).send({
-          error: { code: 'UNAUTHORIZED', message: 'Invalid verification code' },
+        if (!verified) {
+          return reply.status(401).send({
+            error: { code: 'UNAUTHORIZED', message: 'Invalid verification code' },
+          });
+        }
+
+        setStaffSessionCookie(reply, env, verified.sessionToken, verified.expiresAt);
+        return reply.status(200).send({
+          authenticated: true,
+          staff: verified.staff,
         });
+      } catch (error) {
+        if (error instanceof AccountLockedError) {
+          return reply.status(423).send({
+            error: { code: 'ACCOUNT_LOCKED', message: 'Account temporarily locked' },
+          });
+        }
+        throw error;
       }
-
-      setStaffSessionCookie(reply, env, verified.sessionToken, verified.expiresAt);
-      return reply.status(200).send({
-        authenticated: true,
-        staff: verified.staff,
-      });
     },
   );
 
@@ -206,6 +232,54 @@ export async function registerStaffAuthRoutes(
           mfaVerified: staff.mfaVerified,
         },
       });
+    },
+  );
+
+  typedApp.post(
+    API_ROUTES.AUTH_REGISTER_ORG,
+    {
+      preHandler: csrfGuard,
+      config: {
+        rateLimit: {
+          max: rateMax,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        body: AuthRegisterOrganizationRequestSchema,
+        response: {
+          201: AuthRegisterOrganizationResponseSchema,
+          409: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const result = await registerOrganizationAndStaff(
+          db,
+          request.body,
+          env.APP_ENCRYPTION_KEY,
+          env.STAFF_MFA_REQUIRED,
+          getNow(),
+        );
+        if (result.sessionToken && result.expiresAt) {
+          setStaffSessionCookie(reply, env, result.sessionToken, result.expiresAt);
+        }
+        return reply.status(201).send({
+          service: result.service,
+          staff: result.staff,
+          mfaRequired: result.mfaRequired,
+          ...(result.totpSecret ? { totpSecret: result.totpSecret } : {}),
+          ...(result.otpauthUri ? { otpauthUri: result.otpauthUri } : {}),
+        });
+      } catch (error) {
+        if (error instanceof RegistrationConflictError) {
+          return reply.status(409).send({
+            error: { code: 'CONFLICT', message: error.message },
+          });
+        }
+        throw error;
+      }
     },
   );
 }

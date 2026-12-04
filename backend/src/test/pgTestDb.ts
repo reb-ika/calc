@@ -39,7 +39,7 @@ export async function setupTestDb() {
 
 export async function resetAllTables(db: DbClient): Promise<void> {
   await db.execute(
-    sql`TRUNCATE TABLE alerts, audit_log, referrals, passport_events, passports, sessions, staff_users, services CASCADE`,
+    sql`TRUNCATE TABLE alerts, audit_log, referrals, passport_messages, passport_events, passports, sessions, staff_users, services CASCADE`,
   );
 }
 

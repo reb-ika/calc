@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { StaffRoleSchema } from '../enums.js';
+import { LanguageSchema, ServiceTypeSchema, StaffRoleSchema } from '../enums.js';
+import { ServiceSchema } from './service.js';
 
 export const StaffProfileSchema = z.object({
   id: z.string().uuid(),
@@ -42,3 +43,44 @@ export const AuthMeResponseSchema = z.object({
   staff: StaffProfileSchema,
 });
 export type AuthMeResponse = z.infer<typeof AuthMeResponseSchema>;
+
+export const SelfRegisterStaffRoleSchema = z.enum([
+  'nurse',
+  'shelter_coordinator',
+  'legal_officer',
+  'counsellor',
+]);
+export type SelfRegisterStaffRole = z.infer<typeof SelfRegisterStaffRoleSchema>;
+
+export const AuthRegisterOrganizationRequestSchema = z.object({
+  serviceId: z
+    .string()
+    .trim()
+    .min(3)
+    .max(64)
+    .regex(/^[a-z0-9-]+$/, 'Lowercase letters, digits, and hyphens only'),
+  organizationName: z.string().trim().min(2).max(120),
+  serviceType: ServiceTypeSchema,
+  region: z.string().trim().min(2).max(64),
+  zone: z.string().trim().min(2).max(64).default('City / Zone'),
+  woreda: z.string().trim().min(1).max(64).default('Woreda 01'),
+  phonePublic: z.string().trim().min(3).max(40),
+  hours: z.string().trim().min(2).max(80).default('24/7'),
+  languages: z.array(LanguageSchema).min(1).max(4).default(['en', 'am']),
+  femaleStaff: z.boolean().default(true),
+  role: SelfRegisterStaffRoleSchema,
+  email: z.string().trim().email().max(160),
+  password: z.string().min(10).max(128),
+});
+export type AuthRegisterOrganizationRequest = z.infer<typeof AuthRegisterOrganizationRequestSchema>;
+
+export const AuthRegisterOrganizationResponseSchema = z.object({
+  service: ServiceSchema,
+  staff: StaffProfileSchema,
+  mfaRequired: z.boolean(),
+  totpSecret: z.string().optional(),
+  otpauthUri: z.string().optional(),
+});
+export type AuthRegisterOrganizationResponse = z.infer<
+  typeof AuthRegisterOrganizationResponseSchema
+>;

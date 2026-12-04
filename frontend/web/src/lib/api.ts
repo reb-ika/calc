@@ -8,6 +8,8 @@ import {
   HealthResponseSchema,
   PUBLIC_ROUTE_FIXTURES,
   PassportCreateResponseSchema,
+  PassportMessageItemSchema,
+  PassportMessageListResponseSchema,
   PassportRevokeResponseSchema,
   PassportStatusResponseSchema,
   ReceiptPublicKeyResponseSchema,
@@ -24,6 +26,10 @@ import {
   type HealthResponse,
   type PassportCreateRequest,
   type PassportCreateResponse,
+  type PassportMessageItem,
+  type PassportMessageListRequest,
+  type PassportMessageListResponse,
+  type PassportMessageSendRequest,
   type PassportRevokeRequest,
   type PassportRevokeResponse,
   type PassportStatusRequest,
@@ -77,7 +83,8 @@ function buildServiceQuery(query?: Partial<ServiceListQuery>): string {
 }
 
 export function createApiClient(config: ApiClientConfig = {}) {
-  const baseUrl = (config.baseUrl ?? API_BASE_PATH).replace(/\/$/, '');
+  const configuredBaseUrl = config.baseUrl ?? import.meta.env.VITE_API_BASE_URL ?? API_BASE_PATH;
+  const baseUrl = configuredBaseUrl.replace(/\/$/, '');
   const mockMode = config.mockMode ?? false;
   const timeoutMs = config.timeoutMs ?? 5_000;
   const fetchFn = config.fetchImpl ?? globalThis.fetch;
@@ -192,6 +199,34 @@ export function createApiClient(config: ApiClientConfig = {}) {
         { method: 'DELETE', body: JSON.stringify(payload) },
         PassportRevokeResponseSchema,
         PUBLIC_ROUTE_FIXTURES.passportRevoke,
+      );
+    },
+
+    listPassportMessages(
+      payload: PassportMessageListRequest,
+    ): Promise<PassportMessageListResponse> {
+      return requestWithFallback(
+        API_ROUTES.PASSPORT_MESSAGES_LIST,
+        { method: 'POST', body: JSON.stringify(payload) },
+        PassportMessageListResponseSchema,
+        { items: [] },
+      );
+    },
+
+    sendPassportMessage(payload: PassportMessageSendRequest): Promise<PassportMessageItem> {
+      return requestWithFallback(
+        API_ROUTES.PASSPORT_MESSAGES,
+        { method: 'POST', body: JSON.stringify(payload) },
+        PassportMessageItemSchema,
+        {
+          id: '00000000-0000-4000-8000-000000000099',
+          passportId: '00000000-0000-4000-8000-000000000001',
+          sender: 'survivor',
+          serviceId: 'svc-synth-001',
+          ciphertext: payload.ciphertext,
+          iv: payload.iv,
+          createdAt: new Date().toISOString(),
+        },
       );
     },
 

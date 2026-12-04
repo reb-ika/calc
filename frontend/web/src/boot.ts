@@ -14,3 +14,9 @@ export async function loadSecondaryModule(): Promise<void> {
   const rootEl = document.getElementById('root');
   if (rootEl) getAppRoot(rootEl).render(createElement(App));
 }
+
+export async function loadOrganizationModule(onBackToCalendar: () => void): Promise<void> {
+  const { mountOrganizationPortal } = await import('./org/mountOrg.js');
+  const rootEl = document.getElementById('root');
+  if (rootEl) mountOrganizationPortal(rootEl, onBackToCalendar);
+}

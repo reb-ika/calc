@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type DualPinStore, verifyDualPin } from '../../lib/pinCrypto.js';
 import './cycle.css';
 import {
   addDaysToKey,
@@ -196,12 +197,16 @@ type DayCell = {
 
 export function CycleApp({
   initialLanguage,
-  pin,
-  onUnlock,
+  pinStore,
+  onUnlockSafe,
+  onUnlockDecoy,
+  onOpenOrganization,
 }: {
   initialLanguage: 'en' | 'am' | 'om' | 'ti';
-  pin: string;
-  onUnlock: () => void;
+  pinStore: DualPinStore;
+  onUnlockSafe: () => void;
+  onUnlockDecoy: () => void;
+  onOpenOrganization?: () => void;
 }) {
   const lang: UiLanguage = initialLanguage === 'am' ? 'am' : 'en';
   const [theme, setTheme] = useState<'light' | 'night'>(() => {
@@ -234,9 +239,10 @@ export function CycleApp({
   );
   const [saveMessage, setSaveMessage] = useState('');
 
-  // Shared 4-digit passcode buffer driven by BOTH calendar day clicks (1-9, 10=0) AND keyboard digits (0-9)
+  // Shared 4-6 digit dual-PIN buffer driven by calendar day clicks (1-9, 10=0) AND keyboard digits
   const pinBufferRef = useRef('');
   const pinTimerRef = useRef<number | undefined>(undefined);
+  const checkSeqRef = useRef(0);
 
   const clearPinBuffer = useCallback(() => {
     pinBufferRef.current = '';
@@ -248,16 +254,32 @@ export function CycleApp({
 
   const pushPasscodeDigit = useCallback(
     (digit: string) => {
-      const next = (pinBufferRef.current + digit).slice(-4);
+      const maxLen = Math.max(pinStore.safe.length, pinStore.duress.length);
+      const minLen = Math.min(pinStore.safe.length, pinStore.duress.length);
+      const next = (pinBufferRef.current + digit).slice(-maxLen);
       pinBufferRef.current = next;
       if (pinTimerRef.current !== undefined) window.clearTimeout(pinTimerRef.current);
       pinTimerRef.current = window.setTimeout(clearPinBuffer, 5000);
-      if (next === pin) {
-        clearPinBuffer();
-        onUnlock();
+      if (next.length >= minLen) {
+        const safeCand =
+          next.length >= pinStore.safe.length ? next.slice(-pinStore.safe.length) : 'invalid';
+        const duressCand =
+          next.length >= pinStore.duress.length ? next.slice(-pinStore.duress.length) : 'invalid';
+        const seq = ++checkSeqRef.current;
+
+        void verifyDualPin(safeCand, duressCand, pinStore).then((matched) => {
+          if (seq !== checkSeqRef.current) return;
+          if (matched === 'safe') {
+            clearPinBuffer();
+            onUnlockSafe();
+          } else if (matched === 'duress') {
+            clearPinBuffer();
+            onUnlockDecoy();
+          }
+        });
       }
     },
-    [clearPinBuffer, onUnlock, pin],
+    [clearPinBuffer, onUnlockDecoy, onUnlockSafe, pinStore],
   );
 
   useEffect(() => {
@@ -470,6 +492,11 @@ export function CycleApp({
       <div className="cycle-layout">
         <aside className="cycle-sidebar">
           <div className="cycle-sidebar-top">
+            {onOpenOrganization && (
+              <button type="button" className="cycle-org-entry-btn" onClick={onOpenOrganization}>
+                I am an organization entity
+              </button>
+            )}
             <div className="cycle-brand">
               <CycleMark />
               <span className="cycle-brand-name">{copy.brand}</span>

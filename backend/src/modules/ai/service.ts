@@ -4,7 +4,7 @@ import {
   AI_CONFIDENCE_PROCEED_THRESHOLD,
   type Language,
 } from '@safe-path/shared';
-import { filterLlmOutput, type AiIntent } from '../../lib/llm/outputFilter.js';
+import { filterLlmOutput, SupportCardIdSchema, type AiIntent } from '../../lib/llm/outputFilter.js';
 import {
   CLASSIFICATION_SYSTEM_PROMPT,
   looksLikePromptInjection,
@@ -465,7 +465,10 @@ export class AiClassificationService {
         okResponse.tfgbv_subtype = filtered.tfgbv_subtype;
       }
       if (filtered.support_card_id) {
-        okResponse.support_card_id = filtered.support_card_id;
+        const parsedCard = SupportCardIdSchema.safeParse(filtered.support_card_id);
+        if (parsedCard.success) {
+          okResponse.support_card_id = parsedCard.data;
+        }
       }
       return okResponse;
     } catch {
