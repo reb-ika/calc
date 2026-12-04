@@ -1170,6 +1170,37 @@ output {
   color: var(--sp-muted);
   font-size: 0.88rem;
 }
+.sp-link-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-primary-border);
+  background: var(--sp-surface);
+  color: var(--sp-accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-link-pill:hover {
+  background: var(--sp-surface-hover);
+}
+.sp-report-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--sp-primary-border);
+  background: var(--sp-surface);
+  font-size: 0.88rem;
+}
+.sp-report-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
 .locked {
   min-height: 100vh;
   display: grid;

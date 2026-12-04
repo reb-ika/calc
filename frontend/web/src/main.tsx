@@ -1,10 +1,10 @@
 import { StrictMode, useState } from 'react';
 import { getAppRoot, loadSecondaryModule } from './boot.js';
-import { CrescentMark, MeskeremApp } from './disguise/EthCalendar/MeskeremApp.js';
-import './disguise/EthCalendar/meskerem.css';
+import { CycleApp, CycleMark } from './disguise/EthCalendar/CycleApp.js';
+import './disguise/EthCalendar/cycle.css';
 import './index.css';
 
-const CONFIGURED_KEY = 'meskerem_configured';
+const CONFIGURED_KEY = 'cycle_configured';
 const PIN_KEY = 'calc_plus_pin';
 const LANG_KEY = 'calc_plus_lang';
 type CalcLang = 'en' | 'am' | 'om' | 'ti';
@@ -23,6 +23,14 @@ function getStoredPin() {
     return localStorage.getItem(PIN_KEY) || '2580';
   } catch {
     return '2580';
+  }
+}
+
+function getStoredTheme(): 'light' | 'night' {
+  try {
+    return localStorage.getItem('cycle_theme') === 'night' ? 'night' : 'light';
+  } catch {
+    return 'light';
   }
 }
 
@@ -80,18 +88,18 @@ export function CalcRoot() {
   if (!configured) {
     const am = setupLang === 'am';
     return (
-      <main className="meskerem-setup-shell" aria-label="Calendar setup">
-        <div className="meskerem-setup-box">
-          <div className="meskerem-setup-brand">
-            <CrescentMark />
-            <h1 className="meskerem-brand-name">{am ? 'መስከረም' : 'Meskerem'}</h1>
+      <main className="cycle-setup-shell" data-theme={getStoredTheme()} aria-label="Calendar setup">
+        <div className="cycle-setup-box">
+          <div className="cycle-brand">
+            <CycleMark />
+            <h1 className="cycle-brand-name">{am ? 'የዑደት መቁጠሪያ' : 'Cycle Care'}</h1>
           </div>
-          <p className="meskerem-dual-subtitle">
+          <p className="cycle-eth-sub">
             {am
               ? 'ቋንቋዎን እና ባለ 4 አሃዝ የይለፍ ቃልዎን ይምረጡ።'
               : 'Choose your language and a 4-digit passcode.'}
           </p>
-          <div className="meskerem-setup-card">
+          <div className="cycle-setup-card">
             <label htmlFor="setup-lang">{am ? 'ቋንቋ' : 'Language'}</label>
             <select
               id="setup-lang"
@@ -114,8 +122,13 @@ export function CalcRoot() {
               value={setupPin}
               onChange={(event) => setSetupPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
             />
-            {setupError && <p className="meskerem-error">{setupError}</p>}
-            <button type="button" className="meskerem-btn-primary" onClick={completeSetup}>
+            <p className="cycle-setup-hint">
+              {am
+                ? 'በቀን መቁጠሪያው ላይ ቀናትን 1–9 (10 ለ0) በመንካት ወይም በኪቦርድ በመጻፍ መክፈት ይችላሉ።'
+                : 'Tip: tap calendar days 1–9 (day 10 = 0) or type your 4 digits on the keyboard to open.'}
+            </p>
+            {setupError && <p className="cycle-error">{setupError}</p>}
+            <button type="button" className="cycle-btn-primary" onClick={completeSetup}>
               {am ? 'አስቀምጥ እና ቀን መቁጠሪያውን ክፈት' : 'Save and open calendar'}
             </button>
           </div>
@@ -125,7 +138,7 @@ export function CalcRoot() {
   }
 
   return (
-    <MeskeremApp
+    <CycleApp
       initialLanguage={getStoredLanguage()}
       pin={getStoredPin()}
       onUnlock={openProtected}
