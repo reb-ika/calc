@@ -1,7 +1,7 @@
 // OWNER: Sosi & Elsa | TASK: C1 / B2 / B4 / B6 / B7
 import { useEffect, useState } from 'react';
 import { initAutoLock } from '../lib/autoLock.js';
-import { quickExit } from '../lib/quickExit.js';
+import { initShakeToExit, quickExit } from '../lib/quickExit.js';
 import { wipeLocalData } from '../lib/wipe.js';
 import { deriveVaultKey, encryptVaultRecord } from '../lib/crypto/vault.js';
 import { PrivacyNotice } from './trust/PrivacyNotice.js';
@@ -15,7 +15,11 @@ function Footer({ view, setView }: { view: View; setView: (view: View) => void }
 
 export default function ProtectedApp() {
   const [locked, setLocked] = useState(false); const [view, setView] = useState<View>('home'); const [completedSteps, setCompletedSteps] = useState<number[]>([]); const [supportTopic, setSupportTopic] = useState<number | null>(null); const [vaultPin, setVaultPin] = useState(''); const [vaultMessage, setVaultMessage] = useState('');
-  useEffect(() => initAutoLock(() => setLocked(true), 5 * 60 * 1000), []);
+  useEffect(() => {
+    const stopAutoLock = initAutoLock(() => setLocked(true), 5 * 60 * 1000);
+    const stopShakeExit = initShakeToExit(quickExit);
+    return () => { stopAutoLock(); stopShakeExit(); };
+  }, []);
   if (locked) return <main className="protected locked"><h1>Session locked</h1><p>Your private session closed after inactivity.</p><button onClick={quickExit}>Return to calculator</button></main>;
   const toggleStep = (index: number) => setCompletedSteps((current) => current.includes(index) ? current.filter((step) => step !== index) : [...current, index]);
   const selectedSupport = supportTopic === null ? null : supportCards[supportTopic] ?? null;
