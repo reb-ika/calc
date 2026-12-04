@@ -18,7 +18,10 @@ COPY backend/package.json backend/tsconfig.json ./backend/
 RUN pnpm install --frozen-lockfile --filter @safe-path/api...
 COPY packages/shared/src ./packages/shared/src
 COPY packages/nlp/src ./packages/nlp/src
+COPY packages/nlp/data ./packages/nlp/data
 COPY packages/content/src ./packages/content/src
+COPY packages/content/locales ./packages/content/locales
+COPY packages/content/picture-options.json packages/content/picture-cards.json packages/content/audio-manifest.json ./packages/content/
 COPY backend/src ./backend/src
 RUN pnpm --filter @safe-path/shared build && pnpm --filter @safe-path/nlp build && pnpm --filter @safe-path/content build && pnpm --filter @safe-path/api build
 
