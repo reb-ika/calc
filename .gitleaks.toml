@@ -4,11 +4,7 @@ title = "Safe Path gitleaks configuration"
 useDefault = true
 
 [allowlist]
-description = "Allow placeholder environment variables in .env.example and docs"
-paths = [
-  '''^\.env\.example$''',
-  '''^pnpm-lock\.yaml$''',
-]
+description = "Allow exact placeholder values from .env.example and docs"
 regexes = [
   '''safepath_dev_local_only''',
   '''AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=''',
