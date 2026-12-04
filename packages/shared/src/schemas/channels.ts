@@ -45,3 +45,42 @@ export const AlertCreateResponseSchema = z.object({
   createdAt: z.string().datetime(),
 });
 export type AlertCreateResponse = z.infer<typeof AlertCreateResponseSchema>;
+
+export const StaffAlertsQuerySchema = z.object({
+  status: AlertStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type StaffAlertsQuery = z.infer<typeof StaffAlertsQuerySchema>;
+
+export const StaffAlertItemSchema = z.object({
+  id: z.string().uuid(),
+  kind: AlertKindSchema,
+  regionCoarse: z.string().min(2).max(64),
+  status: AlertStatusSchema,
+  createdAt: z.string().datetime(),
+});
+export type StaffAlertItem = z.infer<typeof StaffAlertItemSchema>;
+
+export const StaffAlertsResponseSchema = z.object({
+  items: z.array(StaffAlertItemSchema),
+});
+export type StaffAlertsResponse = z.infer<typeof StaffAlertsResponseSchema>;
+
+export const AlertIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+export type AlertIdParams = z.infer<typeof AlertIdParamsSchema>;
+
+export const AlertStatusUpdateRequestSchema = z.object({
+  status: z.enum(['acknowledged', 'resolved']),
+});
+export type AlertStatusUpdateRequest = z.infer<typeof AlertStatusUpdateRequestSchema>;
+
+export const AlertStatusUpdateResponseSchema = z.object({
+  id: z.string().uuid(),
+  kind: AlertKindSchema,
+  regionCoarse: z.string().min(2).max(64),
+  status: AlertStatusSchema,
+  createdAt: z.string().datetime(),
+});
+export type AlertStatusUpdateResponse = z.infer<typeof AlertStatusUpdateResponseSchema>;

@@ -334,4 +334,123 @@ describe('staffAuth, MFA, crypto, and RBAC module', () => {
       await app.close();
     }
   });
+
+  it('allows single-step login when STAFF_MFA_REQUIRED=false in dev/test and blocks disabling MFA in production', async () => {
+    const nurse = seededCreds.find((c) => c.role === 'nurse')!;
+    const app = await buildApp(createTestEnv({ STAFF_MFA_REQUIRED: 'false' }), { db: dbCtx.db });
+
+    try {
+      expect(() => createTestEnv({ NODE_ENV: 'production', STAFF_MFA_REQUIRED: 'false' })).toThrow(
+        /STAFF_MFA_REQUIRED/,
+      );
+
+      const loginRes = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: { origin: ORIGIN, [STAFF_CSRF_HEADER]: '1' },
+        payload: { email: nurse.email, password: nurse.password },
+      });
+      expect(loginRes.statusCode).toBe(200);
+      expect(loginRes.json().mfaRequired).toBe(false);
+      expect(loginRes.json().staff.mfaVerified).toBe(true);
+
+      const cookie = extractSessionCookie(loginRes.headers['set-cookie']);
+      const intakeRes = await app.inject({
+        method: 'GET',
+        url: '/api/v1/staff/intake',
+        headers: { cookie },
+      });
+      expect(intakeRes.statusCode).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('registers a new organization as unverified with CSRF protection, role restriction, and duplicate checks', async () => {
+    const app = await buildApp(createTestEnv(), { db: dbCtx.db });
+
+    try {
+      const noCsrf = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register-organization',
+        headers: { origin: ORIGIN },
+        payload: {
+          serviceId: 'selam-shelter-test',
+          organizationName: 'Selam Safe House',
+          serviceType: 'shelter',
+          region: 'Addis Ababa',
+          phonePublic: 'SYNTHETIC-9100',
+          role: 'shelter_coordinator',
+          email: 'selam@org.local',
+          password: 'SafePassword123!',
+        },
+      });
+      expect(noCsrf.statusCode).toBe(403);
+
+      // Cannot self-register as admin
+      const adminSelfReg = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register-organization',
+        headers: { origin: ORIGIN, [STAFF_CSRF_HEADER]: '1' },
+        payload: {
+          serviceId: 'fake-admin-org',
+          organizationName: 'Fake Admin Org',
+          serviceType: 'one_stop_centre',
+          region: 'Addis Ababa',
+          phonePublic: 'SYNTHETIC-9101',
+          role: 'admin',
+          email: 'fakeadmin@org.local',
+          password: 'SafePassword123!',
+        },
+      });
+      expect(adminSelfReg.statusCode).toBe(400);
+
+      const createRes = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register-organization',
+        headers: { origin: ORIGIN, [STAFF_CSRF_HEADER]: '1' },
+        payload: {
+          serviceId: 'selam-shelter-test',
+          organizationName: 'Selam Safe House',
+          serviceType: 'shelter',
+          region: 'Addis Ababa',
+          phonePublic: 'SYNTHETIC-9100',
+          role: 'shelter_coordinator',
+          email: 'selam@org.local',
+          password: 'SafePassword123!',
+        },
+      });
+      expect(createRes.statusCode).toBe(201);
+      expect(createRes.json().service.id).toBe('selam-shelter-test');
+      expect(createRes.json().service.verified_by).toBeNull();
+      expect(createRes.json().staff.role).toBe('shelter_coordinator');
+      expect(createRes.json().totpSecret).toBeTruthy();
+
+      const dupRes = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register-organization',
+        headers: { origin: ORIGIN, [STAFF_CSRF_HEADER]: '1' },
+        payload: {
+          serviceId: 'selam-shelter-test',
+          organizationName: 'Duplicate Org',
+          serviceType: 'shelter',
+          region: 'Addis Ababa',
+          phonePublic: 'SYNTHETIC-9102',
+          role: 'shelter_coordinator',
+          email: 'other@org.local',
+          password: 'SafePassword123!',
+        },
+      });
+      expect(dupRes.statusCode).toBe(409);
+
+      const svcRes = await app.inject({
+        method: 'GET',
+        url: '/api/v1/services/selam-shelter-test',
+      });
+      expect(svcRes.statusCode).toBe(200);
+      expect(svcRes.json().service.names.en).toBe('Selam Safe House');
+    } finally {
+      await app.close();
+    }
+  });
 });

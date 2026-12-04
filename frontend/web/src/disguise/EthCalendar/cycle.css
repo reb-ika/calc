@@ -669,8 +669,38 @@
 /* First-run setup screen */
 .cycle-setup-shell {
   display: grid;
-  place-items: center;
-  padding: 24px 16px;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 20px 32px;
+}
+
+.cycle-setup-top {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cycle-org-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px !important;
+  background: var(--c-card);
+  color: var(--c-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  width: fit-content;
+}
+
+.cycle-org-entry-btn:hover {
+  background: var(--c-nav-active-bg);
+  border-color: var(--c-primary-border);
 }
 
 .cycle-setup-box {

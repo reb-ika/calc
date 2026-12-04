@@ -1,14 +1,18 @@
 import type {
   ConsentScope,
+  PassportMessageItem,
+  PassportMessageListResponse,
+  PassportMessageSender,
   PassportStatus,
   StaffIntakeQuery,
   StaffIntakeResponse,
+  StaffPassportMessageCreateRequest,
   StaffPassportRedeemResponse,
   StaffPassportStatusUpdateResponse,
 } from '@safe-path/shared';
-import { and, count, desc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, type SQL } from 'drizzle-orm';
 import type { DbClient } from '../../db/client.js';
-import { passportEvents, passports } from '../../db/schema.js';
+import { passportEvents, passportMessages, passports } from '../../db/schema.js';
 import type { StaffStreamBus } from '../../lib/streamBus.js';
 import type { AuthenticatedStaff } from '../../plugins/auth.js';
 import { writeAuditLog } from '../audit/service.js';
@@ -216,6 +220,10 @@ export async function updateStaffPassportStatus(
       })
       .where(eq(passports.id, row.id));
 
+    if (shouldWipePayload) {
+      await tx.delete(passportMessages).where(eq(passportMessages.passport_id, row.id));
+    }
+
     await tx.insert(passportEvents).values({
       passport_id: row.id,
       service_id: staff.serviceId,
@@ -241,5 +249,110 @@ export async function updateStaffPassportStatus(
     id: row.id,
     status: nextStatus,
     updatedAt: now.toISOString(),
+  };
+}
+
+export async function listStaffPassportMessages(
+  db: DbClient,
+  staff: AuthenticatedStaff,
+  passportId: string,
+): Promise<PassportMessageListResponse> {
+  const rows = await db.select().from(passports).where(eq(passports.id, passportId)).limit(1);
+  const passport = rows[0];
+  if (!passport) {
+    throw new PassportNotFoundError();
+  }
+
+  if (staff.role !== 'admin' && passport.routing !== staff.serviceId) {
+    throw new PassportForbiddenError();
+  }
+
+  const msgs = await db
+    .select()
+    .from(passportMessages)
+    .where(eq(passportMessages.passport_id, passport.id))
+    .orderBy(asc(passportMessages.created_at));
+
+  return {
+    items: msgs.map((msg) => ({
+      id: msg.id,
+      passportId: msg.passport_id,
+      sender: msg.sender as PassportMessageSender,
+      serviceId: msg.service_id,
+      ciphertext: msg.ciphertext,
+      iv: msg.iv,
+      createdAt: msg.created_at.toISOString(),
+    })),
+  };
+}
+
+export async function sendStaffPassportMessage(
+  db: DbClient,
+  staff: AuthenticatedStaff,
+  passportId: string,
+  input: StaffPassportMessageCreateRequest,
+  streamBus?: StaffStreamBus,
+  now: Date = new Date(),
+): Promise<PassportMessageItem> {
+  const rows = await db.select().from(passports).where(eq(passports.id, passportId)).limit(1);
+  const passport = rows[0];
+  if (!passport) {
+    throw new PassportNotFoundError();
+  }
+
+  if (staff.role !== 'admin' && passport.routing !== staff.serviceId) {
+    await writeAuditLog(db, {
+      actorStaffId: staff.id,
+      action: 'passport.message.denied',
+      objectType: 'passport',
+      objectId: passport.id,
+      at: now,
+    });
+    throw new PassportForbiddenError();
+  }
+
+  const currentStatus = passport.status as PassportStatus;
+  if (currentStatus === 'revoked' || currentStatus === 'expired' || currentStatus === 'closed') {
+    throw new PassportGoneError('Passport is closed, expired, or revoked');
+  }
+
+  const inserted = await db
+    .insert(passportMessages)
+    .values({
+      passport_id: passport.id,
+      sender: 'organization',
+      service_id: staff.serviceId,
+      ciphertext: input.ciphertext,
+      iv: input.iv,
+      created_at: now,
+    })
+    .returning();
+
+  const created = inserted[0];
+  if (!created) {
+    throw new Error('Failed to store staff passport message');
+  }
+
+  await writeAuditLog(db, {
+    actorStaffId: staff.id,
+    action: 'passport.message.sent',
+    objectType: 'passport',
+    objectId: passport.id,
+    at: now,
+  });
+
+  streamBus?.publish('passport.updated', {
+    serviceId: passport.routing,
+    status: currentStatus,
+  });
+
+  return {
+    id: created.id,
+    passportId: created.passport_id,
+    sender: created.sender as PassportMessageSender,
+    serviceId: created.service_id,
+    ciphertext: created.ciphertext,
+    iv: created.iv,
+    createdAt: created.created_at.toISOString(),
   };
 }

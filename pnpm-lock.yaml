@@ -117,6 +117,9 @@ importers:
 
   frontend/portal:
     dependencies:
+      '@safe-path/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@safe-path/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -154,6 +157,9 @@ importers:
       '@safe-path/nlp':
         specifier: workspace:*
         version: link:../../packages/nlp
+      '@safe-path/portal':
+        specifier: workspace:*
+        version: link:../portal
       '@safe-path/shared':
         specifier: workspace:*
         version: link:../../packages/shared

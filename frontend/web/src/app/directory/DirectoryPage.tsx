@@ -1,12 +1,52 @@
-import { useState } from 'react';
+import type { Service } from '@safe-path/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { createApiClient } from '../../lib/api.js';
 import { ETHIOPIA_SUPPORT_RESOURCES, type SupportCategory } from '../data/ethiopiaSupport.js';
 
 type FilterTab = 'all' | SupportCategory;
 
-export function DirectoryPage() {
+export function DirectoryPage({ onRouteToOrg }: { onRouteToOrg?: (serviceId: string) => void }) {
   const [category, setCategory] = useState<FilterTab>('all');
   const [region, setRegion] = useState('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [apiServices, setApiServices] = useState<Service[]>([]);
+  const [apiFallback, setApiFallback] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const client = createApiClient({
+      onFallback: () => {
+        if (mounted) setApiFallback(true);
+      },
+    });
+    client.listServices({ limit: 50 }).then((res) => {
+      if (mounted) setApiServices(res.items);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const liveById = useMemo(() => {
+    const map = new Map<string, Service>();
+    for (const svc of apiServices) {
+      map.set(svc.id, svc);
+    }
+    return map;
+  }, [apiServices]);
+
+  const knownIds = useMemo(() => new Set(ETHIOPIA_SUPPORT_RESOURCES.map((item) => item.id)), []);
+
+  const extraRegisteredServices = useMemo(
+    () =>
+      apiServices.filter(
+        (svc) =>
+          !knownIds.has(svc.id) &&
+          !svc.id.startsWith('svc-synth-') &&
+          !svc.id.startsWith('svc-synthetic-'),
+      ),
+    [apiServices, knownIds],
+  );
 
   const regions = ['all', ...Array.from(new Set(ETHIOPIA_SUPPORT_RESOURCES.map((r) => r.region)))];
   const visible = ETHIOPIA_SUPPORT_RESOURCES.filter(
@@ -24,10 +64,17 @@ export function DirectoryPage() {
   return (
     <section aria-label="Ethiopia support directory">
       <div className="sp-support-head">
-        <h1>Ethiopia Support &amp; One-Stop Centers</h1>
+        <div className="banner-row">
+          <h1>Ethiopia Support &amp; One-Stop Centers</h1>
+          {apiServices.length > 0 && (
+            <span className="badge warn">
+              {apiFallback ? 'OFFLINE FALLBACK' : 'LIVE CAPACITY SYNCED'}
+            </span>
+          )}
+        </div>
         <p className="notice">
           Confidential One-Stop Centers, safe houses, and women &amp; girls support organizations
-          across Ethiopia.
+          registered in the Safe Path network.
         </p>
       </div>
 
@@ -60,6 +107,7 @@ export function DirectoryPage() {
       <div className="sp-support-list">
         {visible.map((item) => {
           const isExpanded = expandedId === item.id;
+          const live = liveById.get(item.id);
           return (
             <article key={item.id} className="sp-support-row">
               <div className="sp-support-main">
@@ -71,6 +119,8 @@ export function DirectoryPage() {
                       : 'GIRLS & WOMEN SUPPORT'}
                   {' · '}
                   {item.region.toUpperCase()}
+                  {live ? ` · ${live.capacity_status.toUpperCase()}` : ''}
+                  {live?.verified_by ? ' · VERIFIED' : ''}
                 </span>
                 <h2>{item.name}</h2>
                 <p>{item.services}</p>
@@ -91,8 +141,17 @@ export function DirectoryPage() {
               </div>
 
               <div className="sp-support-actions">
+                {onRouteToOrg && (
+                  <button
+                    type="button"
+                    className="sp-call-pill"
+                    onClick={() => onRouteToOrg(item.id)}
+                  >
+                    Send encrypted report →
+                  </button>
+                )}
                 {item.phone && (
-                  <a className="sp-call-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
+                  <a className="sp-outline-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
                     Call {item.phone}
                   </a>
                 )}
@@ -119,6 +178,44 @@ export function DirectoryPage() {
             </article>
           );
         })}
+
+        {category === 'all' &&
+          extraRegisteredServices.map((svc) => (
+            <article key={svc.id} className="sp-support-row">
+              <div className="sp-support-main">
+                <span className="sp-support-eyebrow">
+                  {svc.type.toUpperCase()} · {svc.region.toUpperCase()} · CAPACITY:{' '}
+                  {svc.capacity_status.toUpperCase()}
+                  {svc.verified_by ? ` · VERIFIED (${svc.verified_by})` : ' · PENDING REVIEW'}
+                </span>
+                <h2>{svc.names.en}</h2>
+                <p>
+                  {svc.zone} / {svc.woreda} · {svc.hours}
+                </p>
+              </div>
+
+              <div className="sp-support-meta">
+                <span>
+                  <strong>Region:</strong> {svc.region}
+                </span>
+                <span>
+                  <strong>Tel:</strong> {svc.phone_public}
+                </span>
+              </div>
+
+              <div className="sp-support-actions">
+                {onRouteToOrg && (
+                  <button
+                    type="button"
+                    className="sp-call-pill"
+                    onClick={() => onRouteToOrg(svc.id)}
+                  >
+                    Send encrypted report →
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
       </div>
     </section>
   );

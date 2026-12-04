@@ -3,10 +3,15 @@ import { API_ROUTES, ApiErrorSchema } from '@safe-path/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { DbClient } from '../../db/client.js';
+import type { StaffStreamBus } from '../../lib/streamBus.js';
 import {
   PassportCreateRequestSchema,
   PassportCreateResponseSchema,
   PassportIdParamsSchema,
+  PassportMessageItemSchema,
+  PassportMessageListRequestSchema,
+  PassportMessageListResponseSchema,
+  PassportMessageSendRequestSchema,
   PassportRevokeRequestSchema,
   PassportRevokeResponseSchema,
   PassportStatusRequestSchema,
@@ -16,13 +21,16 @@ import {
   PassportRoutingError,
   checkPassportStatus,
   createPassport,
+  listPassportMessagesForSurvivor,
   revokePassport,
+  sendPassportMessageFromSurvivor,
 } from './service.js';
 import { InvalidPassportTransitionError } from './stateMachine.js';
 
 export interface PassportRouteOptions {
   codeGenerator?: () => string;
   rateLimitMax?: number;
+  streamBus?: StaffStreamBus;
 }
 
 class CodeRateLimiter {
@@ -182,6 +190,80 @@ export async function registerPassportsRoutes(
         }
         throw error;
       }
+    },
+  );
+
+  typedApp.post(
+    API_ROUTES.PASSPORT_MESSAGES_LIST,
+    {
+      bodyLimit: 16 * 1024,
+      config: {
+        rateLimit: {
+          max: rateMax * 3,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        body: PassportMessageListRequestSchema,
+        response: {
+          200: PassportMessageListResponseSchema,
+          401: ApiErrorSchema,
+          429: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (codeLimiter.isLimited(request.body.code, rateMax * 3, 60_000)) {
+        return reply.status(429).send({
+          error: { code: 'RATE_LIMITED', message: 'Too many requests' },
+        });
+      }
+
+      const list = await listPassportMessagesForSurvivor(db, request.body);
+      if (!list) {
+        return reply.status(401).send({
+          error: { code: 'UNAUTHORIZED', message: 'Invalid passport credentials' },
+        });
+      }
+
+      return reply.status(200).send(list);
+    },
+  );
+
+  typedApp.post(
+    API_ROUTES.PASSPORT_MESSAGES,
+    {
+      bodyLimit: 64 * 1024,
+      config: {
+        rateLimit: {
+          max: rateMax * 2,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        body: PassportMessageSendRequestSchema,
+        response: {
+          201: PassportMessageItemSchema,
+          401: ApiErrorSchema,
+          429: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (codeLimiter.isLimited(request.body.code, rateMax * 2, 60_000)) {
+        return reply.status(429).send({
+          error: { code: 'RATE_LIMITED', message: 'Too many requests' },
+        });
+      }
+
+      const created = await sendPassportMessageFromSurvivor(db, request.body, options.streamBus);
+      if (!created) {
+        return reply.status(401).send({
+          error: { code: 'UNAUTHORIZED', message: 'Invalid passport credentials' },
+        });
+      }
+
+      return reply.status(201).send(created);
     },
   );
 }

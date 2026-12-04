@@ -5,64 +5,40 @@ export type StaffPermission =
   | 'intake:read'
   | 'passport:status:update'
   | 'referral:create'
+  | 'referral:update'
   | 'capacity:update'
   | 'gaps:read'
   | 'alerts:read'
-  | 'audit:read';
+  | 'alerts:update'
+  | 'audit:read'
+  | 'staff:manage'
+  | 'service:manage';
+
+const CLINICAL_SUPPORT_PERMS = [
+  'passport:redeem',
+  'intake:read',
+  'passport:status:update',
+  'referral:create',
+  'referral:update',
+  'capacity:update',
+] as const;
 
 const ROLE_PERMISSIONS = new Map<StaffRole, ReadonlySet<StaffPermission>>([
-  [
-    'nurse',
-    new Set([
-      'passport:redeem',
-      'intake:read',
-      'passport:status:update',
-      'referral:create',
-      'capacity:update',
-    ]),
-  ],
-  [
-    'shelter_coordinator',
-    new Set([
-      'passport:redeem',
-      'intake:read',
-      'passport:status:update',
-      'referral:create',
-      'capacity:update',
-    ]),
-  ],
-  [
-    'legal_officer',
-    new Set([
-      'passport:redeem',
-      'intake:read',
-      'passport:status:update',
-      'referral:create',
-      'capacity:update',
-    ]),
-  ],
-  [
-    'counsellor',
-    new Set([
-      'passport:redeem',
-      'intake:read',
-      'passport:status:update',
-      'referral:create',
-      'capacity:update',
-    ]),
-  ],
-  ['responder', new Set(['gaps:read', 'alerts:read'])],
+  ['nurse', new Set(CLINICAL_SUPPORT_PERMS)],
+  ['shelter_coordinator', new Set(CLINICAL_SUPPORT_PERMS)],
+  ['legal_officer', new Set(CLINICAL_SUPPORT_PERMS)],
+  ['counsellor', new Set(CLINICAL_SUPPORT_PERMS)],
+  ['responder', new Set(['gaps:read', 'alerts:read', 'alerts:update'])],
   [
     'admin',
     new Set([
-      'passport:redeem',
-      'intake:read',
-      'passport:status:update',
-      'referral:create',
-      'capacity:update',
+      ...CLINICAL_SUPPORT_PERMS,
       'gaps:read',
       'alerts:read',
+      'alerts:update',
       'audit:read',
+      'staff:manage',
+      'service:manage',
     ]),
   ],
 ]);

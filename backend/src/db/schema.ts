@@ -64,8 +64,11 @@ export const staffUsers = pgTable(
     email: varchar('email', { length: 160 }).notNull(),
     password_hash: text('password_hash').notNull(),
     totp_secret_enc: text('totp_secret_enc').notNull(),
+    active: boolean('active').notNull().default(true),
     failed_attempts: integer('failed_attempts').notNull().default(0),
     locked_until: timestamp('locked_until', { withTimezone: true }),
+    mfa_failed_attempts: integer('mfa_failed_attempts').notNull().default(0),
+    mfa_locked_until: timestamp('mfa_locked_until', { withTimezone: true }),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -76,6 +79,7 @@ export const staffUsers = pgTable(
       sql`${table.role} IN ('nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'responder', 'admin')`,
     ),
     check('staff_users_failed_attempts_check', sql`${table.failed_attempts} >= 0`),
+    check('staff_users_mfa_failed_attempts_check', sql`${table.mfa_failed_attempts} >= 0`),
   ],
 );
 
@@ -217,12 +221,36 @@ export const alerts = pgTable(
   ],
 );
 
+// Encrypted two-way passport messages — stores opaque ciphertext + 96-bit IV only; wiped on revoke/expiry.
+export const passportMessages = pgTable(
+  'passport_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    passport_id: uuid('passport_id')
+      .notNull()
+      .references(() => passports.id, { onDelete: 'cascade' }),
+    sender: varchar('sender', { length: 16 }).notNull(),
+    service_id: varchar('service_id', { length: 64 })
+      .notNull()
+      .references(() => services.id, { onDelete: 'restrict' }),
+    ciphertext: text('ciphertext').notNull(),
+    iv: varchar('iv', { length: 32 }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('passport_messages_passport_idx').on(table.passport_id),
+    index('passport_messages_created_at_idx').on(table.created_at),
+    check('passport_messages_sender_check', sql`${table.sender} IN ('survivor', 'organization')`),
+  ],
+);
+
 export const schema = {
   services,
   staffUsers,
   sessions,
   passports,
   passportEvents,
+  passportMessages,
   referrals,
   auditLog,
   alerts,
