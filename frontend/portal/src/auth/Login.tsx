@@ -1,7 +1,7 @@
 import type { StaffProfile } from '@safe-path/shared';
-import { Button, Card, SyntheticBadge } from '@safe-path/ui';
+import { Button, SyntheticBadge } from '@safe-path/ui';
 import { type FormEvent, useState } from 'react';
-import { KokebLogo, PasswordEyeIcon } from '../components/KokebLogo.js';
+import { CopyIcon, KokebLogo, PasswordEyeIcon } from '../components/KokebLogo.js';
 import { authenticateDemoAccount, DEMO_LOGIN_HINTS } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 
@@ -22,23 +22,34 @@ export function Login({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  async function copyValue(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Clipboard API may be restricted on insecure non-localhost origins
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
+  }
 
   async function submitCredentials(event: FormEvent) {
     event.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      // Check built-in/demo multi-role credentials (Admin / Organization / Volunteer Consultant)
+      // Built-in & locally created demo accounts (Admin / Organization / Volunteer Consultant)
       const demoStaff = authenticateDemoAccount(email, password);
       if (demoStaff) {
         onAuthenticated(demoStaff);
         return;
       }
 
-      const res = await portalApi.login(email.trim(), password);
+      const res = await portalApi.login(email.trim(), password.trim());
       setPendingStaff(res.staff);
       if (res.mfaRequired && !res.staff.mfaVerified) {
         setStep('mfa');
@@ -95,7 +106,7 @@ export function Login({
       <div className="mx-auto grid max-w-5xl gap-8 py-4 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
         <div className="grid min-w-0 gap-3 pt-2">
           <div className="flex items-center gap-2.5">
-            <KokebLogo size={32} />
+            <KokebLogo size={34} />
             <span className="text-lg font-bold tracking-tight text-[#1c261e]">
               Kokeb (ኮከብ) · Partner Portal
             </span>
@@ -108,34 +119,53 @@ export function Login({
           </p>
 
           <div
-            className="mt-1 grid gap-1.5 rounded-[12px] border border-[#e5e0d4] bg-[#f4f1e8] p-3 text-xs text-[#44574a]"
+            className="mt-1 grid gap-2 rounded-[12px] border border-[#e5e0d4] bg-[#f4f1e8] p-3 text-xs text-[#44574a]"
             aria-label="Demo login credentials"
           >
-            <p className="font-semibold text-[#1c261e]">Demo accounts (click to fill):</p>
+            <p className="font-semibold text-[#1c261e]">Demo accounts (copy or fill):</p>
             {DEMO_LOGIN_HINTS.map((item) => (
-              <div key={item.email} className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  <strong>{item.role}:</strong>{' '}
-                  <code className="font-mono text-[11px]">{item.email}</code> /{' '}
+              <div key={item.email} className="grid gap-1 border-t border-[#e5e0d4] pt-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-[#1c261e]">{item.role}</strong>
+                  <button
+                    type="button"
+                    className="border border-[#cbd8c3] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1b4332]"
+                    onClick={() => {
+                      setEmail(item.email);
+                      setPassword(item.pass);
+                      setError('');
+                    }}
+                  >
+                    Use
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="font-mono text-[11px]">{item.email}</code>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 border border-[#e5e0d4] bg-white px-1.5 py-0.5 text-[10px] text-[#44574a]"
+                    aria-label={`Copy ${item.role} email`}
+                    onClick={() => void copyValue(`${item.role}-email`, item.email)}
+                  >
+                    <CopyIcon copied={copiedKey === `${item.role}-email`} />
+                  </button>
+                  <span>/</span>
                   <code className="font-mono text-[11px]">{item.pass}</code>
-                </span>
-                <button
-                  type="button"
-                  className="border border-[#cbd8c3] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1b4332]"
-                  onClick={() => {
-                    setEmail(item.email);
-                    setPassword(item.pass);
-                    setError('');
-                  }}
-                >
-                  Use
-                </button>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 border border-[#e5e0d4] bg-white px-1.5 py-0.5 text-[10px] text-[#44574a]"
+                    aria-label={`Copy ${item.role} password`}
+                    onClick={() => void copyValue(`${item.role}-pass`, item.pass)}
+                  >
+                    <CopyIcon copied={copiedKey === `${item.role}-pass`} />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        <Card className="org-portal-card bg-white p-6 sm:p-7">
+        <section className="org-portal-card bg-white p-6 sm:p-7">
           {step === 'credentials' ? (
             <form className="grid min-w-0 gap-4" onSubmit={(e) => void submitCredentials(e)}>
               <h2 className="font-display text-xl text-[#1c261e]">Sign in</h2>
@@ -223,7 +253,7 @@ export function Login({
               </button>
             </form>
           )}
-        </Card>
+        </section>
       </div>
     </main>
   );

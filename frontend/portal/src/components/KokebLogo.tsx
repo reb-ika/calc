@@ -1,1 +1,1 @@
-export { KokebLogo, PasswordEyeIcon } from '../../../web/src/components/KokebLogo.js';
+export { CopyIcon, KokebLogo, PasswordEyeIcon } from '../../../web/src/components/KokebLogo.js';

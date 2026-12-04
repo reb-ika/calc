@@ -164,10 +164,26 @@ export const DEMO_LOGIN_HINTS = [
 ] as const;
 
 export function authenticateDemoAccount(email: string, password: string): StaffProfile | null {
-  const normalized = email.trim().toLowerCase();
+  const rawEmail = email.trim().toLowerCase();
+  const cleanPass = password.trim();
+  const aliasMap: Record<string, string> = {
+    admin: 'admin@kokeb.demo',
+    org: 'org@kokeb.demo',
+    organization: 'org@kokeb.demo',
+    volunteer: 'volunteer@kokeb.demo',
+    consultant: 'volunteer@kokeb.demo',
+  };
+  const normalized = aliasMap[rawEmail] ?? rawEmail;
   const state = loadStore();
-  const match = state.accounts.find(
-    (a) => a.active && a.email.toLowerCase() === normalized && a.password === password,
+  // Always fall back to built-in seed accounts in case localStorage was stale or cleared partially
+  const merged = [
+    ...state.accounts,
+    ...INITIAL_STATE.accounts.filter(
+      (seed) => !state.accounts.some((existing) => existing.email.toLowerCase() === seed.email),
+    ),
+  ];
+  const match = merged.find(
+    (a) => a.active && a.email.toLowerCase() === normalized && a.password === cleanPass,
   );
   if (!match) return null;
   return {

@@ -67,6 +67,8 @@ describe('@safe-path/portal', () => {
     render(<PortalApp skipSessionCheck />);
     expect(screen.getByText('Kokeb (ኮከብ) · Partner Portal')).toBeTruthy();
     expect(screen.getByText(/admin@kokeb\.demo/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy Admin email' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy Admin password' })).toBeTruthy();
 
     // Eye button reveals hidden login password
     const pwInput = screen.getByLabelText('Password') as HTMLInputElement;

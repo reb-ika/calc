@@ -79,6 +79,7 @@ export function PortalShell({
   const visibleLinks = ALL_LINKS.filter((item) => item.roles.includes(staff.role));
 
   useEffect(() => {
+    if (staff.id.startsWith('demo-')) return undefined;
     const unsubscribe = portalApi.subscribeStream((evt) => {
       if (evt.event !== 'heartbeat') {
         setLiveNotice(`Live update: ${evt.event} (${new Date(evt.at).toLocaleTimeString()})`);
@@ -86,7 +87,7 @@ export function PortalShell({
       onStreamEvent?.(evt);
     });
     return unsubscribe;
-  }, [onStreamEvent]);
+  }, [onStreamEvent, staff.id]);
 
   return (
     <ThemeProvider theme="light">

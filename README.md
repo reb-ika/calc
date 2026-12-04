@@ -1,8 +1,8 @@
-# Safe Path — Privacy-First GBV Support & Referral Platform (Ethiopia)
+# Kokeb (ኮከብ) — Privacy-First GBV Support & Referral Platform (Ethiopia)
 
-**Safe Path** is a survivor-centered, privacy-first support, triage, and institutional referral web platform built for the **BRUH-Enat Women's Tech Innovation Hackathon 2026 (Ethiopia)**. Publicly disguised as a dual Gregorian + 13-month Ethiopian period/cycle calendar (**Cycle Care**), the protected workspace opens only when the user enters her private passcode, while a separate duress passcode opens a harmless personal diary (**My Diary**).
+**Kokeb (ኮከብ)** _(formerly prototyped as Safe Path)_ is a survivor-centered, privacy-first support, triage, and institutional referral web platform built for the **BRUH-Enat Women's Tech Innovation Hackathon 2026 (Ethiopia)**. Publicly disguised as a dual Gregorian + 13-month Ethiopian period/cycle calendar (**Kokeb (ኮከብ)** with the forest-green constellation-star logo), the protected support workspace opens only when the user enters her private passcode, while a separate face/duress passcode opens a harmless personal diary (**My Diary**).
 
-> **Important Prototype Disclaimer:** Safe Path uses synthetic institutional fixtures alongside curated Ethiopian public support directories (`7711`, EWLA `+251 11 550 8394`, Police `991`). It never sends automatic alerts, notifications, or GPS telemetry without explicit user action, and it is not a replacement for emergency dispatch, medical care, or legal counsel.
+> **Important Prototype Disclaimer:** Kokeb uses synthetic institutional fixtures alongside curated Ethiopian public support directories (`7711`, EWLA `+251 11 550 8394`, Police `991`). It never sends automatic alerts, notifications, or GPS telemetry without explicit user action, and it is not a replacement for emergency dispatch, medical care, or legal counsel.
 
 ---
 
@@ -20,20 +20,21 @@
 
 ## Every Feature in Detail
 
-### 1. Disguised Entry — Cycle Care Calendar & Dual-PIN Unlock (`frontend/web/src/disguise`)
+### 1. Disguised Entry — Calendar & Dual-PIN Unlock (`frontend/web/src/disguise`)
 
-- **Neutral Cycle Care Shell (`EthCalendar/CycleApp.tsx`):**
-  - Displays a live **Gregorian + 13-month Ethiopian Calendar** (`Ethiopic.ts` conversion), predicted fertile/period windows, and a daily mood/symptom tracker panel.
-  - Designed to raise zero suspicion: neutral sage/cream or synced Night theme (`cycle_theme`), no exposed language toggle on the top bar, and a discreet top-left **"I am an organization entity"** switch for partner staff.
-- **First-Run Setup (`src/main.tsx`):**
-  - Asks for preferred language (`en`, `am`, `om`, `ti`), a **Protected Passcode** (4–6 digits, confirmed twice), and a distinct **Diary (Duress) Passcode** (4–6 digits, confirmed twice).
+- **Kokeb Constellation Identity & Disguised Calendar (`EthCalendar/CycleApp.tsx`, `components/KokebLogo.tsx`):**
+  - Displays a live **Gregorian + 13-month Ethiopian Calendar** (`ethiopic.ts` conversion), predicted fertile/period windows, and a daily mood/symptom tracker panel.
+  - Features the **Kokeb (ኮከብ)** dark forest-green constellation-star logo (`kokeb-logo.png` & crisp inline SVG), synced Light/Night themes (`cycle_theme`), no exposed language toggle on the top bar, and a prominent green **`Partner Portal`** button at the top-left of the sidebar and setup screen.
+- **Streamlined First-Run Setup (`src/main.tsx`):**
+  - Single-pass setup asking for Language (`en`, `am`, `om`, `ti`), **Protected passcode (4–6 digits)**, and **Diary passcode — face password (4–6 digits)** (confirm-password inputs removed, inline **show/hide eye icon** added on all passcode fields).
+  - Explicitly notes that the Diary passcode acts as a **face password** that opens a harmless personal diary if someone forces you to unlock the app.
   - Rejects weak sequences (`1234`, `4321`) and repeated digits (`1111`).
 - **Dual Keypad & Keyboard Entry (`src/lib/pinCrypto.ts`):**
   - Calendar day buttons `1–9` (`day 10 = 0`) OR direct keyboard number entry (`0–9`, `Backspace`, `Enter`) act as the stealth PIN pad.
   - Both passcodes are hashed locally using Web Crypto **PBKDF2-SHA256** (150,000 iterations, random 16-byte salt per PIN). Plaintext PINs are never saved in `localStorage`.
   - Every unlock check runs **both comparisons** with constant-time byte comparison (`constantTimeEqual`) and matched timing so timing cannot distinguish Safe vs. Diary entry.
 - **Harmless Decoy Diary (`src/disguise/DiaryDecoy.tsx`):**
-  - Entering the Diary passcode opens a calm **My Diary** journal page synced with Light/Night theme where personal notes can be written and stored locally, giving plausible deniability under coercion.
+  - Entering the face/diary passcode opens a calm **My Diary** journal page synced with Light/Night theme where personal notes can be written and stored locally.
 
 ### 2. AI Help Chat, Silent Location & Ethiopian Nearest Center (`frontend/web/src/app/helper/HelperPage.tsx`)
 
@@ -62,15 +63,11 @@
 - Automatically sorts the **nearest One-Stop Center** to the top with a **`Nearest to <City>`** badge.
 - Supports category pills (`All in Ethiopia`, `One-Stop Centers`, `Girls & Women Support`, `Toll-Free & Helplines`), regional filter dropdown, live API capacity sync badges (`LIVE CAPACITY SYNCED` / `OFFLINE FALLBACK`), direct `tel:` links, Amharic details expanders, and **`Send encrypted report →`** passport handoff.
 
-### 5. Picture-Only Low-Literacy Mode & Multilingual Voice Prompts (`frontend/web/src/app/picture`, `AudioPlayer.tsx`)
+### 5. Multilingual Card Content & Voice Audio Tooling (`packages/content`, `scripts/`)
 
-- **Picture-Only Toggle & In-Memory Language Selector:**
-  - Toggled from the protected header eye button (**Picture mode**). Language selection (`am` Amharic, `om` Afaan Oromoo, `ti` Tigrinya, `en` English) lives strictly in React memory (`useState`), never written to cookies or `localStorage`.
-  - Shows 6 high-contrast visual icon choices (`I'm in danger now`, `I need a doctor`, `I need legal help`, `I need a safe place`, `I need money or transport`, `I want to talk to someone`).
-- **Safety-First Voice Prompt Player (`src/app/components/AudioPlayer.tsx`):**
-  - **Zero autoplay** (`preload="none"`); audio loads and plays only on explicit button press.
-  - Displays a quiet-volume reminder (_"Keep volume low: Sound may be heard by others nearby."_).
-  - Supports **Play / Pause / Replay**, **`0.75x` / `1x` speed**, per-segment playback + **Play all** sequence mode, collapsible transcript, **`draft voice` / `draft recording`** and footer **`Draft translation: not yet reviewed by a native speaker.`** notices on unreviewed items, automatic pause on tab switch (`visibilitychange`), immediate playback stop on Quick Exit / unmount, and automatic readable transcript fallback when offline or audio is missing.
+- **Draft Translations & Pronunciation Map (`packages/content/`):**
+  - Seeded static JSON content (`picture-cards.json`, `picture-options.json`, `audio-manifest.json`, `pronunciation.json`) including Stage 1 plain Amharic drafts for priority cards (`card-danger-now`, `card-need-doctor`, `card-legal-help`, `card-safe-place`) preserving exact numbers (`7711`, `+251 11 550 8394`, `991`).
+  - Segment voice generator (`scripts/generate-audio.ts`) with digit-by-digit phone pronunciation expansion and validator (`npm run audio:check`). _(Picture Mode toggle is omitted from the active web header to keep primary navigation focused on Help Chat, Care 72h, Support, and More.)_
 
 ### 6. Tell-Once Encrypted Passport, Private Vault & Security Tools (`frontend/web/src/app`)
 
@@ -79,24 +76,21 @@
   - Supports real-time encrypted two-way messaging between survivor and receiving organization using the same out-of-band key.
 - **Private Encrypted Record Vault (`vault/VaultPage.tsx`):** Stores personal incident notes encrypted locally in IndexedDB/storage (`lib/crypto/vault.ts`).
 - **Rights & Digital Safety (`rights/RightsPage.tsx`) & Privacy Wipe (`trust/PrivacyNotice.tsx`):** Practical phone privacy checklists and full client data wipe (`wipeLocalData`).
-- **More Tools Settings (`app/index.tsx`):** Unified Settings panel for switching protected UI language, updating the protected calendar passcode, toggling Light/Night theme (`cycle_theme`), opening full-text Voice & Support Cards, or performing a confirmed **Reset PINs and settings**.
-- **Quick Exit (`lib/quickExit.ts`, `autoLock.ts`):** Persistent top-corner `Exit` button (plus `Esc` shortcut, coarse-pointer shake-to-exit, and 5-minute idle auto-lock) returns immediately to Cycle Care. Includes clear honest notice: Quick Exit does not erase browser history or OS logs.
+- **More Tools Settings (`app/index.tsx`):** Unified Settings panel for switching protected UI language, updating the protected calendar passcode (with show/hide eye icon), toggling Light/Night theme (`cycle_theme`), or performing a confirmed **Reset PINs and settings**.
+- **Direct Return to Calendar (`lib/quickExit.ts`, `autoLock.ts`):** Persistent top-corner `Exit` button, `Esc` shortcut, coarse-pointer shake-to-exit, and 5-minute idle timeout all return directly back to the calendar with **no exposed Session Locked screen**. Includes clear honest notice: Quick Exit does not erase browser history or OS logs.
 
-### 7. Offline PWA & Zero-Backend Mock Mode (`public/sw.js`, `lib/pictureApi.ts`)
+### 7. Offline PWA & Production API URL (`public/sw.js`, `lib/api.ts`)
 
-- **Service Worker (`frontend/web/public/sw.js`):** Caches the app shell and static Picture Mode JSON API responses (`/api/v1/picture-options`, `/api/v1/cards`, `/api/v1/audio/manifest`), and caches audio MP3s lazily only after the user presses Play.
-- **Mock Mode (`VITE_MOCK_MODE=true`):** Serves all picture cards, options, and audio manifests directly from `@safe-path/content` in the browser with no API server needed.
+- **Service Worker (`frontend/web/public/sw.js`):** Caches the app shell and static offline assets cleanly (`Kokeb` manifest).
+- **Configurable API Origin (`VITE_API_BASE_URL` & `VITE_MOCK_MODE`):** Supports connecting web & portal frontends cleanly to deployed Fastify backends (e.g., Render) or offline fallback mode.
 
-### 8. Organization Entity Portal (`frontend/portal` & embedded `frontend/web/src/org/mountOrg.tsx`)
+### 8. Kokeb Partner Portal — 3 Role Dashboards (`frontend/portal` & `frontend/web/src/org/mountOrg.tsx`)
 
-- Accessible either standalone (`pnpm dev:portal` on port `5174`) or directly from Cycle Care's discreet **"I am an organization entity"** button.
-- **Clean Auth & Registration (`auth/Login.tsx`):** Sign in with email/password + 6-digit TOTP MFA verification, or self-register a new Ethiopian One-Stop Centre, shelter, legal clinic, or psychosocial service (starting as pending admin verification).
-- **Role-Tailored Workspaces (`roleConfig.ts`):** Dedicated views and protocols for Clinical Triage Nurse, Safe House Coordinator, Legal Aid Officer, Psychosocial Counsellor, Responder, and Admin:
-  - **Intake Desk (`intake/Intake.tsx`):** Redeem 6-char passport codes or `CODE#KEY` handoff strings, decrypt structured reports in-browser, exchange encrypted two-way messages with quick replies, and track active/priority queues.
-  - **Warm Referrals (`referrals/Referrals.tsx`):** Refer active passports to partner organizations (prioritized by role needs) and track accept/decline/completed states.
-  - **Live Capacity (`capacity/Capacity.tsx`):** Publish real-time desk availability (`available`, `limited`, `full`, `paused`) visible in the survivor directory.
-  - **Responder Alerts & k-Anonymized Gaps (`alerts/Alerts.tsx`, `gaps/Gaps.tsx`):** View coarse-region alerts (zero GPS/PII) and demand gap aggregates suppressed below `kMin`.
-  - **Admin Desk & Audit Log (`admin/AdminDesk.tsx`, `audit/Audit.tsx`):** Provision staff accounts & rotate TOTP secrets, verify newly registered partner organizations, and audit privacy-preserving event metadata (auto-purged after 7 days).
+- Accessible either standalone (`pnpm dev:portal` on port `5174`) or directly from the green **`Partner Portal`** button on Setup & Calendar.
+- **Login-Only Entry (`auth/Login.tsx`):** Self-signup/registration removed; clean login box with show/hide password eye toggle and clickable **Copy** & **Use** controls in the description panel for the 3 demo roles:
+  - **Admin (`admin@kokeb.demo` / `Admin1234!`):** Opens the **Admin Dashboard** (`admin/AdminDesk.tsx`) to create and manage **both Organizations and Volunteer Consultants**, inspect coarse Alerts/Gaps/Audit logs, and verify centers.
+  - **Organization (`org@kokeb.demo` / `Org12345!`):** Opens the **Organization Dashboard** (`intake/Intake.tsx`, `referrals/Referrals.tsx`, `capacity/Capacity.tsx`) plus **`ManageConsultants`** (`consultant/ManageConsultants.tsx`) to create and pause/activate **Volunteer Consultants** for their center.
+  - **Volunteer Consultant (`volunteer@kokeb.demo` / `Vol12345!`):** Opens the dedicated **Volunteer Consultant Dashboard** (`consultant/ConsultantDesk.tsx`) with assigned support sessions, availability toggles (`Available` / `In session` / `Offline`), private session notes, and warm Ethiopian helpline/referral links (`7711`, EWLA `+251 11 550 8394`).
 
 ### 9. Backend APIs (`backend/` + `referral_backend/`)
 
@@ -166,7 +160,8 @@ See [.env.example](file:///C:/Users/Windows%2010%20x64/Desktop/cal/calc/.env.exa
 
 | Variable                | Default / Purpose                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------- |
-| `VITE_MOCK_MODE`        | `true` loads all Picture Mode cards, options & manifests offline with zero backend calls    |
+| `VITE_API_BASE_URL`     | Optional external Fastify API origin for deployed web/portal frontends                      |
+| `VITE_MOCK_MODE`        | `true` serves static content offline with zero backend calls                                |
 | `PORT` / `CORS_ORIGINS` | Fastify API port (`3001`) and allowed frontend origins                                      |
 | `DATABASE_URL`          | PostgreSQL connection string for Drizzle ORM                                                |
 | `APP_ENCRYPTION_KEY`    | 32-byte base64 AES key for TOTP secrets at rest                                             |

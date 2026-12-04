@@ -83,7 +83,8 @@ function buildServiceQuery(query?: Partial<ServiceListQuery>): string {
 }
 
 export function createApiClient(config: ApiClientConfig = {}) {
-  const baseUrl = (config.baseUrl ?? API_BASE_PATH).replace(/\/$/, '');
+  const configuredBaseUrl = config.baseUrl ?? import.meta.env.VITE_API_BASE_URL ?? API_BASE_PATH;
+  const baseUrl = configuredBaseUrl.replace(/\/$/, '');
   const mockMode = config.mockMode ?? false;
   const timeoutMs = config.timeoutMs ?? 5_000;
   const fetchFn = config.fetchImpl ?? globalThis.fetch;

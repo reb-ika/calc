@@ -60,6 +60,11 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
   const roleConfig = ROLE_DESK_CONFIG[staff.role];
 
   const loadQueue = useCallback(async () => {
+    if (staff.id.startsWith('demo-')) {
+      setQueue([]);
+      setLoading(false);
+      return;
+    }
     try {
       const [intakeRes, svcRes] = await Promise.all([
         portalApi.listIntake(),
@@ -74,7 +79,7 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
     } finally {
       setLoading(false);
     }
-  }, [staff.serviceId]);
+  }, [staff.id, staff.serviceId]);
 
   const loadAndDecryptMessages = useCallback(async (passportId: string, keyRaw: string) => {
     try {

@@ -1,6 +1,7 @@
 import type { ReferralResponse, Service, StaffIntakeItem, StaffProfile } from '@safe-path/shared';
 import { Badge, Button, Card, Eyebrow } from '@safe-path/ui';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { toServiceFallbackList } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
@@ -15,6 +16,12 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
   const roleConfig = ROLE_DESK_CONFIG[staff.role];
 
   const loadData = useCallback(async () => {
+    if (staff.id.startsWith('demo-')) {
+      const otherServices = toServiceFallbackList().filter((s) => s.id !== staff.serviceId);
+      setServices(otherServices);
+      setToServiceId((prev) => prev || otherServices[0]?.id || '');
+      return;
+    }
     try {
       const [refRes, intakeRes, svcRes] = await Promise.all([
         portalApi.listReferrals(),
@@ -38,7 +45,7 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
     } catch (err) {
       setError(err instanceof PortalApiError ? err.message : 'Failed to load referrals');
     }
-  }, [staff.serviceId, roleConfig.referrals.recommendedTypes]);
+  }, [staff.id, staff.serviceId, roleConfig.referrals.recommendedTypes]);
 
   useEffect(() => {
     void loadData();
