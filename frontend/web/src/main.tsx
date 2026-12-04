@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { loadSecondaryModule } from './boot.js';
 import './index.css';
@@ -6,226 +6,60 @@ import './index.css';
 const CONFIGURED_KEY = 'calc_plus_configured';
 const PIN_KEY = 'calc_plus_pin';
 const LANG_KEY = 'calc_plus_lang';
-
 type CalcLang = 'en' | 'am' | 'om' | 'ti';
 
-const AMHARIC_MONTHS = ['መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት', 'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜን'];
-const AMHARIC_NUMBER_WORDS: Record<number, string> = { 1: 'አንድ', 2: 'ሁለት', 3: 'ሦስት', 4: 'አራት', 5: 'አምስት', 6: 'ስድስት', 7: 'ሰባት', 8: 'ስምንት', 9: 'ዘጠኝ' };
+const ETHIOPIC_DIGITS: Record<string, string> = { '0': '፡', '1': '፩', '2': '፪', '3': '፫', '4': '፬', '5': '፭', '6': '፮', '7': '፯', '8': '፰', '9': '፱' };
+const toEthiopicNumerals = (value: number | string) => String(value).replace(/[0-9]/g, (digit) => ETHIOPIC_DIGITS[digit] ?? digit);
 
-function toEthiopicNumerals(value: number | string): string {
-  const digits: Record<string, string> = { '0': '፡', '1': '፩', '2': '፪', '3': '፫', '4': '፬', '5': '፭', '6': '፮', '7': '፯', '8': '፰', '9': '፱' };
-  return String(value).replace(/[0-9]/g, (digit) => digits[digit] ?? digit);
+function getStoredLanguage(): CalcLang {
+  try { const value = localStorage.getItem(LANG_KEY); return value === 'am' || value === 'om' || value === 'ti' ? value : 'en'; } catch { return 'en'; }
 }
+function getStoredPin() { try { return localStorage.getItem(PIN_KEY) || '2580'; } catch { return '2580'; } }
 
-function LocalizedCalendar({ language, onContinue }: { language: CalcLang; onContinue: () => void }) {
+type CalendarLabels = { appTitle: string; subtitle: string; today: string; previous: string; next: string; options: string; close: string; unlockTitle: string; unlockPrompt: string; unlock: string; cancel: string; wrongPin: string; legend: string; weekdays: string[]; selected: string; };
+const labels: Record<'en' | 'am', CalendarLabels> = {
+  en: { appTitle: 'Calendar', subtitle: 'Keep track of your days', today: 'Today', previous: 'Previous month', next: 'Next month', options: 'Calendar options', close: 'Close', unlockTitle: 'Calendar options', unlockPrompt: 'Enter your passcode to open options.', unlock: 'Open', cancel: 'Cancel', wrongPin: 'That passcode was not accepted.', legend: 'Standard numerals: 1, 2, 3', weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], selected: 'selected' },
+  am: { appTitle: 'የቀን መቁጠሪያ', subtitle: 'የቀን እቅድዎን ይከታተሉ', today: 'ዛሬ', previous: 'ያለፈው ወር', next: 'የሚቀጥለው ወር', options: 'የቀን መቁጠሪያ አማራጮች', close: 'ዝጋ', unlockTitle: 'የቀን መቁጠሪያ አማራጮች', unlockPrompt: 'አማራጮችን ለመክፈት የይለፍ ቃልዎን ያስገቡ።', unlock: 'ክፈት', cancel: 'ሰርዝ', wrongPin: 'የይለፍ ቃሉ አልተቀበለም።', legend: '፪ = ሁለት', weekdays: ['እሑድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'], selected: 'ተመርጧል' },
+};
+
+function LocalizedCalendar({ language, pin, onUnlock }: { language: CalcLang; pin: string; onUnlock: () => void }) {
   const isAmharic = language === 'am';
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDay = isAmharic ? 0 : new Date(year, month, 1).getDay();
+  const copy = isAmharic ? labels.am : labels.en;
+  const [displayDate, setDisplayDate] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [unlockCode, setUnlockCode] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const monthLabel = useMemo(() => isAmharic ? new Intl.DateTimeFormat('am-ET-u-ca-ethiopic', { month: 'long', year: 'numeric' }).format(displayDate) : new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(displayDate), [displayDate, isAmharic]);
+  const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
+  const firstDay = isAmharic ? 0 : new Date(displayDate.getFullYear(), displayDate.getMonth(), 1).getDay();
   const days = Array.from({ length: isAmharic ? 30 : daysInMonth }, (_, index) => index + 1);
-  const weekdays = isAmharic ? ['እሑድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const monthLabel = isAmharic ? new Intl.DateTimeFormat('am-ET-u-ca-ethiopic', { month: 'long', year: 'numeric' }).format(now) : new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(now);
-  const today = isAmharic ? Math.min(now.getDate(), 30) : now.getDate();
-  const label = isAmharic ? {
-    title: 'የቀን መቁጠሪያ', subtitle: 'በቋንቋዎ የተዘጋጀ የሙከራ የቀን መቁጠሪያ', today: 'ዛሬ', continue: 'ወደ Calc Plus ይቀጥሉ', previous: 'ያለፈው ወር', next: 'የሚቀጥለው ወር', legend: '፪ = ሁለት', demo: 'የሙከራ ማሳያ'
-  } : {
-    title: 'Calendar', subtitle: 'Your calendar is ready in the selected language.', today: 'Today', continue: 'Continue to Calc Plus', previous: 'Previous month', next: 'Next month', legend: 'Standard numerals: 1, 2, 3', demo: 'Demo calendar'
-  };
-  return <main className="calculator calendar-screen" aria-label={label.title} lang={isAmharic ? 'am' : 'en'}>
-    <div className="calendar-header"><span className="calendar-badge">{label.demo}</span><h1>{label.title}</h1><p className="hint">{label.subtitle}</p></div>
-    <section className="calendar-card" aria-label={monthLabel}>
-      <div className="calendar-toolbar"><button type="button" aria-label={label.previous}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label={label.next}>›</button></div>
-      <div className="calendar-weekdays">{weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}</div>
-      <div className="calendar-grid">{Array.from({ length: firstDay }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{days.map((day) => <button type="button" className={day === today ? 'calendar-day today' : 'calendar-day'} key={day} aria-label={`${isAmharic ? toEthiopicNumerals(day) : day}${day === today ? `, ${label.today}` : ''}`}><span>{isAmharic ? toEthiopicNumerals(day) : day}</span></button>)}</div>
-      <div className="calendar-legend"><span className="today-dot" />{label.today}<span className="amharic-number">{label.legend}</span></div>
-    </section>
-    <button type="button" className="calendar-continue" onClick={onContinue}>{label.continue}</button>
+  const today = new Date();
+  const isSameDay = (day: number) => selectedDate.getFullYear() === displayDate.getFullYear() && selectedDate.getMonth() === displayDate.getMonth() && selectedDate.getDate() === day;
+  const isToday = (day: number) => today.getFullYear() === displayDate.getFullYear() && today.getMonth() === displayDate.getMonth() && today.getDate() === day;
+  const shiftMonth = (amount: number) => setDisplayDate(new Date(displayDate.getFullYear(), displayDate.getMonth() + amount, 1));
+  const chooseDay = (day: number) => setSelectedDate(new Date(displayDate.getFullYear(), displayDate.getMonth(), Math.min(day, daysInMonth)));
+  const submitUnlock = () => { if (unlockCode === pin) { setUnlockOpen(false); onUnlock(); } else setUnlockError(copy.wrongPin); };
+  return <main className="calendar-screen" aria-label={copy.appTitle} lang={isAmharic ? 'am' : 'en'}>
+    <header className="calendar-appbar"><div className="calendar-brand"><span className="calendar-brand-mark">4</span><strong>{copy.appTitle}</strong></div><div className="calendar-app-actions"><button className="calendar-today-button" type="button" onClick={() => { setDisplayDate(new Date()); setSelectedDate(new Date()); }}>{copy.today}</button><button className="calendar-options" type="button" aria-label={copy.options} onClick={() => { setUnlockCode(''); setUnlockError(''); setUnlockOpen(true); }}>⋮</button></div></header>
+    <p className="calendar-subtitle">{copy.subtitle}</p>
+    <section className="calendar-card" aria-label={monthLabel}><div className="calendar-toolbar"><button type="button" aria-label={copy.previous} onClick={() => shiftMonth(-1)}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label={copy.next} onClick={() => shiftMonth(1)}>›</button></div><div className="calendar-weekdays">{copy.weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}</div><div className="calendar-grid">{Array.from({ length: firstDay }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{days.map((day) => <button type="button" className={`calendar-day${isToday(day) ? ' today' : ''}${isSameDay(day) ? ' selected' : ''}`} key={day} aria-pressed={isSameDay(day)} aria-label={`${isAmharic ? toEthiopicNumerals(day) : day}${isToday(day) ? `, ${copy.today}` : ''}${isSameDay(day) ? `, ${copy.selected}` : ''}`} onClick={() => chooseDay(day)}><span>{isAmharic ? toEthiopicNumerals(day) : day}</span></button>)}</div><div className="calendar-legend"><span className="today-dot" />{copy.today}<span className="amharic-number">{copy.legend}</span></div></section>
+    {unlockOpen && <div className="calendar-unlock-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setUnlockOpen(false); }}><section className="calendar-unlock-dialog" role="dialog" aria-modal="true" aria-labelledby="unlock-title"><button className="calendar-unlock-close" type="button" aria-label={copy.close} onClick={() => setUnlockOpen(false)}>×</button><h2 id="unlock-title">{copy.unlockTitle}</h2><p>{copy.unlockPrompt}</p><input autoFocus type="password" inputMode="numeric" maxLength={4} value={unlockCode} onChange={(event) => { setUnlockCode(event.target.value.replace(/\D/g, '').slice(0, 4)); setUnlockError(''); }} onKeyDown={(event) => { if (event.key === 'Enter') submitUnlock(); }} /><div className="calendar-unlock-actions"><button type="button" onClick={() => setUnlockOpen(false)}>{copy.cancel}</button><button type="button" className="calendar-unlock-submit" onClick={submitUnlock}>{copy.unlock}</button></div>{unlockError && <p className="setup-error" role="alert">{unlockError}</p>}</section></div>}
   </main>;
 }
 
-const LANG_OPTIONS: Array<{ code: CalcLang; label: string }> = [
-  { code: 'en', label: 'English' },
-  { code: 'am', label: 'አማርኛ (Amharic)' },
-  { code: 'om', label: 'Afaan Oromoo' },
-  { code: 'ti', label: 'ትግርኛ (Tigrinya)' },
-];
+const LANG_OPTIONS: Array<{ code: CalcLang; label: string }> = [{ code: 'en', label: 'English' }, { code: 'am', label: 'አማርኛ (Amharic)' }, { code: 'om', label: 'Afaan Oromoo' }, { code: 'ti', label: 'ትግርኛ (Tigrinya)' }];
 
 export function CalcRoot() {
-  const [configured, setConfigured] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(CONFIGURED_KEY) === '1';
-    } catch {
-      return true;
-    }
-  });
+  const [configured, setConfigured] = useState(() => { try { return localStorage.getItem(CONFIGURED_KEY) === '1'; } catch { return true; } });
   const [setupPin, setSetupPin] = useState('');
   const [setupLang, setSetupLang] = useState<CalcLang>('en');
   const [setupError, setSetupError] = useState('');
-  const [showCalendar, setShowCalendar] = useState(false);
-
-  const [display, setDisplay] = useState('0');
-  const [code, setCode] = useState('');
-  const [storedValue, setStoredValue] = useState<number | null>(null);
-  const [operator, setOperator] = useState<string | null>(null);
-  const [startsNewNumber, setStartsNewNumber] = useState(false);
-
-  const completeSetup = () => {
-    if (!/^\d{4}$/.test(setupPin)) {
-      setSetupError('Enter a 4-digit passcode.');
-      return;
-    }
-    try {
-      localStorage.setItem(PIN_KEY, setupPin);
-      localStorage.setItem(LANG_KEY, setupLang);
-      localStorage.setItem(CONFIGURED_KEY, '1');
-    } catch {
-      // Ignore storage errors in restricted contexts.
-    }
-    setSetupError('');
-    setConfigured(true);
-    setShowCalendar(true);
-  };
-
-  const getActivePin = (): string => {
-    try {
-      return localStorage.getItem(PIN_KEY) || '2580';
-    } catch {
-      return '2580';
-    }
-  };
-
-  const press = (value: string) => {
-    setDisplay((current) => (startsNewNumber || current === '0' ? value : current + value));
-    setCode((current) => (current.length < 4 ? current + value : current));
-    setStartsNewNumber(false);
-  };
-
-  const clear = () => {
-    setDisplay('0');
-    setCode('');
-    setStoredValue(null);
-    setOperator(null);
-    setStartsNewNumber(false);
-  };
-
-  const chooseOperator = (nextOperator: string) => {
-    const currentValue = Number(display);
-    if (!Number.isFinite(currentValue)) return;
-    setStoredValue(currentValue);
-    setOperator(nextOperator);
-    setStartsNewNumber(true);
-    setCode('');
-  };
-
-  const calculate = () => {
-    if (code === getActivePin()) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      void loadSecondaryModule();
-      return;
-    }
-    if (storedValue === null || operator === null) {
-      setCode('');
-      return;
-    }
-    const currentValue = Number(display);
-    const result =
-      operator === '+'
-        ? storedValue + currentValue
-        : operator === '-'
-          ? storedValue - currentValue
-          : operator === '×'
-            ? storedValue * currentValue
-            : currentValue === 0
-              ? NaN
-              : storedValue / currentValue;
-    setDisplay(Number.isFinite(result) ? String(result) : 'Error');
-    setStoredValue(null);
-    setOperator(null);
-    setStartsNewNumber(true);
-    setCode('');
-  };
-
-  if (showCalendar) {
-    return <LocalizedCalendar language={setupLang} onContinue={() => setShowCalendar(false)} />;
-  }
-
-  if (!configured) {
-    const setupCopy = setupLang === 'am'
-      ? { title: 'Calc Plus ማዘጋጃ', prompt: 'ቋንቋዎን እና ባለ 4 አሃዝ የይለፍ ቃልዎን ይምረጡ።', language: 'ቋንቋ', password: 'ባለ 4 አሃዝ የይለፍ ቃል', placeholder: 'ለምሳሌ 2580', save: 'አስቀምጥ እና ቀን መቁጠሪያውን ክፈት' }
-      : { title: 'Calc Plus', prompt: 'Choose your language and a 4-digit passcode.', language: 'Language', password: '4-digit passcode', placeholder: 'e.g. 2580', save: 'Save and open calendar' };
-    return (
-      <main className="calculator" aria-label={setupCopy.title}>
-        <h1>{setupCopy.title}</h1>
-        <p className="hint">{setupCopy.prompt}</p>
-        <div className="setup-card">
-          <label htmlFor="setup-lang">{setupCopy.language}</label>
-          <select
-            id="setup-lang"
-            value={setupLang}
-            onChange={(e) => setSetupLang(e.target.value as CalcLang)}
-          >
-            {LANG_OPTIONS.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="setup-pin">{setupCopy.password}</label>
-          <input
-            id="setup-pin"
-            type="password"
-            inputMode="numeric"
-            maxLength={4}
-            placeholder={setupCopy.placeholder}
-            value={setupPin}
-            onChange={(e) => setSetupPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          />
-
-          {setupError && <p className="setup-error">{setupError}</p>}
-          <button type="button" onClick={completeSetup}>
-            {setupCopy.save}
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="calculator" aria-label="Calc Plus calculator">
-      <h1>Calc Plus</h1>
-      <output aria-live="polite">{display}</output>
-      <section className="keypad" aria-label="Calculator keypad">
-        {['7', '8', '9', '4', '5', '6', '1', '2', '3'].map((key) => (
-          <button key={key} onClick={() => press(key)}>
-            {key}
-          </button>
-        ))}
-        <button onClick={clear}>C</button>
-        <button onClick={() => press('0')}>0</button>
-        <button onClick={calculate} aria-label="equals">
-          =
-        </button>
-      </section>
-      <div className="operators" aria-label="Calculator operations">
-        {['+', '-', '×', '÷'].map((key) => (
-          <button key={key} onClick={() => chooseOperator(key)}>
-            {key}
-          </button>
-        ))}
-      </div>
-      <p className="hint">Standard calculator</p>
-    </main>
-  );
+  const completeSetup = () => { if (!/^\d{4}$/.test(setupPin)) { setSetupError(setupLang === 'am' ? 'ባለ 4 አሃዝ የይለፍ ቃል ያስገቡ።' : 'Enter a 4-digit passcode.'); return; } try { localStorage.setItem(PIN_KEY, setupPin); localStorage.setItem(LANG_KEY, setupLang); localStorage.setItem(CONFIGURED_KEY, '1'); } catch { /* restricted storage */ } setSetupError(''); setConfigured(true); };
+  const openProtected = () => { window.history.replaceState(null, '', window.location.pathname + window.location.search); void loadSecondaryModule(); };
+  if (!configured) { const am = setupLang === 'am'; return <main className="calculator" aria-label="Calendar setup"><h1>{am ? 'Calc Plus ማዘጋጃ' : 'Calc Plus'}</h1><p className="hint">{am ? 'ቋንቋዎን እና ባለ 4 አሃዝ የይለፍ ቃልዎን ይምረጡ።' : 'Choose your language and a 4-digit passcode.'}</p><div className="setup-card"><label htmlFor="setup-lang">{am ? 'ቋንቋ' : 'Language'}</label><select id="setup-lang" value={setupLang} onChange={(event) => setSetupLang(event.target.value as CalcLang)}>{LANG_OPTIONS.map((option) => <option key={option.code} value={option.code}>{option.label}</option>)}</select><label htmlFor="setup-pin">{am ? 'ባለ 4 አሃዝ የይለፍ ቃል' : '4-digit passcode'}</label><input id="setup-pin" type="password" inputMode="numeric" maxLength={4} placeholder={am ? 'ለምሳሌ 2580' : 'e.g. 2580'} value={setupPin} onChange={(event) => setSetupPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />{setupError && <p className="setup-error">{setupError}</p>}<button type="button" onClick={completeSetup}>{am ? 'አስቀምጥ እና ቀን መቁጠሪያውን ክፈት' : 'Save and open calendar'}</button></div></main>; }
+  return <LocalizedCalendar language={getStoredLanguage()} pin={getStoredPin()} onUnlock={openProtected} />;
 }
 
 const rootEl = document.getElementById('root');
-if (rootEl) {
-  createRoot(rootEl).render(
-    <StrictMode>
-      <CalcRoot />
-    </StrictMode>,
-  );
-}
+if (rootEl) createRoot(rootEl).render(<StrictMode><CalcRoot /></StrictMode>);
