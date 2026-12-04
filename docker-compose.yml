@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: safepath-postgres
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-safepath_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-safepath_dev_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-safepath_dev}
+    volumes:
+      - safepath_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U $${POSTGRES_USER:-safepath_dev} -d $${POSTGRES_DB:-safepath_dev}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  safepath_pgdata:

@@ -1,0 +1,42 @@
+import type { ApiError } from '@safe-path/shared';
+import type { FastifyInstance } from 'fastify';
+
+function formatSafeError(code: string, message: string): ApiError {
+  return {
+    error: {
+      code,
+      message,
+    },
+  };
+}
+
+export function registerErrorHandlers(app: FastifyInstance): void {
+  app.setNotFoundHandler((_request, reply) => {
+    void reply.status(404).send(formatSafeError('NOT_FOUND', 'Route not found'));
+  });
+
+  app.setErrorHandler((error, _request, reply) => {
+    const statusCode =
+      typeof (error as { statusCode?: unknown }).statusCode === 'number'
+        ? (error as { statusCode: number }).statusCode
+        : 500;
+
+    if (statusCode === 400) {
+      void reply.status(400).send(formatSafeError('VALIDATION_ERROR', 'Invalid request'));
+      return;
+    }
+
+    if (statusCode === 429) {
+      void reply.status(429).send(formatSafeError('RATE_LIMITED', 'Too many requests'));
+      return;
+    }
+
+    if (statusCode >= 400 && statusCode < 500) {
+      void reply.status(statusCode).send(formatSafeError('REQUEST_ERROR', 'Request rejected'));
+      return;
+    }
+
+    app.log.error({ code: 'INTERNAL_ERROR' }, 'Unhandled request error');
+    void reply.status(500).send(formatSafeError('INTERNAL_ERROR', 'Internal server error'));
+  });
+}

@@ -1,0 +1,7 @@
+export const PASSPORT_CODE_LENGTH = 6;
+export const PASSPORT_TTL_HOURS = 24;
+
+export const AI_CONFIDENCE_PROCEED_THRESHOLD = 0.75;
+export const AI_CONFIDENCE_CONFIRM_THRESHOLD = 0.5;
+
+export const MAX_LOG_RETENTION_DAYS = 7;

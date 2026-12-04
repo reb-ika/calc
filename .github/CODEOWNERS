@@ -1,0 +1,42 @@
+# Placeholder handles — replace with GitHub usernames before enforcing branch protection.
+
+# Jemmy: Platform & Backend
+/package.json @jemmy
+/pnpm-workspace.yaml @jemmy
+/pnpm-lock.yaml @jemmy
+/tsconfig.base.json @jemmy
+/tsconfig.tools.json @jemmy
+/eslint.config.mjs @jemmy
+/docker-compose.yml @jemmy
+/.github/ @jemmy
+/apps/api/ @jemmy
+/packages/shared/ @jemmy
+/apps/portal/ @jemmy @sosi
+
+# Elsa: Security & Client Core
+/apps/web/src/disguise/ @elsa @sosi
+/apps/web/src/lib/crypto/ @elsa
+/apps/web/src/lib/quickExit.ts @elsa
+/apps/web/src/lib/autoLock.ts @elsa
+/apps/web/src/lib/lockout.ts @elsa
+/apps/web/src/lib/wipe.ts @elsa
+/e2e/ @elsa
+/docs/THREAT_MODEL.md @elsa
+/docs/HARM_SCENARIOS.md @elsa
+/docs/SAFETY_SCORECARD.md @elsa
+/docs/DO_NO_HARM_CHECK.md @elsa
+/docs/MERON_TEST.md @elsa
+/docs/KNOWN_LIMITATIONS.md @elsa
+
+# Sosena: AI, Language & Content
+/packages/content/ @sosena
+/packages/nlp/ @sosena
+/apps/api/src/modules/ai/ @sosena
+/apps/api/src/lib/llm/ @sosena
+/docs/RESPONSIBLE_AI.md @sosena
+/docs/LANGUAGE_SUPPORT.md @sosena
+/docs/DEMO_SCRIPT.md @sosena
+
+# Sosi: Experience & Design
+/packages/ui/ @sosi
+/apps/web/src/app/ @sosi @elsa
