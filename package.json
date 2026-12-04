@@ -8,8 +8,8 @@
     "node": "^20.0.0"
   },
   "scripts": {
-    "predev": "pnpm --filter @safe-path/shared build && pnpm --filter @safe-path/nlp build",
-    "dev": "pnpm --parallel --filter @safe-path/web --filter @safe-path/portal --filter @safe-path/api dev",
+    "dev": "pnpm --filter @safe-path/web dev",
+    "dev:all": "pnpm --parallel --filter @safe-path/web --filter @safe-path/portal --filter @safe-path/api dev",
     "dev:web": "pnpm --filter @safe-path/web dev",
     "dev:portal": "pnpm --filter @safe-path/portal dev",
     "dev:api": "pnpm --filter @safe-path/api dev",

@@ -7,7 +7,9 @@ const ignored = new Set(['node_modules', 'dist', 'coverage', '.git']);
 const hexPattern = /#[0-9a-f]{6}\b/gi;
 
 function hueAndSaturation(hex: string): { hue: number; saturation: number } {
-  const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const channels = [0, 2, 4].map(
+    (offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255,
+  );
   const [red, green, blue] = channels;
   const max = Math.max(red!, green!, blue!);
   const min = Math.min(red!, green!, blue!);
@@ -26,7 +28,11 @@ function filesUnder(path: string): string[] {
   return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
     if (ignored.has(entry.name)) return [];
     const fullPath = join(path, entry.name);
-    return entry.isDirectory() ? filesUnder(fullPath) : /\.(css|ts|tsx|js|jsx|html)$/.test(entry.name) ? [fullPath] : [];
+    return entry.isDirectory()
+      ? filesUnder(fullPath)
+      : /\.(css|ts|tsx|js|jsx|html)$/.test(entry.name)
+        ? [fullPath]
+        : [];
   });
 }
 
@@ -37,9 +43,13 @@ for (const root of roots) {
     const source = readFileSync(file, 'utf8');
     for (const hex of source.match(hexPattern) ?? []) {
       const { hue, saturation } = hueAndSaturation(hex.slice(1));
-      if (hue >= 255 && hue <= 345 && saturation > 0.1) violations.push(`${relative(process.cwd(), file)}: ${hex}`);
+      if (hue >= 255 && hue <= 345 && saturation > 0.1)
+        violations.push(`${relative(process.cwd(), file)}: ${hex}`);
     }
   }
 }
-if (violations.length) { console.error(`Forbidden palette colours found:\n${violations.join('\n')}`); process.exit(1); }
+if (violations.length) {
+  console.error(`Forbidden palette colours found:\n${violations.join('\n')}`);
+  process.exit(1);
+}
 console.log('Palette check passed');
