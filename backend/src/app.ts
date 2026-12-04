@@ -70,6 +70,13 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await registerRateLimitPlugin(app);
   await registerCookiePlugin(app);
 
+  app.get('/', async () => ({
+    name: 'Safe Path API',
+    status: 'ok',
+    message: 'Backend is running. Use /api/v1/health for the health check.',
+    health: '/api/v1/health',
+  }));
+
   const aiService = new AiClassificationService({
     aiEnabled: env.AI_ENABLED,
     provider:
