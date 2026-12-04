@@ -193,6 +193,7 @@
 .annual-plan-badge { border-radius: 999px; background: #dcefe5; color: #1b4332; padding: .25rem .55rem; font-size: .7rem; font-weight: 700; }
 .annual-plan-card label { color: #44574a; }
 .annual-plan-card input { min-height: 42px; border: 1px solid #b8d8cc; border-radius: 8px; background: #fff; padding: 0 .7rem; color: #1c261e; }
+.annual-plan-card select { min-height: 42px; border: 1px solid #b8d8cc; border-radius: 8px; background: #fff; padding: 0 .7rem; color: #1c261e; }
 .annual-plan-price { display: grid; gap: .15rem; border-radius: 10px; background: #1b4332; padding: .7rem; color: #fff; }
 .annual-plan-price strong { font-size: 1.25rem; }
 .annual-plan-price span { color: #dcefe5; font-size: .72rem; }
