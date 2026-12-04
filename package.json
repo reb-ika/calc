@@ -5,7 +5,7 @@
   "description": "Safe Path hackathon prototype monorepo (synthetic demo only)",
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": "^20.0.0"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "pnpm --filter @safe-path/web dev",
