@@ -2,10 +2,17 @@ import Fastify, { LogController } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
+import { StaffStreamBus } from './lib/streamBus.js';
+import { registerAuditRoutes } from './modules/audit/routes.js';
+import { registerCapacityRoutes } from './modules/capacity/routes.js';
+import { registerGapsRoutes } from './modules/gaps/routes.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
+import { registerIntakeRoutes } from './modules/intake/routes.js';
 import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
+import { registerReferralsRoutes } from './modules/referrals/routes.js';
 import { registerServicesRoutes } from './modules/services/routes.js';
 import { registerStaffAuthRoutes, type StaffAuthRouteOptions } from './modules/staffAuth/routes.js';
+import { registerStaffStreamRoutes } from './modules/staffAuth/streamRoutes.js';
 import { registerCookiePlugin } from './plugins/auth.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
@@ -21,6 +28,7 @@ class SilentRequestLogController extends LogController {
 
 export interface BuildAppOptions {
   db?: DbClient;
+  streamBus?: StaffStreamBus;
   passportRoutes?: PassportRouteOptions;
   staffAuthRoutes?: StaffAuthRouteOptions;
 }
@@ -31,6 +39,8 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     logController: new SilentRequestLogController(),
     bodyLimit: 64 * 1024,
   });
+
+  const streamBus = options.streamBus ?? new StaffStreamBus();
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -50,6 +60,12 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
         await registerServicesRoutes(scopedApp, db);
         await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
         await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes);
+        await registerIntakeRoutes(scopedApp, db, env, streamBus);
+        await registerReferralsRoutes(scopedApp, db, env, streamBus);
+        await registerCapacityRoutes(scopedApp, db, env);
+        await registerGapsRoutes(scopedApp, db, env);
+        await registerAuditRoutes(scopedApp, db, env);
+        await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
       },
       { prefix: '/api/v1' },
     );
