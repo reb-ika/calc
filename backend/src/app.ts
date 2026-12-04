@@ -1,7 +1,9 @@
 import Fastify, { LogController } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
+import { registerServicesRoutes } from './modules/services/routes.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
 import { registerHelmetPlugin } from './plugins/helmet.js';
@@ -14,7 +16,11 @@ class SilentRequestLogController extends LogController {
   }
 }
 
-export async function buildApp(env: AppEnv) {
+export interface BuildAppOptions {
+  db?: DbClient;
+}
+
+export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   const app = Fastify({
     logger: buildLoggerOptions(env.LOG_LEVEL),
     logController: new SilentRequestLogController(),
@@ -29,6 +35,16 @@ export async function buildApp(env: AppEnv) {
   await registerRateLimitPlugin(app);
 
   await app.register(registerHealthRoutes, { prefix: '/api/v1' });
+
+  if (options.db) {
+    const db = options.db;
+    await app.register(
+      async (scopedApp) => {
+        await registerServicesRoutes(scopedApp, db);
+      },
+      { prefix: '/api/v1' },
+    );
+  }
 
   return app;
 }

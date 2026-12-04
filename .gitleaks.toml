@@ -11,4 +11,5 @@ paths = [
 ]
 regexes = [
   '''safepath_dev_local_only''',
+  '''AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=''',
 ]

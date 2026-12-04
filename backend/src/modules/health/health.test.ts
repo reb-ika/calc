@@ -7,6 +7,7 @@ const testEnv = parseEnv({
   DATABASE_URL: 'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5432/safepath_dev',
   CORS_ORIGINS: 'http://localhost:5173',
   LOG_LEVEL: 'silent',
+  APP_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
   AI_ENABLED: 'false',
   AI_MODEL: '',
   ANTHROPIC_API_KEY: '',
