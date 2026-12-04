@@ -1,37 +1,39 @@
-import { API_ROUTES } from '@safe-path/shared';
+// OWNER: Sosena | TASK: D7
+import { ApiErrorSchema } from '@safe-path/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import type { AppEnv } from '../../env.js';
-import type { LlmProvider } from '../../lib/llm/provider.js';
 import { AiClassifyRequestSchema, AiClassifyResponseSchema } from './schema.js';
-import { classifyTextShell } from './service.js';
+import { AiClassificationService, AiRateLimitError } from './service.js';
 
-export async function registerAiRoutes(
-  app: FastifyInstance,
-  env: AppEnv,
-  provider?: LlmProvider,
-): Promise<void> {
-  const typedApp = app.withTypeProvider<ZodTypeProvider>();
+export function registerAiRoutes(app: FastifyInstance, service: AiClassificationService): void {
+  const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  typedApp.post(
-    API_ROUTES.AI_CLASSIFY,
+  typed.post(
+    '/ai/classify',
     {
-      config: {
-        rateLimit: {
-          max: 20,
-          timeWindow: '1 minute',
-        },
-      },
       schema: {
         body: AiClassifyRequestSchema,
         response: {
           200: AiClassifyResponseSchema,
+          429: ApiErrorSchema,
         },
       },
     },
     async (request, reply) => {
-      const result = await classifyTextShell(request.body, env, provider);
-      return reply.status(200).send(result);
+      try {
+        const result = await service.classify(request.body, request.ip);
+        return reply.status(200).send(result);
+      } catch (err) {
+        if (err instanceof AiRateLimitError) {
+          return reply.status(429).send({
+            error: {
+              code: 'RATE_LIMITED',
+              message: 'Too many requests',
+            },
+          });
+        }
+        throw err;
+      }
     },
   );
 }
