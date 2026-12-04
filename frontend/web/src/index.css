@@ -22,3 +22,10 @@ output { display: block; padding: 20px; border-radius: 12px; background: #131c16
 .vault-box { display: grid; gap: 10px; margin: 24px 0; padding: 18px; border: 1px solid #2a382e; border-radius: 12px; background: #131c16; } .vault-box h2 { margin: 0 0 4px; font-size: 1.1rem; } .vault-box label { color: #a9b8ac; font-size: .9rem; } .vault-box input { min-height: 48px; padding: 0 12px; border: 1px solid #2a382e; border-radius: 10px; background: #0b120d; color: #eef3ea; font: inherit; } .vault-box input:focus-visible { outline: 3px solid #3dff86; outline-offset: 2px; } .vault-box p { margin: 4px 0 0; color: #a9b8ac; font-size: .9rem; }
 .locked { min-height: 100vh; display: grid; align-content: center; gap: 16px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+@media (min-width: 768px) {
+  .protected { width: min(100% - 64px, 880px); padding-top: 56px; }
+  .protected > h1 { max-width: 720px; }
+  .protected .cards { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+  .protected .cards button { min-height: 210px; }
+  .protected .bottom-nav { max-width: 520px; margin-left: auto; margin-right: auto; }
+}

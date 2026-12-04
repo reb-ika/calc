@@ -18,8 +18,11 @@ export default function ProtectedApp() {
   const [locked, setLocked] = useState(false); const [view, setView] = useState<View>('home'); const [completedSteps, setCompletedSteps] = useState<number[]>([]); const [supportTopic, setSupportTopic] = useState<number | null>(null); const [vaultPin, setVaultPin] = useState(''); const [vaultMessage, setVaultMessage] = useState(''); const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'offline'>('checking'); const [serviceCount, setServiceCount] = useState(0);
   useEffect(() => {
     const stopAutoLock = initAutoLock(() => setLocked(true), 5 * 60 * 1000);
-    const stopShakeExit = initShakeToExit(quickExit);
-    return () => { stopAutoLock(); stopShakeExit(); };
+    const supportsMotion = 'DeviceMotionEvent' in window && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const stopShakeExit = supportsMotion ? initShakeToExit(quickExit) : () => undefined;
+    const handleEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') quickExit(); };
+    window.addEventListener('keydown', handleEscape);
+    return () => { stopAutoLock(); stopShakeExit(); window.removeEventListener('keydown', handleEscape); };
   }, []);
   useEffect(() => {
     let usedFallback = false;
