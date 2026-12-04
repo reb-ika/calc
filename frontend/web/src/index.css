@@ -111,6 +111,23 @@ output {
   color: #e8b93c;
   font-size: 0.9rem;
 }
+.calendar-screen { max-width: 620px; }
+.calendar-header { display: grid; gap: 8px; }
+.calendar-badge { width: fit-content; padding: 6px 10px; border-radius: 999px; background: #1b261e; color: #3dff86; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.calendar-card { padding: clamp(16px, 4vw, 28px); border: 1px solid #2a382e; border-radius: 18px; background: #131c16; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); }
+.calendar-toolbar { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 22px; text-align: center; }
+.calendar-toolbar strong { font-size: clamp(1rem, 3vw, 1.35rem); }
+.calendar-toolbar button { min-height: 44px; font-size: 1.6rem; line-height: 1; }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-weekdays { margin-bottom: 8px; color: #a9b8ac; font-size: .76rem; text-align: center; }
+.calendar-day { min-height: clamp(42px, 8vw, 58px); padding: 0; border-color: transparent; background: transparent; }
+.calendar-day:hover, .calendar-day:focus-visible { background: #1b261e; }
+.calendar-day.today { border-color: #52bb74; background: #25744a; color: #fff; }
+.calendar-empty { min-height: clamp(42px, 8vw, 58px); }
+.calendar-legend { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: #a9b8ac; font-size: .84rem; }
+.today-dot { width: 9px; height: 9px; border-radius: 50%; background: #52bb74; }
+.amharic-number { margin-left: auto; color: #eef3ea; font-family: 'Noto Sans Ethiopic', sans-serif; }
+.calendar-continue { width: 100%; background: #25744a; border-color: #52bb74; }
 .hint,
 .notice {
   color: #a9b8ac;
