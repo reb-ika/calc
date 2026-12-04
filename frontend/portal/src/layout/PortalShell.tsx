@@ -1,64 +1,204 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import type { StaffProfile, StaffRole, StaffStreamEvent } from '@safe-path/shared';
 import { ThemeProvider } from '@safe-path/ui';
-import { staffUser } from '../data.js';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { portalApi } from '../lib/portalApi.js';
+import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
-const links = [
-  { to: '/intake', label: 'Intake' },
-  { to: '/referrals', label: 'Referrals' },
-  { to: '/capacity', label: 'Capacity' },
-  { to: '/gaps', label: 'Gaps' },
-  { to: '/audit', label: 'Audit' },
+interface NavLinkItem {
+  to: string;
+  key: keyof (typeof ROLE_DESK_CONFIG)[StaffRole]['navLabels'];
+  roles: readonly StaffRole[];
+}
+
+const ALL_LINKS: readonly NavLinkItem[] = [
+  {
+    to: '/intake',
+    key: 'intake',
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+  },
+  {
+    to: '/referrals',
+    key: 'referrals',
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+  },
+  {
+    to: '/capacity',
+    key: 'capacity',
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+  },
+  {
+    to: '/gaps',
+    key: 'gaps',
+    roles: ['responder', 'admin'],
+  },
+  {
+    to: '/alerts',
+    key: 'alerts',
+    roles: ['responder', 'admin'],
+  },
+  {
+    to: '/audit',
+    key: 'audit',
+    roles: ['admin'],
+  },
+  {
+    to: '/admin',
+    key: 'admin',
+    roles: ['admin'],
+  },
 ];
 
-export function PortalShell({ onExit }: { onExit: () => void }) {
+export function PortalShell({
+  staff,
+  onExit,
+  onStreamEvent,
+  onBackToCalendar,
+}: {
+  staff: StaffProfile;
+  onExit: () => void;
+  onStreamEvent?: (evt: StaffStreamEvent) => void;
+  onBackToCalendar?: () => void;
+}) {
+  const [liveNotice, setLiveNotice] = useState<string | null>(null);
+  const roleConfig = ROLE_DESK_CONFIG[staff.role];
+  const visibleLinks = ALL_LINKS.filter((item) => item.roles.includes(staff.role));
+
+  useEffect(() => {
+    const unsubscribe = portalApi.subscribeStream((evt) => {
+      if (evt.event !== 'heartbeat') {
+        setLiveNotice(`Live update: ${evt.event} (${new Date(evt.at).toLocaleTimeString()})`);
+      }
+      onStreamEvent?.(evt);
+    });
+    return unsubscribe;
+  }, [onStreamEvent]);
+
   return (
     <ThemeProvider theme="light">
-      <div className="min-h-dvh bg-bg text-ink lg:grid lg:grid-cols-[240px_1fr]">
-        <header className="border-b border-border bg-surface px-4 py-3 lg:hidden">
-          <p className="font-display">Institution Portal</p>
-          <p className="text-[12px] uppercase tracking-[0.14em] text-muted">Synthetic demo</p>
-          <nav className="mt-2 flex flex-wrap gap-2" aria-label="Sections">
-            {links.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `inline-flex min-h-tap items-center px-3 ${isActive ? 'bg-sage text-on-sage' : 'border border-border'}`
-                }
+      <div className="org-portal-shell">
+        <div className="org-portal-layout">
+          <header className="org-portal-mobilebar">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-6 w-6 rounded-full border-[5px] border-[#1b4332]"
+                />
+                <div>
+                  <p className="font-semibold text-[#1c261e]">{roleConfig.portalTitle}</p>
+                  <p
+                    className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                    style={{ color: roleConfig.theme.accentHex }}
+                  >
+                    {roleConfig.roleLabel} · {staff.serviceId}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {onBackToCalendar ? (
+                  <button type="button" className="org-back-pill" onClick={onBackToCalendar}>
+                    &larr; Calendar
+                  </button>
+                ) : null}
+                <button type="button" className="org-back-pill" onClick={onExit}>
+                  Sign out
+                </button>
+              </div>
+            </div>
+            <nav className="flex flex-wrap gap-2" aria-label="Sections">
+              {visibleLinks.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => `org-nav-pill ${isActive ? 'active' : ''}`}
+                >
+                  {roleConfig.navLabels[item.key]}
+                </NavLink>
+              ))}
+            </nav>
+          </header>
+
+          <aside className="org-portal-sidebar">
+            <div className="grid gap-5">
+              {onBackToCalendar ? (
+                <button type="button" className="org-back-pill w-fit" onClick={onBackToCalendar}>
+                  &larr; Back to Cycle Care
+                </button>
+              ) : null}
+
+              <div className="flex items-center gap-2.5 px-1">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-6 w-6 shrink-0 rounded-full border-[5px] border-[#1b4332]"
+                />
+                <span className="text-[1.05rem] font-bold tracking-tight text-[#1c261e]">
+                  Cycle Care · Org
+                </span>
+              </div>
+
+              <div
+                className="rounded-[14px] border px-3 py-2.5"
+                style={{
+                  backgroundColor: roleConfig.theme.tintBgHex,
+                  borderColor: roleConfig.theme.tintBorderHex,
+                }}
               >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </header>
-        <aside className="hidden border-r border-border bg-surface p-5 lg:flex lg:flex-col">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-muted">Staff desk</p>
-          <p className="font-display text-xl">Institution Portal</p>
-          <p className="mt-1 text-[12px] uppercase tracking-[0.14em] text-muted">Synthetic demo</p>
-          <nav className="mt-8 grid gap-1" aria-label="Sections">
-            {links.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `flex min-h-tap items-center px-3 ${isActive ? 'bg-sage text-on-sage' : 'text-ink hover:bg-surface-2'}`
-                }
+                <p
+                  className="text-[11px] font-semibold uppercase tracking-[0.12em]"
+                  style={{ color: roleConfig.theme.accentHex }}
+                >
+                  {roleConfig.roleLabel}
+                </p>
+                <p className="font-semibold text-[#1c261e]">{roleConfig.portalTitle}</p>
+                <p className="mt-0.5 text-[11px] uppercase tracking-[0.1em] text-[#6c7268]">
+                  {staff.serviceId}
+                </p>
+              </div>
+
+              <nav className="grid gap-1" aria-label="Sections">
+                {visibleLinks.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) => `org-nav-pill ${isActive ? 'active' : ''}`}
+                  >
+                    {roleConfig.navLabels[item.key]}
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+
+            <div className="grid gap-2 border-t border-[#e5e0d4] pt-4">
+              <p className="text-xs text-[#6c7268]">
+                {staff.email}
+                <br />
+                {staff.role} · {staff.serviceId}
+              </p>
+              <button
+                type="button"
+                className="min-h-tap w-fit text-left text-sm font-semibold text-[#1b4332] underline"
+                onClick={onExit}
               >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <p className="mt-auto pt-8 text-[0.9rem] text-muted">
-            {staffUser.email}
-            <br />
-            {staffUser.role} · {staffUser.service}
-          </p>
-          <button type="button" className="mt-3 min-h-tap text-left text-primary" onClick={onExit}>
-            Sign out
-          </button>
-        </aside>
-        <div className="px-4 py-5 lg:px-8">
-          <Outlet />
+                Sign out
+              </button>
+            </div>
+          </aside>
+
+          <main className="org-portal-main">
+            {liveNotice ? (
+              <div
+                role="status"
+                className="mb-4 flex items-center justify-between rounded-[12px] border border-[#e5e0d4] bg-white px-4 py-2.5 text-sm"
+              >
+                <span>{liveNotice}</span>
+                <button type="button" className="underline" onClick={() => setLiveNotice(null)}>
+                  Dismiss
+                </button>
+              </div>
+            ) : null}
+            <Outlet />
+          </main>
         </div>
       </div>
     </ThemeProvider>

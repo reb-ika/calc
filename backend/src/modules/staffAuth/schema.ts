@@ -6,6 +6,8 @@ export {
   AuthMfaResponseSchema,
   AuthLogoutResponseSchema,
   AuthMeResponseSchema,
+  AuthRegisterOrganizationRequestSchema,
+  AuthRegisterOrganizationResponseSchema,
   type StaffProfile,
   type AuthLoginRequest,
   type AuthLoginResponse,
@@ -13,4 +15,6 @@ export {
   type AuthMfaResponse,
   type AuthLogoutResponse,
   type AuthMeResponse,
+  type AuthRegisterOrganizationRequest,
+  type AuthRegisterOrganizationResponse,
 } from '@safe-path/shared';

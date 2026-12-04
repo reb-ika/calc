@@ -19,7 +19,7 @@ type StructuredReport = {
   location: string;
   concernSummary: string;
   supportNeeded: string;
-  recommendedContacts: Array<{ name: string; phone?: string; city: string }>;
+  recommendedContacts: Array<{ id: string; name: string; phone?: string; city: string }>;
   plainText: string;
 };
 
@@ -141,6 +141,7 @@ function buildStructuredReport(
   ).slice(0, 4);
 
   const recommendedContacts = matchedPlaces.map((m) => ({
+    id: m.id,
     name: m.name,
     city: m.city,
     ...(m.phone ? { phone: m.phone } : {}),
@@ -177,12 +178,14 @@ export function HelperPage({
   onTalkToPerson,
   onOpenCare,
   onOpenMore,
+  onPreparePassport,
 }: {
   language: Language;
   timingStatus: TimingStatus;
   onTalkToPerson: () => void;
   onOpenCare: () => void;
   onOpenMore: () => void;
+  onPreparePassport?: (summaryText: string, serviceId?: string) => void;
 }) {
   const isAm = language === 'am';
   const [input, setInput] = useState('');
@@ -560,8 +563,17 @@ export function HelperPage({
                     </p>
                     <ul className="sp-report-list">
                       {msg.report.recommendedContacts.map((c) => (
-                        <li key={c.name}>
-                          {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city})
+                        <li key={c.id}>
+                          {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city}){' '}
+                          {onPreparePassport && (
+                            <button
+                              type="button"
+                              className="sp-chip-btn"
+                              onClick={() => onPreparePassport(msg.report!.plainText, c.id)}
+                            >
+                              Send encrypted report &amp; get code →
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -576,6 +588,20 @@ export function HelperPage({
                       <button type="button" onClick={() => downloadReport(msg.report!)}>
                         Download (.txt)
                       </button>
+                      {onPreparePassport && (
+                        <button
+                          type="button"
+                          className="talk-person"
+                          onClick={() =>
+                            onPreparePassport(
+                              msg.report!.plainText,
+                              msg.report!.recommendedContacts[0]?.id,
+                            )
+                          }
+                        >
+                          Encrypt into Tell-Once Passport
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

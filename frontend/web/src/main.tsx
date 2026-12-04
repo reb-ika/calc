@@ -1,5 +1,5 @@
 import { StrictMode, useState } from 'react';
-import { getAppRoot, loadSecondaryModule } from './boot.js';
+import { getAppRoot, loadOrganizationModule, loadSecondaryModule } from './boot.js';
 import { DiaryDecoy } from './disguise/DiaryDecoy.js';
 import { CycleApp, CycleMark } from './disguise/EthCalendar/CycleApp.js';
 import './disguise/EthCalendar/cycle.css';
@@ -13,12 +13,13 @@ import {
 } from './lib/pinCrypto.js';
 
 const CONFIGURED_KEY = 'cycle_configured';
-const LANG_KEY = 'calc_plus_lang';
+const LANG_KEY = 'cycle_lang';
+const LEGACY_LANG_KEY = 'calc_plus_lang';
 type CalcLang = 'en' | 'am' | 'om' | 'ti';
 
 function getStoredLanguage(): CalcLang {
   try {
-    const value = localStorage.getItem(LANG_KEY);
+    const value = localStorage.getItem(LANG_KEY) ?? localStorage.getItem(LEGACY_LANG_KEY);
     return value === 'am' || value === 'om' || value === 'ti' ? value : 'en';
   } catch {
     return 'en';
@@ -40,7 +41,7 @@ const LANG_OPTIONS: Array<{ code: CalcLang; label: string }> = [
   { code: 'ti', label: 'ትግርኛ (Tigrinya)' },
 ];
 
-export function CalcRoot() {
+export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => void }) {
   const [pinStore, setPinStore] = useState<DualPinStore | null>(() => loadDualPinStore());
   const [configured, setConfigured] = useState(() => {
     try {
@@ -89,6 +90,7 @@ export function CalcRoot() {
       const nextStore: DualPinStore = { safe: safeRec, duress: duressRec };
       saveDualPinStore(nextStore);
       localStorage.setItem(LANG_KEY, setupLang);
+      localStorage.removeItem(LEGACY_LANG_KEY);
       localStorage.setItem(CONFIGURED_KEY, '1');
       setPinStore(nextStore);
       setSetupError('');
@@ -105,10 +107,24 @@ export function CalcRoot() {
     void loadSecondaryModule();
   };
 
+  const handleOpenOrganization = () => {
+    if (onOpenOrganization) {
+      onOpenOrganization();
+      return;
+    }
+    void loadOrganizationModule(renderCalendarRoot);
+  };
+
   if (!configured || !pinStore) {
     const am = setupLang === 'am';
     return (
       <main className="cycle-setup-shell" data-theme={getStoredTheme()} aria-label="Calendar setup">
+        <div className="cycle-setup-top">
+          <button type="button" className="cycle-org-entry-btn" onClick={handleOpenOrganization}>
+            I am an organization entity
+          </button>
+        </div>
+
         <div className="cycle-setup-box">
           <div className="cycle-brand">
             <CycleMark />
@@ -223,17 +239,23 @@ export function CalcRoot() {
       pinStore={pinStore}
       onUnlockSafe={openProtected}
       onUnlockDecoy={() => setDecoyOpen(true)}
+      onOpenOrganization={handleOpenOrganization}
     />
   );
 }
 
-const rootEl = document.getElementById('root');
-if (rootEl)
-  getAppRoot(rootEl).render(
-    <StrictMode>
-      <CalcRoot />
-    </StrictMode>,
-  );
+function renderCalendarRoot() {
+  const rootEl = document.getElementById('root');
+  if (rootEl) {
+    getAppRoot(rootEl).render(
+      <StrictMode>
+        <CalcRoot onOpenOrganization={() => void loadOrganizationModule(renderCalendarRoot)} />
+      </StrictMode>,
+    );
+  }
+}
+
+renderCalendarRoot();
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

@@ -162,3 +162,46 @@ export const StaffPassportStatusUpdateResponseSchema = z.object({
 export type StaffPassportStatusUpdateResponse = z.infer<
   typeof StaffPassportStatusUpdateResponseSchema
 >;
+
+export const PassportMessageSenderSchema = z.enum(['survivor', 'organization']);
+export type PassportMessageSender = z.infer<typeof PassportMessageSenderSchema>;
+
+export const PassportMessageItemSchema = z.object({
+  id: z.string().uuid(),
+  passportId: z.string().uuid(),
+  sender: PassportMessageSenderSchema,
+  serviceId: z.string().min(1).max(64),
+  ciphertext: z.string(),
+  iv: z.string(),
+  createdAt: z.string().datetime(),
+});
+export type PassportMessageItem = z.infer<typeof PassportMessageItemSchema>;
+
+export const PassportMessageListRequestSchema = PassportStatusRequestSchema;
+export type PassportMessageListRequest = z.infer<typeof PassportMessageListRequestSchema>;
+
+export const PassportMessageListResponseSchema = z.object({
+  items: z.array(PassportMessageItemSchema),
+});
+export type PassportMessageListResponse = z.infer<typeof PassportMessageListResponseSchema>;
+
+export const PassportMessageSendRequestSchema = z
+  .object({
+    code: PassportCodeSchema,
+    revokeToken: z.string().min(PASSPORT_REVOKE_TOKEN_MIN_LENGTH).max(256).optional(),
+    codeWord: z.string().trim().min(3).max(64).optional(),
+    ciphertext: Base64CiphertextSchema,
+    iv: Base64IvSchema,
+  })
+  .refine((val) => Boolean(val.revokeToken || val.codeWord), {
+    message: 'Either revokeToken or codeWord is required',
+  });
+export type PassportMessageSendRequest = z.infer<typeof PassportMessageSendRequestSchema>;
+
+export const StaffPassportMessageCreateRequestSchema = z.object({
+  ciphertext: Base64CiphertextSchema,
+  iv: Base64IvSchema,
+});
+export type StaffPassportMessageCreateRequest = z.infer<
+  typeof StaffPassportMessageCreateRequestSchema
+>;

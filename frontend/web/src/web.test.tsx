@@ -201,4 +201,30 @@ describe('@safe-path/web', () => {
     expect(screen.getByText(/Audio unavailable/i)).toBeTruthy();
     expect(screen.getByText('Call 7711 toll-free for legal aid.')).toBeTruthy();
   });
+
+  it('shows the top-left Organization Entity button on setup and calendar entry', async () => {
+    localStorage.clear();
+    const onOrgFromSetup = vi.fn();
+    const { unmount } = render(<CalcRoot onOpenOrganization={onOrgFromSetup} />);
+    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    expect(onOrgFromSetup).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const store = {
+      safe: await hashPin('2580'),
+      duress: await hashPin('7391'),
+    };
+    const onOrgFromCalendar = vi.fn();
+    render(
+      <CycleApp
+        initialLanguage="en"
+        pinStore={store}
+        onUnlockSafe={vi.fn()}
+        onUnlockDecoy={vi.fn()}
+        onOpenOrganization={onOrgFromCalendar}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    expect(onOrgFromCalendar).toHaveBeenCalledTimes(1);
+  });
 });

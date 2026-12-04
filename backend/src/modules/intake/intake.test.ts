@@ -223,4 +223,105 @@ describe('intake & staff passport operations', () => {
       await app.close();
     }
   });
+
+  it('supports two-way encrypted messages between survivor and receiving organization and wipes on revoke', async () => {
+    const nurse = creds.find((c) => c.role === 'nurse')!;
+    const shelter = creds.find((c) => c.role === 'shelter_coordinator')!;
+    const app = await buildApp(createTestEnv(), { db: dbCtx.db });
+
+    try {
+      const nurseCookie = await loginStaffForTest(app, nurse);
+      const shelterCookie = await loginStaffForTest(app, shelter);
+
+      const createRes = await app.inject({
+        method: 'POST',
+        url: '/api/v1/passports',
+        payload: {
+          ciphertext: SAMPLE_CIPHERTEXT,
+          iv: SAMPLE_IV,
+          scopes: ['triage_summary'],
+          routing: nurse.serviceId,
+          codeWord: 'river-sage',
+          consent: true,
+        },
+      });
+      const created = createRes.json();
+
+      // Survivor sends encrypted follow-up message using code + codeWord
+      const survSend = await app.inject({
+        method: 'POST',
+        url: '/api/v1/passports/messages',
+        payload: {
+          code: created.code,
+          codeWord: 'river-sage',
+          ciphertext: Buffer.from('survivor-enc-msg').toString('base64'),
+          iv: SAMPLE_IV,
+        },
+      });
+      expect(survSend.statusCode).toBe(201);
+      expect(survSend.json().sender).toBe('survivor');
+
+      // Wrong facility staff gets 403
+      const forbiddenList = await app.inject({
+        method: 'GET',
+        url: `/api/v1/staff/passports/${created.id}/messages`,
+        headers: { cookie: shelterCookie },
+      });
+      expect(forbiddenList.statusCode).toBe(403);
+
+      // Owning organization lists & replies
+      const staffList = await app.inject({
+        method: 'GET',
+        url: `/api/v1/staff/passports/${created.id}/messages`,
+        headers: { cookie: nurseCookie },
+      });
+      expect(staffList.statusCode).toBe(200);
+      expect(staffList.json().items).toHaveLength(1);
+
+      const staffReply = await app.inject({
+        method: 'POST',
+        url: `/api/v1/staff/passports/${created.id}/messages`,
+        headers: { origin: TEST_STAFF_ORIGIN, [STAFF_CSRF_HEADER]: '1', cookie: nurseCookie },
+        payload: {
+          ciphertext: Buffer.from('org-enc-reply').toString('base64'),
+          iv: SAMPLE_IV,
+        },
+      });
+      expect(staffReply.statusCode).toBe(201);
+      expect(staffReply.json().sender).toBe('organization');
+
+      // Survivor reads both encrypted messages
+      const survList = await app.inject({
+        method: 'POST',
+        url: '/api/v1/passports/messages/list',
+        payload: { code: created.code, revokeToken: created.revokeToken },
+      });
+      expect(survList.statusCode).toBe(200);
+      expect(survList.json().items).toHaveLength(2);
+
+      // Revoking passport wipes messages too
+      await app.inject({
+        method: 'DELETE',
+        url: `/api/v1/passports/${created.id}`,
+        payload: { revokeToken: created.revokeToken },
+      });
+
+      const afterRevoke = await app.inject({
+        method: 'POST',
+        url: '/api/v1/passports/messages/list',
+        payload: { code: created.code, revokeToken: created.revokeToken },
+      });
+      expect(afterRevoke.statusCode).toBe(401);
+
+      const staffAfterRevoke = await app.inject({
+        method: 'GET',
+        url: `/api/v1/staff/passports/${created.id}/messages`,
+        headers: { cookie: nurseCookie },
+      });
+      expect(staffAfterRevoke.statusCode).toBe(200);
+      expect(staffAfterRevoke.json().items).toHaveLength(0);
+    } finally {
+      await app.close();
+    }
+  });
 });

@@ -34,7 +34,7 @@ type View =
 
 function getInitialLanguage(): Language {
   try {
-    const saved = localStorage.getItem('calc_plus_lang');
+    const saved = localStorage.getItem('cycle_lang') ?? localStorage.getItem('calc_plus_lang');
     if (saved === 'en' || saved === 'am' || saved === 'om' || saved === 'ti') {
       return saved;
     }
@@ -177,6 +177,8 @@ export default function ProtectedApp() {
   const [theme, setTheme] = useState<'night' | 'light'>(getInitialTheme);
   const [timingModalOpen, setTimingModalOpen] = useState(true);
   const [timingStatus, setTimingStatus] = useState<TimingStatus>(null);
+  const [passportDraft, setPassportDraft] = useState('');
+  const [passportTargetServiceId, setPassportTargetServiceId] = useState('');
 
   // Settings inside More Tools (moved out of calendar)
   const [newPin, setNewPin] = useState('');
@@ -186,7 +188,8 @@ export default function ProtectedApp() {
   const setLanguage = (next: Language) => {
     setLanguageState(next);
     try {
-      localStorage.setItem('calc_plus_lang', next);
+      localStorage.setItem('cycle_lang', next);
+      localStorage.removeItem('calc_plus_lang');
     } catch {
       // Ignore storage errors.
     }
@@ -322,11 +325,23 @@ export default function ProtectedApp() {
                 onTalkToPerson={() => setView('directory')}
                 onOpenCare={() => setView('care')}
                 onOpenMore={() => setView('more')}
+                onPreparePassport={(summaryText, serviceId) => {
+                  setPassportDraft(summaryText);
+                  setPassportTargetServiceId(serviceId ?? '');
+                  setView('passport');
+                }}
               />
             )}
 
             {view === 'care' && <CarePage onTalkToPerson={() => setView('directory')} />}
-            {view === 'directory' && <DirectoryPage />}
+            {view === 'directory' && (
+              <DirectoryPage
+                onRouteToOrg={(serviceId) => {
+                  setPassportTargetServiceId(serviceId);
+                  setView('passport');
+                }}
+              />
+            )}
 
             {view === 'more' && (
               <section aria-label="More options">
@@ -453,7 +468,11 @@ export default function ProtectedApp() {
                 <button type="button" className="back" onClick={() => setView('more')}>
                   ← Back
                 </button>
-                <PassportPage />
+                <PassportPage
+                  initialSummary={passportDraft}
+                  initialServiceId={passportTargetServiceId}
+                  initialTimingStatus={timingStatus}
+                />
               </>
             )}
             {view === 'rights' && (

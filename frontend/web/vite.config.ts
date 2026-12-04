@@ -14,9 +14,16 @@ export default defineConfig(({ command }) => ({
             '@safe-path/shared': path.resolve(root, '../../packages/shared/src/index.ts'),
             '@safe-path/content': path.resolve(root, '../../packages/content/src/index.ts'),
             '@safe-path/nlp': path.resolve(root, '../../packages/nlp/src/index.ts'),
+            '@safe-path/portal': path.resolve(root, '../../frontend/portal/src/index.ts'),
+            '@safe-path/ui': path.resolve(root, '../../packages/ui/src/index.ts'),
           },
         }
-      : {},
+      : {
+          alias: {
+            '@safe-path/portal': path.resolve(root, '../../frontend/portal/src/index.ts'),
+            '@safe-path/ui': path.resolve(root, '../../packages/ui/src/index.ts'),
+          },
+        },
   server: {
     port: 5173,
     proxy: {

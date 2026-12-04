@@ -6,7 +6,9 @@ import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
 import { AnthropicLlmProvider } from './lib/llm/anthropic.js';
 import type { LlmProvider } from './lib/llm/provider.js';
+import { loadReviewedContentIds } from './lib/llm/reviewedIds.js';
 import { StaffStreamBus } from './lib/streamBus.js';
+import { registerAdminRoutes } from './modules/admin/routes.js';
 import { registerAiRoutes } from './modules/ai/routes.js';
 import { AiClassificationService } from './modules/ai/service.js';
 import { registerAlertsRoutes } from './modules/alerts/routes.js';
@@ -73,7 +75,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     provider:
       options.llmProvider ??
       new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL }),
-    reviewedContentIds: options.reviewedContentIds ?? new Set<string>(),
+    reviewedContentIds: options.reviewedContentIds ?? loadReviewedContentIds(),
     ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}),
     ...(options.aiMaxPerIpPerMinute !== undefined
       ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute }
@@ -100,14 +102,18 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     await app.register(
       async (scopedApp) => {
         await registerServicesRoutes(scopedApp, db);
-        await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
-        await registerAlertsRoutes(scopedApp, db, streamBus);
+        await registerPassportsRoutes(scopedApp, db, {
+          ...options.passportRoutes,
+          streamBus,
+        });
+        await registerAlertsRoutes(scopedApp, db, env, streamBus);
         await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes);
         await registerIntakeRoutes(scopedApp, db, env, streamBus);
         await registerReferralsRoutes(scopedApp, db, env, streamBus);
         await registerCapacityRoutes(scopedApp, db, env);
         await registerGapsRoutes(scopedApp, db, env);
         await registerAuditRoutes(scopedApp, db, env);
+        await registerAdminRoutes(scopedApp, db, env);
         await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
       },
       { prefix: '/api/v1' },
