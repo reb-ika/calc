@@ -198,14 +198,12 @@ export function CycleApp({
   initialLanguage,
   pin,
   onUnlock,
-  onResetSetup,
 }: {
   initialLanguage: 'en' | 'am' | 'om' | 'ti';
   pin: string;
   onUnlock: () => void;
-  onResetSetup?: () => void;
 }) {
-  const [lang, setLang] = useState<UiLanguage>(initialLanguage === 'am' ? 'am' : 'en');
+  const lang: UiLanguage = initialLanguage === 'am' ? 'am' : 'en';
   const [theme, setTheme] = useState<'light' | 'night'>(() => {
     try {
       return localStorage.getItem('cycle_theme') === 'night' ? 'night' : 'light';
@@ -533,25 +531,6 @@ export function CycleApp({
                   onClick={() => switchCalendarMode('ethiopian')}
                 >
                   {copy.ethiopian}
-                </button>
-              </div>
-
-              <div className="cycle-pill-group" role="group" aria-label="Language">
-                <button
-                  type="button"
-                  className={`cycle-pill-btn${lang === 'en' ? ' active' : ''}`}
-                  aria-pressed={lang === 'en'}
-                  onClick={() => setLang('en')}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`cycle-pill-btn${lang === 'am' ? ' active' : ''}`}
-                  aria-pressed={lang === 'am'}
-                  onClick={() => setLang('am')}
-                >
-                  አማ
                 </button>
               </div>
 
@@ -987,11 +966,6 @@ export function CycleApp({
                   >
                     {copy.clearAll}
                   </button>
-                  {onResetSetup && (
-                    <button type="button" className="cycle-btn-outline" onClick={onResetSetup}>
-                      {copy.resetSetup}
-                    </button>
-                  )}
                 </div>
               </div>
             </section>

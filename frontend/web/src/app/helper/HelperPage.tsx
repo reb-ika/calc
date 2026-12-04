@@ -35,6 +35,17 @@ const STARTER_CHIPS = {
   am: ['ሰላም፣ ማውራት እፈልጋለሁ', 'ቤት ውስጥ ደህንነት አይሰማኝም', 'የ72 ሰዓት ህክምና እፈልጋለሁ', 'ሪፖርት አዘጋጅልኝ'],
 };
 
+const ETHIOPIAN_CITIES = [
+  { name: 'Addis Ababa', lat: 9.03, lon: 38.74 },
+  { name: 'Adama', lat: 8.54, lon: 39.27 },
+  { name: 'Hawassa', lat: 7.05, lon: 38.48 },
+  { name: 'Bahir Dar', lat: 11.59, lon: 37.39 },
+  { name: 'Mekelle', lat: 13.5, lon: 39.47 },
+  { name: 'Dire Dawa', lat: 9.6, lon: 41.85 },
+  { name: 'Gondar', lat: 12.6, lon: 37.47 },
+  { name: 'Jimma', lat: 7.67, lon: 36.83 },
+];
+
 const ETHIOPIAN_PLACES = [
   'addis ababa',
   'addis',
@@ -58,7 +69,32 @@ const ETHIOPIAN_PLACES = [
   'መቐለ',
 ];
 
-function detectPlace(text: string): string | null {
+function nearestEthiopianCity(lat: number, lon: number): string {
+  let closest = ETHIOPIAN_CITIES[0]!;
+  let minDist = Infinity;
+  for (const city of ETHIOPIAN_CITIES) {
+    const d = Math.hypot(lat - city.lat, lon - city.lon);
+    if (d < minDist) {
+      minDist = d;
+      closest = city;
+    }
+  }
+  return `${closest.name}, Ethiopia (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+}
+
+function detectInitialLocation(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz === 'Africa/Addis_Ababa') {
+      return 'Addis Ababa, Ethiopia';
+    }
+  } catch {
+    // Ignore Intl errors
+  }
+  return 'Ethiopia';
+}
+
+function detectPlaceInText(text: string): string | null {
   const lower = text.toLowerCase();
   for (const place of ETHIOPIAN_PLACES) {
     if (lower.includes(place)) {
@@ -75,10 +111,13 @@ function buildStructuredReport(
   userHistory: string[],
   language: Language,
   timingStatus: TimingStatus,
+  detectedLocation: string,
 ): StructuredReport {
   const combined = userHistory.join(' | ');
   const analysis = analyzeMessage(combined || 'Support request', { languageHint: language });
-  const detectedLocation = detectPlace(combined) ?? 'Ethiopia (city/region not specified)';
+  const textPlace = detectPlaceInText(combined);
+  const finalLocation = textPlace ? `${textPlace}, Ethiopia` : detectedLocation;
+
   const timing =
     timingStatus === 'within72'
       ? 'Within 72 hours (urgent medical window)'
@@ -107,12 +146,13 @@ function buildStructuredReport(
     needs.push('Confidential Counseling, Medical Check, and Safe Referral');
   }
 
+  const locLower = finalLocation.toLowerCase();
   const matchedPlaces = ETHIOPIA_SUPPORT_RESOURCES.filter((item) => {
-    if (detectedLocation !== 'Ethiopia (city/region not specified)') {
-      const loc = detectedLocation.toLowerCase();
-      if (item.city.toLowerCase().includes(loc) || item.region.toLowerCase().includes(loc)) {
-        return true;
-      }
+    if (
+      item.city.toLowerCase().split(',')[0] &&
+      locLower.includes(item.city.toLowerCase().split(',')[0]!)
+    ) {
+      return true;
     }
     return (
       item.id === 'ewla-7711' ||
@@ -135,7 +175,7 @@ function buildStructuredReport(
     'CONFIDENTIAL SUPPORT REQUEST (ETHIOPIA)',
     `Date: ${date}`,
     `Timing: ${timing}`,
-    `Location: ${detectedLocation}`,
+    `Detected Location: ${finalLocation}`,
     `Summary: ${concernSummary}`,
     `Support Requested: ${needs.join(', ')}`,
     'Recommended Local Centers:',
@@ -145,7 +185,7 @@ function buildStructuredReport(
   return {
     date,
     timing,
-    location: detectedLocation,
+    location: finalLocation,
     concernSummary,
     supportNeeded: needs.join(', '),
     recommendedContacts,
@@ -171,6 +211,21 @@ export function HelperPage({
   const [userHistory, setUserHistory] = useState<string[]>([]);
   const [reportOffered, setReportOffered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [detectedLocation, setDetectedLocation] = useState<string>(detectInitialLocation);
+
+  // Silently detect approximate location without asking the user in chat
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDetectedLocation(nearestEthiopianCity(pos.coords.latitude, pos.coords.longitude));
+      },
+      () => {
+        // Keep timezone / default Ethiopia location silently
+      },
+      { timeout: 4000, maximumAge: 600000 },
+    );
+  }, []);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
@@ -192,7 +247,7 @@ export function HelperPage({
             id: 'timing-72h',
             role: 'assistant',
             text: isAm
-              ? 'በ72 ሰዓት ውስጥ ስለሆነ በኢትዮጵያ የአንድ መስኮት ማዕከላት (እንደ ጋንዲ ሆስፒታል ወይም አዳማ/ሀዋሳ ሆስፒታል) ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?'
+              ? 'በ72 ሰዓት ውስጥ ስለሆነ በኢትዮጵያ የአንድ መስኮት ማዕከላት (እንደ ጋንዲ ሆስፒታል፣ አዳማ ወይም ሀዋሳ ሆስፒታል) ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?'
               : 'Since it has been within 72 hours, free confidential care is available at Ethiopian hospital One-Stop Centers (like Gandhi Memorial in Addis, Adama, or Hawassa). Would you like to talk here first or check the 72h care guide?',
             actions: ['care', 'support'],
           },
@@ -217,7 +272,7 @@ export function HelperPage({
   }, [isAm, timingStatus]);
 
   const appendReportCard = (history: string[], replyAm: boolean) => {
-    const report = buildStructuredReport(history, language, timingStatus);
+    const report = buildStructuredReport(history, language, timingStatus, detectedLocation);
     setMessages((prev) => [
       ...prev,
       {
@@ -225,7 +280,7 @@ export function HelperPage({
         role: 'assistant',
         text: replyAm
           ? 'የተዘጋጀውን ሚስጥራዊ ሪፖርት ከታች አዘጋጅቼልዎታለሁ። ኮፒ በማድረግ ወደ EWLA (7711)፣ AWSAD ወይም አንድ መስኮት ማዕከል መላክ ወይም ማሳየት ይችላሉ።'
-          : 'I have prepared a clean, structured report message for you below. You can copy or download it to share with EWLA (7711), AWSAD, or a nearby One-Stop Center.',
+          : 'I have prepared a structured, confidential report below with your detected location included. You can copy or download it to share with EWLA (7711), AWSAD, or a nearby One-Stop Center.',
         report,
         actions: ['support'],
       },
@@ -277,7 +332,6 @@ export function HelperPage({
     const lower = trimmed.toLowerCase();
     const replyAm = isAm || analysis.script === 'geez';
 
-    // Direct request to prepare a report or affirmative answer after report prompt
     if (
       /report|document|prepare|message to send|ሪፖርት/.test(lower) ||
       (reportOffered && /^(yes|yeah|yep|ok|okay|sure|please|አዎ|እሺ)\b/i.test(lower))
@@ -316,7 +370,7 @@ export function HelperPage({
       /unsafe|hurt|hit|beat|kill|threat|danger|scared|afraid|አደጋ|መታኝ|ፈራሁ/.test(lower)
     ) {
       replyText = replyAm
-        ? 'ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ጎረቤት፣ ዘመድ ወይም አቅራቢያ አንድ መስኮት ማዕከል (ጋንዲ ሆስፒታል +251 91 972 1145) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለአንድ መስኮት ማዕከል ወይም ለድጋፍ ድርጅት ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
+        ? 'ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ታማኝ ሰው፣ አቅራቢያ አንድ መስኮት ማዕከል (ጋንዲ ሆስፒታል +251 91 972 1145) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለአንድ መስኮት ማዕከል ወይም ለድጋፍ ድርጅት ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
         : 'I am really sorry you are going through that, and your safety matters most. In Ethiopia, you can call EWLA toll-free at 7711, AWSAD (+251 11 667 2290), or visit a One-Stop Center like Gandhi Memorial Hospital (+251 91 972 1145). Would you like to report this—I can prepare a structured message for you right now?';
       actions.push('confirm_report', 'decline_report', 'support');
       setReportOffered(true);
@@ -339,16 +393,15 @@ export function HelperPage({
       actions.push('confirm_report', 'more', 'support');
       setReportOffered(true);
     } else if (nextHistory.length >= 2) {
-      const place = detectPlace(trimmed);
       replyText = replyAm
-        ? `${place ? `በ${place} አካባቢ ` : ''}ስላካፈልሽኝ አመሰግናለሁ። ብቻሽን አይደለሽም — በ7711 (EWLA)፣ AWSAD ወይም OPRIFS የሴቶች እና ልጃገረዶች ድጋፍ ማግኘት ትችያለሽ። አሁን ሪፖርት ወይም የሚላክ መልዕክት እንዳዘጋጅልሽ ትፈልጊያለሽ?`
-        : `Thank you for trusting me with this${place ? ` (${place})` : ''}. You do not have to carry it alone—local Ethiopian teams at EWLA (7711), AWSAD, OPRIFS, and hospital One-Stop Centers are there for you. Do you want to report this or have me prepare a structured message to send?`;
+        ? 'ስላካፈልሽኝ አመሰግናለሁ። ብቻሽን አይደለሽም — በ7711 (EWLA)፣ AWSAD ወይም OPRIFS የሴቶች እና ልጃገረዶች ድጋፍ ማግኘት ትችያለሽ። አሁን ሪፖርት ወይም የሚላክ መልዕክት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
+        : 'Thank you for trusting me with this. You do not have to carry it alone—local Ethiopian teams at EWLA (7711), AWSAD, OPRIFS, and hospital One-Stop Centers are there for you. Do you want to report this or have me prepare a structured message to send?';
       actions.push('confirm_report', 'decline_report', 'support');
       setReportOffered(true);
     } else {
       replyText = replyAm
-        ? 'እየሰማሁሽ ነው እህቴ። በራስሽ ጊዜ የሆነውን ነገር ወይም ያለሽበትን ከተማ (ለምሳሌ አዲስ አበባ፣ አዳማ፣ ሀዋሳ) ብትነግሪኝ በቅርብ ያሉ ማዕከላትን እና ቀጣይ እርምጃዎችን አብረን እንመለከታለን።'
-        : 'I hear you, and I am listening carefully. Take your time—if you want, share a bit more about what happened or which city in Ethiopia you are in (like Addis Ababa, Adama, Hawassa, or Bahir Dar), and we can figure out the safest next step together.';
+        ? 'እየሰማሁሽ ነው እህቴ። በራስሽ ጊዜ የሆነውን ነገር ንገሪኝ — ቀጣይ ምን እንደሚረዳሽ አብረን እንመለከታለን።'
+        : 'I hear you, and I am listening carefully. Take your time and tell me a bit more about what happened so we can look at the safest next step together.';
     }
 
     setMessages((prev) => [
@@ -387,142 +440,169 @@ export function HelperPage({
   const chips = isAm ? STARTER_CHIPS.am : STARTER_CHIPS.en;
 
   return (
-    <section className="sp-chat-wrap" aria-label="Help chat">
-      <div className="sp-chat-top">
-        <h1>{isAm ? 'የእርዳታ ውይይት' : 'Help Chat'}</h1>
+    <section className="sp-chat-grid" aria-label="Help chat">
+      <aside className="sp-chat-aside">
         <span className="sp-chat-privacy">
-          {isAm ? 'ሚስጥራዊ · ኢትዮጵያ' : 'Private · Ethiopia local'}
+          {isAm ? 'ሚስጥራዊ · ኢትዮጵያ' : 'PRIVATE · ETHIOPIA LOCAL'}
         </span>
-      </div>
 
-      {timingStatus === 'within72' && (
-        <div className="sp-72h-banner" role="status">
-          <span>
+        <div className="sp-aside-hero">
+          <h2>
+            {timingStatus === 'within72'
+              ? isAm
+                ? 'በ72 ሰዓት ውስጥ'
+                : 'Within 72 hours'
+              : isAm
+                ? 'እንክብካቤ እና ድጋፍ'
+                : 'Care & Guidance'}
+          </h2>
+          <p>
             {isAm
-              ? 'በ72 ሰዓት ውስጥ — በአንድ መስኮት ማዕከላት ፈጣን ህክምና ይገኛል።'
-              : 'Within 72 hours — free medical care is available at Ethiopia One-Stop Centers.'}
-          </span>
-          <button type="button" onClick={onOpenCare}>
-            {isAm ? 'የ72 ሰዓት መመሪያ' : 'Open 72h Care'}
+              ? 'በኢትዮጵያ የአንድ መስኮት ማዕከላት ነፃ ህክምና ይገኛል።'
+              : 'Free medical care is available at Ethiopia One-Stop Centers.'}
+          </p>
+          <button type="button" className="sp-aside-hero-btn" onClick={onOpenCare}>
+            {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
           </button>
         </div>
-      )}
 
-      <form
-        className="sp-chat-composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          sendMessage(input);
-        }}
-      >
-        <input
-          type="text"
-          aria-label={isAm ? 'መልዕክትዎን ይጻፉ' : 'Message AI helper'}
-          placeholder={
-            isAm
-              ? 'ሰላም፣ የሆነውን ነገር በራስሽ ቃል ጻፊ…'
-              : 'Talk freely about what is happening, or ask for a report…'
-          }
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-        />
-        <button type="submit" className="sp-chat-send">
-          {isAm ? 'ላክ' : 'Send'}
-        </button>
-      </form>
+        <div className="sp-aside-card">
+          <p className="sp-aside-eyebrow">{isAm ? 'ሀገር አቀፍ ነፃ መስመር' : 'NATIONAL HELPLINE'}</p>
+          <p className="sp-helpline-num">7711</p>
+          <p className="sp-aside-desc">
+            {isAm
+              ? 'ነፃ የሕግ ምክር፣ የስነ-ልቦና ድጋፍ እና ወደ አገልግሎቶች መምራት።'
+              : 'Free legal advice, crisis counseling, and referral.'}
+          </p>
+          <a className="sp-aside-call" href="tel:7711">
+            {isAm ? '7711 ይደውሉ' : 'Call 7711'}
+          </a>
+        </div>
+      </aside>
 
-      <div className="sp-chat-chips" aria-label="Quick topics">
-        {chips.map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            className="sp-chip-btn"
-            onClick={() => sendMessage(chip)}
-          >
-            {chip}
-          </button>
-        ))}
-      </div>
+      <div className="sp-chat-card">
+        <div>
+          <h1>{isAm ? 'የእርዳታ ውይይት' : 'Help Chat'}</h1>
 
-      <div className="sp-chat-log" aria-live="polite">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`sp-msg ${msg.role === 'user' ? 'sp-msg-user' : 'sp-msg-ai'}`}
-          >
-            <p>{msg.text}</p>
+          <div className="sp-chat-log" aria-live="polite">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`sp-msg ${msg.role === 'user' ? 'sp-msg-user' : 'sp-msg-ai'}`}
+              >
+                <p>{msg.text}</p>
 
-            {msg.report && (
-              <div className="sp-report-card">
-                <strong>Prepared Confidential Report</strong>
-                <p>
-                  <b>Date:</b> {msg.report.date} · <b>Timing:</b> {msg.report.timing}
-                </p>
-                <p>
-                  <b>Location:</b> {msg.report.location}
-                </p>
-                <p>
-                  <b>Summary:</b> {msg.report.concernSummary}
-                </p>
-                <p>
-                  <b>Support Needed:</b> {msg.report.supportNeeded}
-                </p>
-                <p>
-                  <b>Send / Contact in Ethiopia:</b>
-                </p>
-                <ul className="sp-report-list">
-                  {msg.report.recommendedContacts.map((c) => (
-                    <li key={c.name}>
-                      {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city})
-                    </li>
-                  ))}
-                </ul>
-                <div className="sp-msg-actions">
-                  <button
-                    type="button"
-                    className="sp-chat-send"
-                    onClick={() => void copyReport(msg.id, msg.report!.plainText)}
-                  >
-                    {copiedId === msg.id ? 'Copied!' : 'Copy report message'}
-                  </button>
-                  <button type="button" onClick={() => downloadReport(msg.report!)}>
-                    Download (.txt)
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {msg.actions && msg.actions.length > 0 && (
-              <div className="sp-msg-actions">
-                {msg.actions.includes('confirm_report') && (
-                  <button type="button" className="sp-chat-send" onClick={handleConfirmReport}>
-                    {isAm ? 'አዎ፣ ሪፖርት አዘጋጅ' : 'Yes, prepare report'}
-                  </button>
+                {msg.report && (
+                  <div className="sp-report-card">
+                    <strong>Prepared Confidential Report</strong>
+                    <p>
+                      <b>Date:</b> {msg.report.date} · <b>Timing:</b> {msg.report.timing}
+                    </p>
+                    <p>
+                      <b>Location:</b> {msg.report.location}
+                    </p>
+                    <p>
+                      <b>Summary:</b> {msg.report.concernSummary}
+                    </p>
+                    <p>
+                      <b>Support Needed:</b> {msg.report.supportNeeded}
+                    </p>
+                    <p>
+                      <b>Send / Contact in Ethiopia:</b>
+                    </p>
+                    <ul className="sp-report-list">
+                      {msg.report.recommendedContacts.map((c) => (
+                        <li key={c.name}>
+                          {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city})
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="sp-msg-actions">
+                      <button
+                        type="button"
+                        className="sp-chat-send"
+                        onClick={() => void copyReport(msg.id, msg.report!.plainText)}
+                      >
+                        {copiedId === msg.id ? 'Copied!' : 'Copy report message'}
+                      </button>
+                      <button type="button" onClick={() => downloadReport(msg.report!)}>
+                        Download (.txt)
+                      </button>
+                    </div>
+                  </div>
                 )}
-                {msg.actions.includes('decline_report') && (
-                  <button type="button" onClick={handleDeclineReport}>
-                    {isAm ? 'በኋላ' : 'Keep talking'}
-                  </button>
-                )}
-                {msg.actions.includes('care') && (
-                  <button type="button" onClick={onOpenCare}>
-                    {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
-                  </button>
-                )}
-                {msg.actions.includes('support') && (
-                  <button type="button" className="talk-person" onClick={onTalkToPerson}>
-                    {isAm ? 'የኢትዮጵያ ማዕከላት (7711)' : 'Ethiopia Centers & 7711'}
-                  </button>
-                )}
-                {msg.actions.includes('more') && (
-                  <button type="button" onClick={onOpenMore}>
-                    {isAm ? 'የደህንነት መሳሪያዎች' : 'Safety tools'}
-                  </button>
+
+                {msg.actions && msg.actions.length > 0 && (
+                  <div className="sp-msg-actions">
+                    {msg.actions.includes('confirm_report') && (
+                      <button type="button" className="sp-chat-send" onClick={handleConfirmReport}>
+                        {isAm ? 'አዎ፣ ሪፖርት አዘጋጅ' : 'Yes, prepare report'}
+                      </button>
+                    )}
+                    {msg.actions.includes('decline_report') && (
+                      <button type="button" onClick={handleDeclineReport}>
+                        {isAm ? 'በኋላ' : 'Keep talking'}
+                      </button>
+                    )}
+                    {msg.actions.includes('care') && (
+                      <button type="button" onClick={onOpenCare}>
+                        {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
+                      </button>
+                    )}
+                    {msg.actions.includes('support') && (
+                      <button type="button" className="sp-btn-sage" onClick={onTalkToPerson}>
+                        {isAm ? 'የኢትዮጵያ ማዕከላት (7711)' : 'Ethiopia Centers & 7711'}
+                      </button>
+                    )}
+                    {msg.actions.includes('more') && (
+                      <button type="button" onClick={onOpenMore}>
+                        {isAm ? 'የደህንነት መሳሪያዎች' : 'Safety tools'}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            ))}
           </div>
-        ))}
+        </div>
+
+        <div className="sp-chat-bottom">
+          <div className="sp-chat-chips" aria-label="Quick topics">
+            {chips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="sp-chip-btn"
+                onClick={() => sendMessage(chip)}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <form
+            className="sp-chat-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              sendMessage(input);
+            }}
+          >
+            <input
+              type="text"
+              aria-label={isAm ? 'መልዕክትዎን ይጻፉ' : 'Message AI helper'}
+              placeholder={
+                isAm
+                  ? 'ሰላም፣ የሆነውን ነገር በራስሽ ቃል ጻፊ…'
+                  : 'Talk freely about what is happening, or ask for a report…'
+              }
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <button type="submit" className="sp-chat-send">
+              {isAm ? 'ላክ' : 'Send'}
+            </button>
+          </form>
+        </div>
       </div>
     </section>
   );

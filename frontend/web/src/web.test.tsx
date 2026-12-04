@@ -13,21 +13,22 @@ describe('@safe-path/web', () => {
     expect(eth).toEqual({ year: 2019, month: 1, day: 16 });
   });
 
-  it('renders setup without Meskerem brand, then opens the Cycle Care dashboard', () => {
+  it('renders setup without Meskerem brand, and calendar without EN/Am toggle or settings link', () => {
     localStorage.clear();
     render(<CalcRoot />);
     expect(screen.getByText('Cycle Care')).toBeTruthy();
     expect(screen.queryByText(/Meskerem/i)).toBeNull();
-    expect(screen.getByLabelText('Language')).toBeTruthy();
-    expect(screen.getByLabelText('4-digit passcode')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('4-digit passcode'), { target: { value: '1234' } });
     fireEvent.click(screen.getByText('Save and open calendar'));
 
     expect(screen.getByText('Calendar')).toBeTruthy();
     expect(screen.getByText('Period in 8 days')).toBeTruthy();
-    expect(document.querySelector('.cycle-shell')?.getAttribute('data-theme')).toBe('light');
+    expect(screen.queryByRole('button', { name: 'EN' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'አማ' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Calendar options' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Insights' }));
+    expect(screen.queryByRole('button', { name: 'Change passcode or language' })).toBeNull();
   });
 
   it('unlocks when tapping calendar day numbers (including day 10 for 0) or typing on keyboard', () => {
@@ -50,35 +51,51 @@ describe('@safe-path/web', () => {
     expect(onUnlockKey).toHaveBeenCalledTimes(1);
   });
 
-  it('opens ProtectedApp with 72h popup, Ethiopian AI chat with report builder, and Ethiopia support list', () => {
+  it('silently detects location for report, renders 2-col Help Chat, Support rows, and More settings', () => {
     localStorage.setItem('cycle_theme', 'light');
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: { latitude: 7.05, longitude: 38.48 } as GeolocationCoordinates,
+            timestamp: Date.now(),
+          } as GeolocationPosition),
+      },
+    });
+
     render(<ProtectedApp />);
 
     expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('light');
     expect(screen.getByRole('heading', { name: 'Has 72 hours passed?' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Call 7711' })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Message AI helper'), {
-      target: { value: 'I feel unsafe in Addis Ababa' },
+      target: { value: 'I feel unsafe at home' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(screen.getAllByText(/7711/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\b991\b/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Yes, prepare report' }));
     expect(screen.getByText('Prepared Confidential Report')).toBeTruthy();
+    expect(screen.getByText(/Hawassa, Ethiopia/)).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Support' })[0]!);
     expect(
       screen.getByRole('heading', { name: 'Gandhi Memorial Hospital One-Stop Center' }),
     ).toBeTruthy();
-    expect(screen.getAllByText(/AWSAD/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/OPRIFS/).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'View details' }).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to night mode' }));
-    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('night');
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
+    expect(screen.getByLabelText('Language')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Change 4-digit passcode'), {
+      target: { value: '4321' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save passcode' }));
+    expect(screen.getByText('Passcode updated.')).toBeTruthy();
+    expect(localStorage.getItem('calc_plus_pin')).toBe('4321');
   });
 });

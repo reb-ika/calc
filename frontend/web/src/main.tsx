@@ -74,17 +74,6 @@ export function CalcRoot() {
     void loadSecondaryModule();
   };
 
-  const resetSetup = () => {
-    try {
-      localStorage.removeItem(CONFIGURED_KEY);
-    } catch {
-      /* restricted storage */
-    }
-    setSetupPin('');
-    setSetupError('');
-    setConfigured(false);
-  };
-
   if (!configured) {
     const am = setupLang === 'am';
     return (
@@ -138,12 +127,7 @@ export function CalcRoot() {
   }
 
   return (
-    <CycleApp
-      initialLanguage={getStoredLanguage()}
-      pin={getStoredPin()}
-      onUnlock={openProtected}
-      onResetSetup={resetSetup}
-    />
+    <CycleApp initialLanguage={getStoredLanguage()} pin={getStoredPin()} onUnlock={openProtected} />
   );
 }
 
