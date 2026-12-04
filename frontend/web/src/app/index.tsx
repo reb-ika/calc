@@ -359,7 +359,9 @@ export default function ProtectedApp() {
               />
             )}
 
-            {view === 'care' && <CarePage onTalkToPerson={() => setView('directory')} />}
+            {view === 'care' && (
+              <CarePage language={language} onTalkToPerson={() => setView('directory')} />
+            )}
             {view === 'directory' && (
               <DirectoryPage
                 language={language}
