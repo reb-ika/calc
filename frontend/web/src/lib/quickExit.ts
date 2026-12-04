@@ -1,5 +1,4 @@
-// OWNER: Elsa | TASK: B3 | STATUS: stub
-
-export function quickExit(): never {
-  throw new Error('not implemented');
+// OWNER: Elsa | TASK: B3
+export function quickExit(): void {
+  window.location.replace(window.location.origin + window.location.pathname);
 }
