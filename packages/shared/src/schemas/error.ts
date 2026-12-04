@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { ErrorCodeSchema } from '../enums.js';
 
 export const ApiErrorSchema = z.object({
   error: z.object({
-    code: z.string(),
+    code: ErrorCodeSchema,
     message: z.string(),
   }),
 });

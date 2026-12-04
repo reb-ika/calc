@@ -1,7 +1,7 @@
-import type { ApiError } from '@safe-path/shared';
+import type { ApiError, ErrorCode } from '@safe-path/shared';
 import type { FastifyInstance } from 'fastify';
 
-function formatSafeError(code: string, message: string): ApiError {
+function formatSafeError(code: ErrorCode, message: string): ApiError {
   return {
     error: {
       code,
