@@ -24,9 +24,9 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 | Path               | Purpose                                                                       |
 | ------------------ | ----------------------------------------------------------------------------- |
-| `apps/web`         | Disguised survivor-facing PWA (`Calc Plus` shell + lazy protected app chunk)  |
-| `apps/portal`      | Institution portal (`SYNTHETIC DEMO` placeholder)                             |
-| `apps/api`         | Fastify API server (`/api/v1`), plugins, Drizzle config, modules              |
+| `frontend/web`     | Disguised survivor-facing PWA (`Calc Plus` shell + lazy protected app chunk)  |
+| `frontend/portal`  | Institution portal (`SYNTHETIC DEMO` placeholder)                             |
+| `backend`          | Fastify API server (`/api/v1`), plugins, Drizzle config, modules              |
 | `packages/shared`  | Shared Zod schemas, enums, and constants                                      |
 | `packages/nlp`     | On-device and server-side text normalization, classification, and redaction   |
 | `packages/content` | Curated support content JSONs and locale files (`en`, `am`, `om`, `ti`)       |
@@ -37,21 +37,21 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 ## Ownership
 
-| Team Member | Area                                                                                                  | Reviewer | Backup |
-| ----------- | ----------------------------------------------------------------------------------------------------- | -------- | ------ |
-| Jemmy       | Platform & Backend (`apps/api`, `packages/shared`, root config, CI, `apps/portal` with Sosi)          | Elsa     | Sosena |
-| Elsa        | Security & Client Core (`apps/web/src/disguise` with Sosi, `crypto`, `quickExit`, `e2e`, safety docs) | Jemmy    | Jemmy  |
-| Sosena      | AI, Language & Content (`packages/content`, `packages/nlp`, `apps/api` AI/LLM, AI/language docs)      | Sosi     | Jemmy  |
-| Sosi        | Experience & Design (`packages/ui`, `apps/web/src/app` with Elsa, `apps/portal` with Jemmy)           | Sosena   | Sosena |
+| Team Member | Area                                                                                                      | Reviewer | Backup |
+| ----------- | --------------------------------------------------------------------------------------------------------- | -------- | ------ |
+| Jemmy       | Platform & Backend (`backend`, `packages/shared`, root config, CI, `frontend/portal` with Sosi)           | Elsa     | Sosena |
+| Elsa        | Security & Client Core (`frontend/web/src/disguise` with Sosi, `crypto`, `quickExit`, `e2e`, safety docs) | Jemmy    | Jemmy  |
+| Sosena      | AI, Language & Content (`packages/content`, `packages/nlp`, `backend` AI/LLM, AI/language docs)           | Sosi     | Jemmy  |
+| Sosi        | Experience & Design (`packages/ui`, `frontend/web/src/app` with Elsa, `frontend/portal` with Jemmy)       | Sosena   | Sosena |
 
 ## Scripts
 
 | Script                | Description                                                       |
 | --------------------- | ----------------------------------------------------------------- |
 | `pnpm dev`            | Run `web`, `portal`, and `api` concurrently in dev mode           |
-| `pnpm dev:web`        | Run only `apps/web`                                               |
-| `pnpm dev:portal`     | Run only `apps/portal`                                            |
-| `pnpm dev:api`        | Run only `apps/api`                                               |
+| `pnpm dev:web`        | Run only `frontend/web`                                           |
+| `pnpm dev:portal`     | Run only `frontend/portal`                                        |
+| `pnpm dev:api`        | Run only `backend`                                                |
 | `pnpm build`          | Build all workspace packages and apps                             |
 | `pnpm lint`           | Run ESLint across the repository                                  |
 | `pnpm format`         | Format files with Prettier                                        |

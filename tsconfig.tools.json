@@ -4,10 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": [
-    "scripts/**/*.ts",
-    "e2e/**/*.ts",
-    "playwright.config.ts",
-    "apps/api/drizzle.config.ts"
-  ]
+  "include": ["scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts", "backend/drizzle.config.ts"]
 }

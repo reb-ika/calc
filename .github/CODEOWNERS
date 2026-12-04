@@ -6,20 +6,19 @@
 /pnpm-lock.yaml @jemmy
 /tsconfig.base.json @jemmy
 /tsconfig.tools.json @jemmy
-/eslint.config.mjs @jemmy
 /docker-compose.yml @jemmy
 /.github/ @jemmy
-/apps/api/ @jemmy
+/backend/ @jemmy
 /packages/shared/ @jemmy
-/apps/portal/ @jemmy @sosi
+/frontend/portal/ @jemmy @sosi
 
 # Elsa: Security & Client Core
-/apps/web/src/disguise/ @elsa @sosi
-/apps/web/src/lib/crypto/ @elsa
-/apps/web/src/lib/quickExit.ts @elsa
-/apps/web/src/lib/autoLock.ts @elsa
-/apps/web/src/lib/lockout.ts @elsa
-/apps/web/src/lib/wipe.ts @elsa
+/frontend/web/src/disguise/ @elsa @sosi
+/frontend/web/src/lib/crypto/ @elsa
+/frontend/web/src/lib/quickExit.ts @elsa
+/frontend/web/src/lib/autoLock.ts @elsa
+/frontend/web/src/lib/lockout.ts @elsa
+/frontend/web/src/lib/wipe.ts @elsa
 /e2e/ @elsa
 /docs/THREAT_MODEL.md @elsa
 /docs/HARM_SCENARIOS.md @elsa
@@ -31,12 +30,12 @@
 # Sosena: AI, Language & Content
 /packages/content/ @sosena
 /packages/nlp/ @sosena
-/apps/api/src/modules/ai/ @sosena
-/apps/api/src/lib/llm/ @sosena
+/backend/src/modules/ai/ @sosena
+/backend/src/lib/llm/ @sosena
 /docs/RESPONSIBLE_AI.md @sosena
 /docs/LANGUAGE_SUPPORT.md @sosena
 /docs/DEMO_SCRIPT.md @sosena
 
 # Sosi: Experience & Design
 /packages/ui/ @sosi
-/apps/web/src/app/ @sosi @elsa
+/frontend/web/src/app/ @sosi @elsa
