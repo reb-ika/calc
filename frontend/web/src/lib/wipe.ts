@@ -2,6 +2,11 @@
 export function wipeLocalData(): void {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  try {
+    indexedDB?.deleteDatabase?.('cycle_local_store');
+  } catch {
+    // Ignore delete errors if unavailable.
+  }
   const list = indexedDB?.databases?.();
   if (list)
     void list

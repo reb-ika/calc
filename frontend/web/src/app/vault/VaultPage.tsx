@@ -1,9 +1,18 @@
 import type { ReceiptSignResponse } from '@safe-path/shared';
 import { useState } from 'react';
 import { createApiClient } from '../../lib/api.js';
+import type { SavedPrivateNote } from '../../lib/crypto/survivorHistoryStore.js';
 import { deriveVaultKey, encryptVaultRecord } from '../../lib/crypto/vault.js';
 
-export function VaultPage() {
+export function VaultPage({
+  savedNotes = [],
+  historyUnlocked = false,
+  onSaveNoteToHistory,
+}: {
+  savedNotes?: SavedPrivateNote[];
+  historyUnlocked?: boolean;
+  onSaveNoteToHistory?: (entry: SavedPrivateNote) => void;
+}) {
   const [note, setNote] = useState('');
   const [pin, setPin] = useState('');
   const [receiptHash, setReceiptHash] = useState<string | null>(null);
@@ -17,7 +26,8 @@ export function VaultPage() {
       setStatusMsg('Write a short note first.');
       return;
     }
-    if (pin.length < 6) {
+    const usePinCopy = pin.length > 0 || !historyUnlocked;
+    if (usePinCopy && pin.length < 6) {
       setStatusMsg('Use at least 6 characters for the local vault passphrase.');
       return;
     }
@@ -27,31 +37,45 @@ export function VaultPage() {
     const hashHex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(
       '',
     );
-
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const key = await deriveVaultKey(pin, salt);
     const timestamp = new Date().toISOString();
-    const encrypted = await encryptVaultRecord(key, {
-      note,
+
+    if (usePinCopy) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveVaultKey(pin, salt);
+      const encrypted = await encryptVaultRecord(key, {
+        note,
+        hashHex,
+        timestamp,
+      });
+      const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+      localStorage.setItem(
+        'cycle_notes_enc',
+        JSON.stringify({
+          salt: toBase64(salt),
+          iv: toBase64(encrypted.iv),
+          ciphertext: toBase64(new Uint8Array(encrypted.ciphertext)),
+        }),
+      );
+    }
+
+    onSaveNoteToHistory?.({
+      id: `note-${Date.now()}`,
+      note: note.trim(),
       hashHex,
       timestamp,
     });
-    const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-    localStorage.setItem(
-      'cycle_notes_enc',
-      JSON.stringify({
-        salt: toBase64(salt),
-        iv: toBase64(encrypted.iv),
-        ciphertext: toBase64(new Uint8Array(encrypted.ciphertext)),
-      }),
-    );
 
     setReceiptHash(hashHex);
     setReceiptTime(timestamp);
     setSignedReceipt(null);
     setSignedSource(null);
+    setNote('');
     setPin('');
-    setStatusMsg('Encrypted on this device. Evidence hash generated locally.');
+    setStatusMsg(
+      historyUnlocked
+        ? 'Encrypted in IndexedDB history on this device. Evidence hash generated locally.'
+        : 'Encrypted on this device. Evidence hash generated locally.',
+    );
   };
 
   const signHashWithServer = async () => {
@@ -91,7 +115,11 @@ export function VaultPage() {
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        <label htmlFor="vault-pass">Vault passphrase (min 6 chars)</label>
+        <label htmlFor="vault-pass">
+          {historyUnlocked
+            ? 'Optional extra passphrase (leave blank to use your Protected PIN Vault)'
+            : 'Vault passphrase (min 6 chars)'}
+        </label>
         <input
           id="vault-pass"
           type="password"
@@ -104,6 +132,24 @@ export function VaultPage() {
         </button>
         {statusMsg && <p role="status">{statusMsg}</p>}
       </div>
+
+      {savedNotes.length > 0 && (
+        <article className="panel" aria-label="Saved encrypted notes" style={{ marginTop: '1rem' }}>
+          <span className="card-kicker">RESTORED FROM ENCRYPTED INDEXEDDB</span>
+          <h2>Saved private notes ({savedNotes.length})</h2>
+          <ul className="sp-report-list">
+            {savedNotes.map((entry) => (
+              <li key={entry.id}>
+                <p style={{ margin: '0 0 4px' }}>{entry.note}</p>
+                <small style={{ opacity: 0.8 }}>
+                  {new Date(entry.timestamp).toLocaleString()} · SHA-256:{' '}
+                  {entry.hashHex.slice(0, 16)}…
+                </small>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
 
       {receiptHash && (
         <article className="panel">

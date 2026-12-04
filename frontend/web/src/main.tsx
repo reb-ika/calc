@@ -1,5 +1,10 @@
 import { StrictMode, useState } from 'react';
-import { getAppRoot, loadOrganizationModule, loadSecondaryModule } from './boot.js';
+import {
+  clearActiveSessionCode,
+  getAppRoot,
+  loadOrganizationModule,
+  loadSecondaryModule,
+} from './boot.js';
 import { KokebLogo, PasswordEyeIcon } from './components/KokebLogo.js';
 import { DiaryDecoy } from './disguise/DiaryDecoy.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
@@ -95,9 +100,14 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
     }
   };
 
-  const openProtected = () => {
+  const openProtected = (enteredPin?: string) => {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    void loadSecondaryModule();
+    void loadSecondaryModule(enteredPin);
+  };
+
+  const openDecoy = () => {
+    clearActiveSessionCode();
+    setDecoyOpen(true);
   };
 
   const handleOpenOrganization = () => {
@@ -227,8 +237,7 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
       initialLanguage={getStoredLanguage()}
       pinStore={pinStore}
       onUnlockSafe={openProtected}
-      onUnlockDecoy={() => setDecoyOpen(true)}
-      onOpenOrganization={handleOpenOrganization}
+      onUnlockDecoy={openDecoy}
     />
   );
 }

@@ -8,6 +8,7 @@ import {
 } from '@safe-path/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiClientError, createApiClient } from '../../lib/api.js';
+import type { SavedReferralRecord } from '../../lib/crypto/survivorHistoryStore.js';
 import {
   decryptWithOutOfBandKey,
   encryptPassportForHandoff,
@@ -34,10 +35,14 @@ export function PassportPage({
   initialSummary = '',
   initialServiceId = '',
   initialTimingStatus = null,
+  savedReferrals = [],
+  onSaveReferral,
 }: {
   initialSummary?: string;
   initialServiceId?: string;
   initialTimingStatus?: 'within72' | 'past72' | null;
+  savedReferrals?: SavedReferralRecord[];
+  onSaveReferral?: (record: SavedReferralRecord) => void;
 }) {
   const [services, setServices] = useState<Service[]>(PUBLIC_ROUTE_FIXTURES.services.items);
   const [usedFallbackServices, setUsedFallbackServices] = useState(false);
@@ -209,11 +214,25 @@ export function PassportPage({
         ...(trimmedCodeWord.length >= 3 ? { codeWord: trimmedCodeWord } : {}),
       });
 
-      setCreated({
+      const createdPayload = {
         api: apiRes,
         outOfBandKey: encrypted.outOfBandKey,
         serviceId: selectedService,
         scopes: [...scopes],
+        offlineFallback: fellBack,
+      };
+      setCreated(createdPayload);
+      onSaveReferral?.({
+        id: apiRes.id,
+        code: apiRes.code,
+        revokeToken: apiRes.revokeToken,
+        outOfBandKey: encrypted.outOfBandKey,
+        serviceId: selectedService,
+        scopes: [...scopes],
+        summary: summaryText.trim() || 'Survivor-selected intake summary',
+        status: 'issued',
+        expiresAt: apiRes.expiresAt,
+        createdAt: new Date().toISOString(),
         offlineFallback: fellBack,
       });
       setLookupCode(apiRes.code);
@@ -425,6 +444,47 @@ export function PassportPage({
           </article>
         )}
       </div>
+
+      {savedReferrals.length > 0 && (
+        <article
+          className="panel"
+          aria-label="Saved referral passports"
+          style={{ marginTop: '1rem' }}
+        >
+          <span className="card-kicker">RESTORED FROM ENCRYPTED HISTORY</span>
+          <h2>Saved referral codes ({savedReferrals.length})</h2>
+          <ul className="sp-report-list">
+            {savedReferrals.map((ref) => (
+              <li
+                key={ref.id}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <span>
+                  <strong>{ref.code}</strong> · {ref.serviceId} · {ref.status} ·{' '}
+                  {new Date(ref.createdAt).toLocaleDateString()}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupCode(ref.code);
+                    setLookupSecret(ref.revokeToken);
+                    setLookupKey(ref.outOfBandKey);
+                    void syncThread(ref.code, ref.revokeToken, ref.outOfBandKey);
+                  }}
+                >
+                  Load in lookup
+                </button>
+              </li>
+            ))}
+          </ul>
+        </article>
+      )}
 
       <article className="panel" style={{ marginTop: '1rem' }}>
         <h2>Two-way encrypted communication with organization</h2>

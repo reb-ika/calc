@@ -201,13 +201,11 @@ export function CycleApp({
   pinStore,
   onUnlockSafe,
   onUnlockDecoy,
-  onOpenOrganization,
 }: {
   initialLanguage: 'en' | 'am' | 'om' | 'ti';
   pinStore: DualPinStore;
-  onUnlockSafe: () => void;
+  onUnlockSafe: (pin?: string) => void;
   onUnlockDecoy: () => void;
-  onOpenOrganization?: () => void;
 }) {
   const lang: UiLanguage = initialLanguage === 'am' ? 'am' : 'en';
   const [theme, setTheme] = useState<'light' | 'night'>(() => {
@@ -272,7 +270,7 @@ export function CycleApp({
           if (seq !== checkSeqRef.current) return;
           if (matched === 'safe') {
             clearPinBuffer();
-            onUnlockSafe();
+            onUnlockSafe(safeCand);
           } else if (matched === 'duress') {
             clearPinBuffer();
             onUnlockDecoy();
@@ -493,11 +491,6 @@ export function CycleApp({
       <div className="cycle-layout">
         <aside className="cycle-sidebar">
           <div className="cycle-sidebar-top">
-            {onOpenOrganization && (
-              <button type="button" className="cycle-org-entry-btn" onClick={onOpenOrganization}>
-                Partner Portal
-              </button>
-            )}
             <div className="cycle-brand">
               <KokebLogo size={26} />
               <span className="cycle-brand-name">{copy.brand}</span>

@@ -13,6 +13,7 @@ import {
   encryptReplyWithOutOfBandKey,
   extractOutOfBandKey,
 } from '../lib/decryptPassport.js';
+import { toServiceFallbackList } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
@@ -61,6 +62,11 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
 
   const loadQueue = useCallback(async () => {
     if (staff.id.startsWith('demo-')) {
+      const localSvc =
+        toServiceFallbackList().find((s) => s.id === staff.serviceId) ??
+        toServiceFallbackList()[0] ??
+        null;
+      setServiceInfo(localSvc);
       setQueue([]);
       setLoading(false);
       return;
