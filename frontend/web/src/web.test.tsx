@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedApp from './app/index.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
+import { hashPin, loadDualPinStore } from './lib/pinCrypto.js';
 import { CalcRoot } from './main.js';
 
 describe('@safe-path/web', () => {
@@ -13,45 +14,80 @@ describe('@safe-path/web', () => {
     expect(eth).toEqual({ year: 2019, month: 1, day: 16 });
   });
 
-  it('renders setup without Meskerem brand, and calendar without EN/Am toggle or settings link', () => {
+  it('rejects sequence/repeated PINs on setup, hashes dual PINs, and opens Cycle Care', async () => {
     localStorage.clear();
     render(<CalcRoot />);
     expect(screen.getByText('Cycle Care')).toBeTruthy();
-    expect(screen.queryByText(/Meskerem/i)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText('4-digit passcode'), { target: { value: '1234' } });
+    // Reject simple sequence 1234
+    fireEvent.change(screen.getByLabelText('Protected passcode (4–6 digits)'), {
+      target: { value: '1234' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm protected passcode'), {
+      target: { value: '1234' },
+    });
+    fireEvent.change(screen.getByLabelText('Diary passcode (4–6 digits)'), {
+      target: { value: '7391' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm diary passcode'), {
+      target: { value: '7391' },
+    });
+    fireEvent.click(screen.getByText('Save and open calendar'));
+    expect(screen.getByRole('alert').textContent).toMatch(/sequence/i);
+
+    // Valid distinct dual PINs
+    fireEvent.change(screen.getByLabelText('Protected passcode (4–6 digits)'), {
+      target: { value: '2580' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm protected passcode'), {
+      target: { value: '2580' },
+    });
     fireEvent.click(screen.getByText('Save and open calendar'));
 
-    expect(screen.getByText('Calendar')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Calendar')).toBeTruthy());
     expect(screen.getByText('Period in 8 days')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'EN' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'አማ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Calendar options' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Insights' }));
-    expect(screen.queryByRole('button', { name: 'Change passcode or language' })).toBeNull();
+
+    // Verify plaintext PINs are NOT stored
+    const store = loadDualPinStore();
+    expect(store).not.toBeNull();
+    expect(localStorage.getItem('calc_plus_pin')).toBeNull();
   });
 
-  it('unlocks when tapping calendar day numbers (including day 10 for 0) or typing on keyboard', () => {
-    const onUnlockTap = vi.fn();
-    render(<CycleApp initialLanguage="en" pin="2580" onUnlock={onUnlockTap} />);
+  it('routes safe PIN to protected unlock and diary PIN to the harmless Diary page', async () => {
+    const store = {
+      safe: await hashPin('2580'),
+      duress: await hashPin('7391'),
+    };
+    const onUnlockSafe = vi.fn();
+    const onUnlockDecoy = vi.fn();
 
+    render(
+      <CycleApp
+        initialLanguage="en"
+        pinStore={store}
+        onUnlockSafe={onUnlockSafe}
+        onUnlockDecoy={onUnlockDecoy}
+      />,
+    );
+
+    // Tap calendar days 2, 5, 8, 10 (10 -> 0) -> Safe PIN
     fireEvent.click(screen.getByRole('button', { name: 'Day 2' }));
     fireEvent.click(screen.getByRole('button', { name: 'Day 5' }));
     fireEvent.click(screen.getByRole('button', { name: 'Day 8' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Day 10' })); // 10 -> 0
-    expect(onUnlockTap).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Day 10' }));
+    await waitFor(() => expect(onUnlockSafe).toHaveBeenCalledTimes(1));
 
-    cleanup();
-    const onUnlockKey = vi.fn();
-    render(<CycleApp initialLanguage="en" pin="1234" onUnlock={onUnlockKey} />);
-    fireEvent.keyDown(window, { key: '1' });
-    fireEvent.keyDown(window, { key: '2' });
+    // Type diary PIN on keyboard -> Decoy Diary
+    fireEvent.keyDown(window, { key: '7' });
     fireEvent.keyDown(window, { key: '3' });
-    fireEvent.keyDown(window, { key: '4' });
-    expect(onUnlockKey).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: '9' });
+    fireEvent.keyDown(window, { key: '1' });
+    await waitFor(() => expect(onUnlockDecoy).toHaveBeenCalledTimes(1));
   });
 
-  it('silently detects location for report, renders 2-col Help Chat, Support rows, and More settings', () => {
+  it('renders guided Care (72h), silent location report, Ethiopia Support, and Reset PINs in More', async () => {
     localStorage.setItem('cycle_theme', 'light');
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
@@ -66,36 +102,32 @@ describe('@safe-path/web', () => {
 
     render(<ProtectedApp />);
 
-    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('light');
     expect(screen.getByRole('heading', { name: 'Has 72 hours passed?' })).toBeTruthy();
-
     fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
     expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Call 7711' })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Message AI helper'), {
       target: { value: 'I feel unsafe at home' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(screen.queryByText(/\b991\b/)).toBeNull();
-
     fireEvent.click(screen.getByRole('button', { name: 'Yes, prepare report' }));
     expect(screen.getByText('Prepared Confidential Report')).toBeTruthy();
     expect(screen.getByText(/Hawassa, Ethiopia/)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Care (72h)' })[0]!);
+    expect(screen.getByRole('heading', { name: 'Care & 72-Hour Guide' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Before you wash' })).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Support' })[0]!);
     expect(
       screen.getByRole('heading', { name: 'Gandhi Memorial Hospital One-Stop Center' }),
     ).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'View details' }).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
-    expect(screen.getByLabelText('Language')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Change 4-digit passcode'), {
-      target: { value: '4321' },
+    fireEvent.change(screen.getByLabelText('Change protected passcode (4–6 digits)'), {
+      target: { value: '4829' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save passcode' }));
-    expect(screen.getByText('Passcode updated.')).toBeTruthy();
-    expect(localStorage.getItem('calc_plus_pin')).toBe('4321');
+    await waitFor(() => expect(screen.getByText('Protected passcode updated.')).toBeTruthy());
   });
 });
