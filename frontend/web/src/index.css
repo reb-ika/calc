@@ -120,6 +120,11 @@ output {
 .calendar-today-button { min-height: 40px; padding: 0 16px; border-radius: 999px; background: transparent; }
 .calendar-options { width: 42px; min-height: 40px; border: 0; background: transparent; font-size: 1.6rem; }
 .calendar-subtitle { margin: 14px 0 20px; color: #a9b8ac; }
+.calendar-bridge { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px; border: 1px solid #2a382e; border-left: 3px solid #3dff86; border-radius: 12px; background: #131c16; }
+.calendar-bridge div { display: grid; gap: 4px; min-width: 0; }
+.calendar-bridge span { color: #a9b8ac; font-size: .72rem; }
+.calendar-bridge strong { overflow-wrap: anywhere; font-size: .9rem; }
+.calendar-bridge button { min-height: 38px; padding: 0 12px; color: #3dff86; background: transparent; border-color: #52bb74; }
 .calendar-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 16px; }
 .calendar-tools input { min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #2a382e; border-radius: 10px; background: #131c16; color: #eef3ea; font: inherit; }
 .calendar-tools button { padding: 0 14px; border-color: #52bb74; background: #1b261e; color: #3dff86; }
@@ -545,6 +550,8 @@ output {
   .calendar-weekdays, .calendar-grid { gap: 3px; }
   .calendar-day { min-height: 54px; }
   .calendar-day-word { font-size: .5rem; }
+  .calendar-bridge { grid-template-columns: 1fr 1fr; }
+  .calendar-bridge button { grid-column: 1 / -1; }
   .calendar-event-form { grid-template-columns: 1fr auto; }
   .calendar-event-form input[type='time'] { grid-column: 1; }
   .calendar-event-form button { grid-column: 2; grid-row: 1 / span 2; }
