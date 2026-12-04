@@ -25,6 +25,7 @@ const EnvSchema = z.object({
         return false;
       }
     }, 'APP_ENCRYPTION_KEY must decode to 32 bytes from base64'),
+  RECEIPT_PRIVATE_KEY: z.string().default(''),
   AI_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
