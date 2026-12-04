@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "id": "tech-accounts",
+    "locale": "en",
+    "status": "draft",
+    "title": "Accounts on a shared phone",
+    "body": "If it is safe: check whether email, cloud backup or location sharing is on. Changing a password on a watched device can increase risk. A trusted person or a service can help you plan this."
+  },
+  {
+    "id": "tech-location",
+    "locale": "en",
+    "status": "draft",
+    "title": "Location sharing",
+    "body": "This app never reads GPS. Other apps might. Check Maps, Find My, and family-sharing tools only if you can do so unseen."
+  },
+  {
+    "id": "tech-images",
+    "locale": "en",
+    "status": "draft",
+    "title": "Images or accounts used against you",
+    "body": "You can ask a legal officer or helpline what options exist. This app cannot take a platform down or contact a company for you."
+  }
+]

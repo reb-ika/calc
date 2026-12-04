@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "et-police-991",
+    "locale": "en",
+    "status": "reviewed",
+    "reviewed_by": "public-record",
+    "reviewed_at": "2026-01-01",
+    "name": "Police",
+    "phone": "991",
+    "hours": "24 hours",
+    "note": "Public emergency number. Calling appears in this phone's call history.",
+    "synthetic": false
+  },
+  {
+    "id": "et-helpline-7711",
+    "locale": "en",
+    "status": "reviewed",
+    "reviewed_by": "public-record",
+    "reviewed_at": "2026-01-01",
+    "name": "Helpline",
+    "phone": "7711",
+    "hours": "Hours vary",
+    "note": "Public helpline number. Calling appears in this phone's call history.",
+    "synthetic": false
+  }
+]

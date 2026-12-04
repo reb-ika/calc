@@ -1,1 +1,34 @@
-[]
+[
+  {
+    "id": "rn-not-safe",
+    "locale": "en",
+    "status": "draft",
+    "title": "I need a safer option tonight",
+    "summary": "You can stay with this information, leave at any time, or call a public number. This app cannot send anyone to you.",
+    "contentIds": ["care-first-aid-limit", "plan-bag"]
+  },
+  {
+    "id": "rn-medical",
+    "locale": "en",
+    "status": "draft",
+    "title": "I may need medical care",
+    "summary": "A clinic or one-stop centre can explain options. This is not a diagnosis.",
+    "contentIds": ["care-sv-window", "care-first-aid-limit"]
+  },
+  {
+    "id": "rn-phone",
+    "locale": "en",
+    "status": "draft",
+    "title": "Someone may be checking this phone",
+    "summary": "Use Quick Exit if you need the calculator back. Calls and browser history can still be visible on the device.",
+    "contentIds": ["tech-accounts", "tech-location"]
+  },
+  {
+    "id": "rn-unsure",
+    "locale": "en",
+    "status": "draft",
+    "title": "I am not sure what I need",
+    "summary": "You can pick a picture card or read a short information card. There is no required story.",
+    "contentIds": []
+  }
+]

@@ -1,14 +1,23 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { loadSecondaryModule } from './boot.js';
+import { Calculator } from './disguise/Calculator.js';
+import './disguise/calc.css';
 import './index.css';
 
-export function CalcRoot() {
-  return <main>Calc Plus</main>;
-}
+const ProtectedApp = lazy(() => import('./app/index.js'));
 
-if (typeof window !== 'undefined' && window.location.hash === '#__boot') {
-  void loadSecondaryModule();
+export function CalcRoot() {
+  const [unlocked, setUnlocked] = useState(false);
+
+  if (!unlocked) {
+    return <Calculator onUnlock={() => setUnlocked(true)} />;
+  }
+
+  return (
+    <Suspense fallback={<main className="calc-root">Calc Plus</main>}>
+      <ProtectedApp />
+    </Suspense>
+  );
 }
 
 const rootEl = document.getElementById('root');

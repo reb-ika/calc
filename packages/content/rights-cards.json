@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "id": "rights-report",
+    "locale": "en",
+    "status": "draft",
+    "title": "Reporting is a choice",
+    "body": "You can ask about a police report, a medical report, or neither. No one in this app can force a path. Legal outcomes depend on the facts and the institution."
+  },
+  {
+    "id": "rights-cost",
+    "locale": "en",
+    "status": "draft",
+    "title": "Ask about fees before you travel",
+    "body": "Some services are free. Others charge. The directory marks listings as SYNTHETIC until a partner confirms them."
+  },
+  {
+    "id": "rights-data",
+    "locale": "en",
+    "status": "draft",
+    "title": "Your information",
+    "body": "A referral passport in this demo is optional. You choose each sharing scope. Refusing still lets you read the cards."
+  }
+]

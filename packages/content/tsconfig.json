@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["content.test.ts"]
+  "include": ["src", "content.test.ts", "*.json", "locales"]
 }

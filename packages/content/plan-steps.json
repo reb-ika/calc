@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "id": "plan-bag",
+    "locale": "en",
+    "status": "draft",
+    "title": "A small bag you can take",
+    "body": "If it is safe: ID copies, a little money, medication, a spare SIM or airtime, and a list of numbers written on paper. Skip anything that would put you at more risk."
+  },
+  {
+    "id": "plan-signal",
+    "locale": "en",
+    "status": "draft",
+    "title": "A signal that means leave",
+    "body": "Agree a word or emoji with one person you trust, only if that feels safe. You can also choose not to tell anyone yet."
+  },
+  {
+    "id": "plan-place",
+    "locale": "en",
+    "status": "draft",
+    "title": "A place you could go",
+    "body": "A neighbour, a workplace, a place of worship, or a service from the directory. This list is optional. You do not have to leave to use the other cards."
+  },
+  {
+    "id": "plan-children",
+    "locale": "en",
+    "status": "draft",
+    "title": "If children are with you",
+    "body": "Think through school pickup, a trusted adult, and what you would tell them in one short sentence. There is no single right plan."
+  }
+]

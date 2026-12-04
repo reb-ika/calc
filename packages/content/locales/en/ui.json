@@ -1,1 +1,7 @@
-{}
+{
+  "lang": "en",
+  "status": "source",
+  "exit": "Exit",
+  "helplineNote": "Calls appear in this phone's call history.",
+  "translationPending": "Translation pending, showing English."
+}

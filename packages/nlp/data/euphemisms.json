@@ -1,1 +1,10 @@
-[]
+{
+  "en": {
+    "phone checked": "tech",
+    "watching my phone": "tech",
+    "need a clinic": "medical",
+    "need a doctor": "medical",
+    "no place to stay": "shelter",
+    "legal help": "legal"
+  }
+}

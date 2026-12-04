@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "friction-history",
+    "locale": "en",
+    "status": "draft",
+    "title": "This phone may keep traces",
+    "body": "Quick Exit returns to the calculator. It does not erase browser history, call logs, notifications, screenshots or network records."
+  },
+  {
+    "id": "friction-shared",
+    "locale": "en",
+    "status": "draft",
+    "title": "Shared phones",
+    "body": "If someone else uses this phone, prefer menus over typing, and use Exit before handing the phone over."
+  }
+]

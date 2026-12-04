@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "id": "care-sv-window",
+    "locale": "en",
+    "status": "draft",
+    "title": "Time-sensitive clinical care",
+    "body": "Some medical options work best sooner. A health worker can explain what is available where you are. This card is not medical advice and does not replace a clinician."
+  },
+  {
+    "id": "care-first-aid-limit",
+    "locale": "en",
+    "status": "draft",
+    "title": "If you are hurt now",
+    "body": "If you can, get to a clinic or call 991. This app cannot dispatch help and cannot see your location."
+  },
+  {
+    "id": "care-hiv-pep",
+    "locale": "en",
+    "status": "draft",
+    "title": "Ask a clinician about follow-up care",
+    "body": "A clinician can talk through tests, prevention medicine, and follow-up. We do not name drugs or doses here."
+  }
+]

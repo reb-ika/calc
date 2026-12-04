@@ -1,5 +1,8 @@
-// OWNER: Elsa | TASK: B6 | STATUS: stub
-
-export function wipeLocalData(): never {
-  throw new Error('not implemented');
+export function wipeLocalData(): void {
+  try {
+    sessionStorage.clear();
+    localStorage.clear();
+  } catch {
+    /* ignore */
+  }
 }
