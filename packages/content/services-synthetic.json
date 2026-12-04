@@ -3,7 +3,10 @@
     "id": "svc-sample-01",
     "type": "one_stop_centre",
     "names": {
-      "en": "Sample One-Stop Centre A (SYNTHETIC)"
+      "en": "Sample One-Stop Centre A (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -13,17 +16,22 @@
     "hours": "24/7 (Synthetic)",
     "languages": ["en", "am"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-02",
     "type": "health_facility",
     "names": {
-      "en": "Sample Clinic B (SYNTHETIC)"
+      "en": "Sample Clinic B (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -33,17 +41,22 @@
     "hours": "Mon-Sat 08:00-17:00 (Synthetic)",
     "languages": ["en", "am", "om"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-03",
     "type": "shelter",
     "names": {
-      "en": "Sample Safe House C (SYNTHETIC)"
+      "en": "Sample Safe House C (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -53,17 +66,22 @@
     "hours": "By referral (Synthetic)",
     "languages": ["en", "am"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "limited",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-04",
     "type": "specialised_police_unit",
     "names": {
-      "en": "Sample Family Protection Desk D (SYNTHETIC)"
+      "en": "Sample Family Protection Desk D (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -73,17 +91,22 @@
     "hours": "24/7 (Synthetic)",
     "languages": ["en", "am", "ti"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-05",
     "type": "free_legal_aid",
     "names": {
-      "en": "Sample Legal Aid Office E (SYNTHETIC)"
+      "en": "Sample Legal Aid Office E (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -93,17 +116,22 @@
     "hours": "Mon-Fri 09:00-16:30 (Synthetic)",
     "languages": ["en", "am"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-06",
     "type": "psychosocial",
     "names": {
-      "en": "Sample Counselling Centre F (SYNTHETIC)"
+      "en": "Sample Counselling Centre F (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -113,17 +141,22 @@
     "hours": "Mon-Fri 08:30-17:00 (Synthetic)",
     "languages": ["en", "om"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   },
   {
     "id": "svc-sample-07",
     "type": "hotline",
     "names": {
-      "en": "Sample Helpline Hub G (SYNTHETIC)"
+      "en": "Sample Helpline Hub G (SYNTHETIC)",
+      "am": "TODO_REVIEW",
+      "om": "TODO_REVIEW",
+      "ti": "TODO_REVIEW"
     },
     "region": "Sample Zone",
     "zone": "Sample Zone",
@@ -133,10 +166,12 @@
     "hours": "24/7 (Synthetic)",
     "languages": ["en", "am", "om", "ti"],
     "female_staff": true,
+    "accessibility": [],
     "capacity_status": "available",
     "source": "SYNTHETIC DEMO",
-    "synthetic": true,
     "verified_by": null,
-    "verified_at": null
+    "verified_at": null,
+    "synthetic": true,
+    "content_ids": []
   }
 ]

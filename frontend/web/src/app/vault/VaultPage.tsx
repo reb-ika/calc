@@ -1,4 +1,6 @@
+import type { ReceiptSignResponse } from '@safe-path/shared';
 import { useState } from 'react';
+import { createApiClient } from '../../lib/api.js';
 import { deriveVaultKey, encryptVaultRecord } from '../../lib/crypto/vault.js';
 
 export function VaultPage() {
@@ -6,6 +8,8 @@ export function VaultPage() {
   const [pin, setPin] = useState('');
   const [receiptHash, setReceiptHash] = useState<string | null>(null);
   const [receiptTime, setReceiptTime] = useState<string | null>(null);
+  const [signedReceipt, setSignedReceipt] = useState<ReceiptSignResponse | null>(null);
+  const [signedSource, setSignedSource] = useState<'live' | 'fallback' | null>(null);
   const [statusMsg, setStatusMsg] = useState('');
 
   const createReceiptAndSave = async () => {
@@ -34,7 +38,7 @@ export function VaultPage() {
     });
     const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
     localStorage.setItem(
-      'safe-path-vault',
+      'cycle_notes_enc',
       JSON.stringify({
         salt: toBase64(salt),
         iv: toBase64(encrypted.iv),
@@ -44,20 +48,38 @@ export function VaultPage() {
 
     setReceiptHash(hashHex);
     setReceiptTime(timestamp);
+    setSignedReceipt(null);
+    setSignedSource(null);
     setPin('');
     setStatusMsg('Encrypted on this device. Evidence hash generated locally.');
+  };
+
+  const signHashWithServer = async () => {
+    if (!receiptHash || !receiptTime) return;
+    let fellBack = false;
+    const client = createApiClient({
+      onFallback: () => {
+        fellBack = true;
+      },
+    });
+    const signed = await client.signReceipt({
+      hash: receiptHash,
+      clientTimestamp: receiptTime,
+    });
+    setSignedReceipt(signed);
+    setSignedSource(fellBack ? 'fallback' : 'live');
   };
 
   return (
     <section aria-label="Encrypted vault and evidence receipt">
       <div className="banner-row">
         <span className="badge">Keys stay on device</span>
-        <span className="badge">No upload needed</span>
+        <span className="badge">Optional hash-only Ed25519 stamp</span>
       </div>
       <h1>Private record &amp; evidence receipt</h1>
       <p className="notice">
-        Record what happened in your own words. Your note is encrypted on this device, and a SHA-256
-        hash + timestamp receipt is created locally.
+        Record what happened in your own words. Your note stays encrypted on this device; only the
+        SHA-256 digest can optionally be sent for an Ed25519 timestamp signature.
       </p>
 
       <div className="panel">
@@ -90,6 +112,23 @@ export function VaultPage() {
           <p style={{ overflowWrap: 'anywhere' }}>
             <strong>SHA-256:</strong> {receiptHash}
           </p>
+          <button type="button" onClick={() => void signHashWithServer()}>
+            Stamp digest with Ed25519 receipt server (hash only)
+          </button>
+          {signedReceipt && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <span className="badge warn">
+                {signedSource === 'live'
+                  ? 'LIVE ED25519 SIGNATURE'
+                  : 'OFFLINE/503 FALLBACK (CONFIGURE RECEIPT_PRIVATE_KEY)'}
+              </span>
+              <p className="hint" style={{ overflowWrap: 'anywhere' }}>
+                Key ID: <code>{signedReceipt.keyId}</code> · Signed at: {signedReceipt.signedAt}
+                <br />
+                Signature: <code>{signedReceipt.signature}</code>
+              </p>
+            </div>
+          )}
         </article>
       )}
     </section>

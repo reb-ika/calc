@@ -1,7 +1,11 @@
-// OWNER: Jemmy | TASK: A6 | STATUS: implemented (synthetic seed only)
+// OWNER: Jemmy | TASK: A6 | STATUS: implemented (synthetic + partner demo seed)
 import { loadEnv } from '../backend/src/env.js';
 import { createDbClient, runMigrations } from '../backend/src/db/client.js';
-import { assertSafeSeedEnvironment, seedDatabase } from '../backend/src/db/seed/index.js';
+import {
+  assertSafeSeedEnvironment,
+  seedDatabase,
+  seedPartnerOrganizations,
+} from '../backend/src/db/seed/index.js';
 
 async function main(): Promise<void> {
   assertSafeSeedEnvironment();
@@ -10,21 +14,23 @@ async function main(): Promise<void> {
 
   try {
     await runMigrations(db);
-    const result = await seedDatabase(db, env.APP_ENCRYPTION_KEY);
+    const baseResult = await seedDatabase(db, env.APP_ENCRYPTION_KEY);
+    const partnerResult = await seedPartnerOrganizations(db, env.APP_ENCRYPTION_KEY);
 
     console.log(
-      `Seeded ${result.servicesCount} SYNTHETIC services (idempotent; verified_by = NULL).`,
+      `Seeded ${baseResult.servicesCount} synthetic base services and ${partnerResult.servicesCount} partner NGO/OSC organizations (idempotent; verified_by = NULL).`,
     );
 
-    if (result.createdStaff.length > 0) {
-      console.log('Generated SYNTHETIC dev staff credentials (printed ONCE, never committed):');
-      for (const staff of result.createdStaff) {
+    const allCreated = [...baseResult.createdStaff, ...partnerResult.createdStaff];
+    if (allCreated.length > 0) {
+      console.log('Generated dev staff credentials (printed ONCE, never committed):');
+      for (const staff of allCreated) {
         console.log(
           `  - ${staff.email} | role=${staff.role} | service=${staff.serviceId} | password=${staff.password} | totpSecret=${staff.totpSecret}`,
         );
       }
     } else {
-      console.log('Synthetic dev staff accounts already exist; no new credentials generated.');
+      console.log('Dev staff accounts already exist; no new credentials generated.');
     }
   } finally {
     await pool.end();

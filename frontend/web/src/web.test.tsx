@@ -130,4 +130,30 @@ describe('@safe-path/web', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save passcode' }));
     await waitFor(() => expect(screen.getByText('Protected passcode updated.')).toBeTruthy());
   });
+
+  it('shows the top-left Organization Entity button on setup and calendar entry', async () => {
+    localStorage.clear();
+    const onOrgFromSetup = vi.fn();
+    const { unmount } = render(<CalcRoot onOpenOrganization={onOrgFromSetup} />);
+    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    expect(onOrgFromSetup).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const store = {
+      safe: await hashPin('2580'),
+      duress: await hashPin('7391'),
+    };
+    const onOrgFromCalendar = vi.fn();
+    render(
+      <CycleApp
+        initialLanguage="en"
+        pinStore={store}
+        onUnlockSafe={vi.fn()}
+        onUnlockDecoy={vi.fn()}
+        onOpenOrganization={onOrgFromCalendar}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    expect(onOrgFromCalendar).toHaveBeenCalledTimes(1);
+  });
 });

@@ -5,6 +5,7 @@ import {
   PassportStatusSchema,
   ReferralStatusSchema,
   ServiceTypeSchema,
+  StaffRoleSchema,
 } from '../enums.js';
 
 export const ReferralCreateRequestSchema = z.object({
@@ -91,3 +92,89 @@ export const StaffStreamEventSchema = z.object({
   }),
 });
 export type StaffStreamEvent = z.infer<typeof StaffStreamEventSchema>;
+
+export const ReferralListResponseSchema = z.object({
+  items: z.array(ReferralResponseSchema),
+});
+export type ReferralListResponse = z.infer<typeof ReferralListResponseSchema>;
+
+export const ReferralIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+export type ReferralIdParams = z.infer<typeof ReferralIdParamsSchema>;
+
+export const ReferralStatusUpdateRequestSchema = z.object({
+  status: z.enum(['accepted', 'declined', 'completed']),
+});
+export type ReferralStatusUpdateRequest = z.infer<typeof ReferralStatusUpdateRequestSchema>;
+
+export const ReferralStatusUpdateResponseSchema = z.object({
+  id: z.string().uuid(),
+  passportId: z.string().uuid(),
+  fromServiceId: z.string().min(1).max(64),
+  toServiceId: z.string().min(1).max(64),
+  status: ReferralStatusSchema,
+  updatedAt: z.string().datetime(),
+});
+export type ReferralStatusUpdateResponse = z.infer<typeof ReferralStatusUpdateResponseSchema>;
+
+export const StaffAdminUserSummarySchema = z.object({
+  id: z.string().uuid(),
+  serviceId: z.string().min(1).max(64),
+  role: StaffRoleSchema,
+  email: z.string().email(),
+  active: z.boolean(),
+  lockedUntil: z.string().datetime().nullable(),
+  mfaLockedUntil: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+});
+export type StaffAdminUserSummary = z.infer<typeof StaffAdminUserSummarySchema>;
+
+export const StaffAdminUsersResponseSchema = z.object({
+  items: z.array(StaffAdminUserSummarySchema),
+});
+export type StaffAdminUsersResponse = z.infer<typeof StaffAdminUsersResponseSchema>;
+
+export const StaffAdminUserIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+export type StaffAdminUserIdParams = z.infer<typeof StaffAdminUserIdParamsSchema>;
+
+export const StaffAdminCreateUserRequestSchema = z.object({
+  email: z.string().trim().email().max(160),
+  role: StaffRoleSchema,
+  serviceId: z.string().min(1).max(64),
+  password: z.string().min(10).max(128),
+});
+export type StaffAdminCreateUserRequest = z.infer<typeof StaffAdminCreateUserRequestSchema>;
+
+export const StaffAdminCreateUserResponseSchema = z.object({
+  user: StaffAdminUserSummarySchema,
+  totpSecret: z.string().min(16),
+  otpauthUri: z.string().min(1),
+});
+export type StaffAdminCreateUserResponse = z.infer<typeof StaffAdminCreateUserResponseSchema>;
+
+export const StaffAdminUpdateUserRequestSchema = z
+  .object({
+    active: z.boolean().optional(),
+    unlock: z.boolean().optional(),
+    rotateTotp: z.boolean().optional(),
+    resetPassword: z.string().min(10).max(128).optional(),
+  })
+  .refine(
+    (val) =>
+      val.active !== undefined ||
+      val.unlock !== undefined ||
+      val.rotateTotp !== undefined ||
+      val.resetPassword !== undefined,
+    { message: 'At least one update field is required' },
+  );
+export type StaffAdminUpdateUserRequest = z.infer<typeof StaffAdminUpdateUserRequestSchema>;
+
+export const StaffAdminUpdateUserResponseSchema = z.object({
+  user: StaffAdminUserSummarySchema,
+  totpSecret: z.string().min(16).optional(),
+  otpauthUri: z.string().min(1).optional(),
+});
+export type StaffAdminUpdateUserResponse = z.infer<typeof StaffAdminUpdateUserResponseSchema>;

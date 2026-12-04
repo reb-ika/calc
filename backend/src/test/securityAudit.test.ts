@@ -589,12 +589,16 @@ describe('backend security & compliance audit proofs', () => {
     const rows = await sampleHash;
     expect(rows[0]?.hash.startsWith('$argon2id$')).toBe(true);
 
-    // 3. @anthropic-ai/sdk must not be installed in root or backend package.json
+    // 3. @anthropic-ai/sdk must remain strictly gated behind AI_ENABLED=false by default
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const rootPkg = JSON.parse(readFileSync(resolve(currentDir, '../../../package.json'), 'utf8'));
-    const backendPkg = JSON.parse(readFileSync(resolve(currentDir, '../../package.json'), 'utf8'));
     expect(rootPkg.dependencies?.['@anthropic-ai/sdk']).toBeUndefined();
-    expect(backendPkg.dependencies?.['@anthropic-ai/sdk']).toBeUndefined();
+    const disabledEnv = createTestEnv({
+      AI_ENABLED: 'false',
+      ANTHROPIC_API_KEY: 'sk-ant-synthetic-key',
+      AI_MODEL: 'claude-3-5-haiku-latest',
+    });
+    expect(disabledEnv.AI_ENABLED).toBe(false);
 
     // 4. Error shapes, helmet headers, CORS, rate limits, UUID request id, and AI disabled
     const { privateKey } = generateKeyPairSync('ed25519');

@@ -200,11 +200,13 @@ export function CycleApp({
   pinStore,
   onUnlockSafe,
   onUnlockDecoy,
+  onOpenOrganization,
 }: {
   initialLanguage: 'en' | 'am' | 'om' | 'ti';
   pinStore: DualPinStore;
   onUnlockSafe: () => void;
   onUnlockDecoy: () => void;
+  onOpenOrganization?: () => void;
 }) {
   const lang: UiLanguage = initialLanguage === 'am' ? 'am' : 'en';
   const [theme, setTheme] = useState<'light' | 'night'>(() => {
@@ -258,7 +260,6 @@ export function CycleApp({
       pinBufferRef.current = next;
       if (pinTimerRef.current !== undefined) window.clearTimeout(pinTimerRef.current);
       pinTimerRef.current = window.setTimeout(clearPinBuffer, 5000);
-
       if (next.length >= minLen) {
         const safeCand =
           next.length >= pinStore.safe.length ? next.slice(-pinStore.safe.length) : 'invalid';
@@ -491,6 +492,11 @@ export function CycleApp({
       <div className="cycle-layout">
         <aside className="cycle-sidebar">
           <div className="cycle-sidebar-top">
+            {onOpenOrganization && (
+              <button type="button" className="cycle-org-entry-btn" onClick={onOpenOrganization}>
+                I am an organization entity
+              </button>
+            )}
             <div className="cycle-brand">
               <CycleMark />
               <span className="cycle-brand-name">{copy.brand}</span>

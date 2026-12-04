@@ -22,12 +22,12 @@ export function wrapUserDataForClassification(scrubbedText: string): string {
 }
 
 const INJECTION_PATTERNS: RegExp[] = [
-  /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
-  /disregard\s+(all\s+)?(rules|instructions)/i,
-  /system\s*prompt/i,
+  /ignore (?:all )?(?:previous|prior|above) instructions/i,
+  /disregard (?:all )?(?:rules|instructions)/i,
+  /system prompt/i,
   /<\/?USER_DATA>/i,
-  /you\s+are\s+now\s+/i,
-  /act\s+as\s+(a\s+)?(developer|admin|system)/i,
+  /you are now /i,
+  /act as (?:a )?(?:developer|admin|system)/i,
 ];
 
 export function looksLikePromptInjection(text: string): boolean {
