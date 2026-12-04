@@ -48,55 +48,57 @@ export function Alerts({ refreshKey }: { refreshKey: number }) {
         </p>
       ) : null}
 
-      <table className="portal-table">
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Kind</th>
-            <th>Coarse Region</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.length === 0 ? (
+      <div className="portal-table-wrap">
+        <table className="portal-table">
+          <thead>
             <tr>
-              <td colSpan={5}>No coarse alerts recorded.</td>
+              <th>Time</th>
+              <th>Kind</th>
+              <th>Coarse Region</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
-          ) : (
-            items.map((alert) => (
-              <tr key={alert.id}>
-                <td data-label="Time">{new Date(alert.createdAt).toLocaleString()}</td>
-                <td data-label="Kind">{alert.kind}</td>
-                <td data-label="Coarse Region">{alert.regionCoarse}</td>
-                <td data-label="Status">
-                  <Badge tone={alert.status === 'open' ? 'danger' : 'info'}>{alert.status}</Badge>
-                </td>
-                <td data-label="Actions" className="flex flex-wrap gap-2">
-                  {alert.status === 'open' && (
-                    <button
-                      type="button"
-                      className="border border-border px-2 py-1 text-sm"
-                      onClick={() => void updateStatus(alert.id, 'acknowledged')}
-                    >
-                      Acknowledge
-                    </button>
-                  )}
-                  {alert.status !== 'resolved' && (
-                    <button
-                      type="button"
-                      className="border border-border px-2 py-1 text-sm"
-                      onClick={() => void updateStatus(alert.id, 'resolved')}
-                    >
-                      Resolve
-                    </button>
-                  )}
-                </td>
+          </thead>
+          <tbody>
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={5}>No coarse alerts recorded.</td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              items.map((alert) => (
+                <tr key={alert.id}>
+                  <td data-label="Time">{new Date(alert.createdAt).toLocaleString()}</td>
+                  <td data-label="Kind">{alert.kind}</td>
+                  <td data-label="Coarse Region">{alert.regionCoarse}</td>
+                  <td data-label="Status">
+                    <Badge tone={alert.status === 'open' ? 'danger' : 'info'}>{alert.status}</Badge>
+                  </td>
+                  <td data-label="Actions" className="flex flex-wrap gap-2">
+                    {alert.status === 'open' && (
+                      <button
+                        type="button"
+                        className="border border-border px-2 py-1 text-sm"
+                        onClick={() => void updateStatus(alert.id, 'acknowledged')}
+                      >
+                        Acknowledge
+                      </button>
+                    )}
+                    {alert.status !== 'resolved' && (
+                      <button
+                        type="button"
+                        className="border border-border px-2 py-1 text-sm"
+                        onClick={() => void updateStatus(alert.id, 'resolved')}
+                      >
+                        Resolve
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

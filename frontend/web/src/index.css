@@ -1673,6 +1673,34 @@ output {
   line-height: 1.5;
   color: var(--sp-text);
 }
+.sp-audio-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sp-segment-pill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-border);
+  background: var(--sp-card);
+  color: var(--sp-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sp-segment-pill.active {
+  background: var(--sp-sage-bg);
+  color: var(--sp-sage-text);
+  border-color: var(--sp-primary);
+}
+.sp-pic-card-footer {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sp-border);
+  font-size: 0.78rem;
+  color: var(--sp-subtle);
+}
 @media (max-width: 420px) {
   .sp-pic-grid {
     grid-template-columns: 1fr;

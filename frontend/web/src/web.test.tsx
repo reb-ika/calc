@@ -154,13 +154,16 @@ describe('@safe-path/web', () => {
     await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeLessThanOrEqual(6));
     expect(localStorage.getItem('calc_plus_lang')).toBe('en');
 
-    // Open a card -> draft translation badge + AudioPlayer shown
+    // Open a card -> draft translation badge, footer notice, & AudioPlayer shown
     fireEvent.click(screen.getAllByRole('listitem')[1]!);
     await waitFor(() => expect(screen.getByText('draft translation')).toBeTruthy());
+    expect(
+      screen.getByText('Draft translation: not yet reviewed by a native speaker.'),
+    ).toBeTruthy();
     expect(screen.getByText(/Keep volume low/i)).toBeTruthy();
   });
 
-  it('never autoplays audio, stops playback on unmount, and shows transcript fallback on missing audio', async () => {
+  it('never autoplays audio, supports multi-segment play all & draft voice tag, stops on unmount, and falls back on missing audio', async () => {
     const playSpy = vi
       .spyOn(window.HTMLMediaElement.prototype, 'play')
       .mockImplementation(() => Promise.resolve());
@@ -170,9 +173,28 @@ describe('@safe-path/web', () => {
 
     const { container, unmount } = render(
       <AudioPlayer
-        src="/api/v1/audio/en/card-need-doctor_en.mp3"
-        transcript="Visit a hospital One-Stop Center for free care."
+        src="/api/v1/audio/am/card-need-doctor_title_am.mp3"
+        transcript="በ72 ሰዓት ውስጥ የሕክምና እርዳታ"
         reviewStatus="draft"
+        source="tts"
+        segments={[
+          {
+            segmentId: 'title',
+            label: 'Title',
+            src: '/api/v1/audio/am/card-need-doctor_title_am.mp3',
+            transcript: 'በ72 ሰዓት ውስጥ የሕክምና እርዳታ',
+            source: 'tts',
+            reviewStatus: 'draft',
+          },
+          {
+            segmentId: 'summary',
+            label: 'Summary',
+            src: '/api/v1/audio/am/card-need-doctor_summary_am.mp3',
+            transcript: 'ነፃ እና ሚስጥራዊ ሕክምና ይገኛል።',
+            source: 'tts',
+            reviewStatus: 'draft',
+          },
+        ]}
       />,
     );
 
@@ -180,6 +202,8 @@ describe('@safe-path/web', () => {
     expect(audioEl).not.toBeNull();
     expect(audioEl?.hasAttribute('autoplay')).toBe(false);
     expect(playSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('draft voice')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
@@ -196,6 +220,7 @@ describe('@safe-path/web', () => {
         src={null}
         transcript="Call 7711 toll-free for legal aid."
         reviewStatus="reviewed"
+        source="human"
       />,
     );
     expect(screen.getByText(/Audio unavailable/i)).toBeTruthy();

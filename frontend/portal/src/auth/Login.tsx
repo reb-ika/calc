@@ -183,20 +183,20 @@ export function Login({
   }
 
   return (
-    <main className="org-portal-shell px-4 py-6">
+    <main className="org-portal-shell px-4 py-6 sm:px-6">
       {onBackToCalendar ? (
-        <div className="mx-auto mb-6 max-w-5xl">
+        <div className="mx-auto mb-4 max-w-5xl">
           <button type="button" className="org-back-pill" onClick={onBackToCalendar}>
             &larr; Back to Cycle Care
           </button>
         </div>
       ) : null}
-      <div className="mx-auto grid max-w-5xl gap-8 py-6 lg:grid-cols-[0.95fr_1.1fr] lg:items-center">
-        <div className="grid gap-3">
+      <div className="mx-auto grid max-w-5xl gap-8 py-4 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+        <div className="grid min-w-0 gap-3 pt-2">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="inline-block h-6 w-6 rounded-full border-[5px] border-[#1b4332]"
+              className="inline-block h-6 w-6 shrink-0 rounded-full border-[5px] border-[#1b4332]"
             />
             <span className="text-lg font-bold tracking-tight text-[#1c261e]">
               Cycle Care · Organization Entity
@@ -206,16 +206,15 @@ export function Login({
           <h1 className="font-display text-3xl text-[#1c261e]">
             Institution Portal (SYNTHETIC DEMO)
           </h1>
-          <p className="max-w-md text-[#6c7268]">
-            Role-tailored desks for Ethiopian One-Stop Centres, Safe Shelters, Legal Aid clinics,
-            and Psychosocial teams. Register a new support organization or sign in to an existing
-            desk.
+          <p className="max-w-md text-sm leading-relaxed text-[#6c7268]">
+            Simple, role-focused desks for One-Stop Centres, safe shelters, legal aid clinics, and
+            psychosocial teams. Sign in or register a support organization below.
           </p>
         </div>
 
-        <Card className="org-portal-card bg-white">
+        <Card className="org-portal-card bg-white p-6 sm:p-7">
           {step === 'credentials' ? (
-            <div className="grid gap-4">
+            <div className="grid min-w-0 gap-5">
               <div role="tablist" aria-label="Portal authentication mode" className="org-pill-tabs">
                 <button
                   type="button"
@@ -261,63 +260,66 @@ export function Login({
               ) : null}
 
               {mode === 'login' ? (
-                <form className="grid gap-3" onSubmit={(e) => void submitCredentials(e)}>
-                  <label className="grid gap-1">
-                    Staff email
+                <form className="grid min-w-0 gap-4" onSubmit={(e) => void submitCredentials(e)}>
+                  <label className="grid min-w-0 gap-1.5">
+                    <span>Staff email</span>
                     <input
                       type="email"
                       required
-                      className="min-h-tap border border-[#cbd8c3] px-3"
+                      className="org-input"
                       placeholder="gandhi@synthetic.local"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="username"
                     />
                   </label>
-                  <label className="grid gap-1">
-                    Password
+                  <label className="grid min-w-0 gap-1.5">
+                    <span>Password</span>
                     <input
                       type="password"
                       required
-                      className="min-h-tap border border-[#cbd8c3] px-3"
+                      className="org-input"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       autoComplete="current-password"
                     />
                   </label>
                   {error ? (
-                    <p role="alert" className="text-[#c0392b]">
+                    <p role="alert" className="text-sm text-[#9e3b33]">
                       {error}
                     </p>
                   ) : null}
-                  <button type="submit" className="org-btn-primary" disabled={submitting}>
+                  <button type="submit" className="org-btn-primary w-full" disabled={submitting}>
                     {submitting ? 'Signing in…' : 'Sign in'}
                   </button>
                 </form>
               ) : (
-                <form className="grid gap-3" onSubmit={(e) => void submitRegisterOrganization(e)}>
-                  <label className="grid gap-1">
-                    Organization / NGO name
+                <form
+                  className="grid min-w-0 gap-4"
+                  onSubmit={(e) => void submitRegisterOrganization(e)}
+                >
+                  <label className="grid min-w-0 gap-1.5">
+                    <span>Organization / NGO name</span>
                     <input
                       type="text"
                       required
                       minLength={2}
                       placeholder="e.g. Selam Women One-Stop Centre"
-                      className="min-h-tap border border-[#cbd8c3] px-3"
+                      className="org-input"
                       value={orgName}
                       onChange={(e) => handleOrgNameChange(e.target.value)}
                     />
                   </label>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1">
-                      Organization ID (slug)
+                  <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Organization ID (slug)</span>
                       <input
                         type="text"
                         required
                         minLength={3}
                         pattern="[a-z0-9-]+"
                         placeholder="selam-women-osc"
-                        className="min-h-tap border border-[#cbd8c3] px-3 font-mono text-sm"
+                        className="org-input font-mono text-sm"
                         value={orgId}
                         onChange={(e) => {
                           setOrgIdEdited(true);
@@ -325,10 +327,10 @@ export function Login({
                         }}
                       />
                     </label>
-                    <label className="grid gap-1">
-                      Organization type
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Organization type</span>
                       <select
-                        className="min-h-tap border border-[#cbd8c3] bg-white px-3"
+                        className="org-input"
                         value={serviceType}
                         onChange={(e) => handleServiceTypeChange(e.target.value as ServiceType)}
                       >
@@ -340,34 +342,34 @@ export function Login({
                       </select>
                     </label>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1">
-                      Region / City
+                  <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Region / City</span>
                       <input
                         type="text"
                         required
                         placeholder="Addis Ababa"
-                        className="min-h-tap border border-[#cbd8c3] px-3"
+                        className="org-input"
                         value={region}
                         onChange={(e) => setRegion(e.target.value)}
                       />
                     </label>
-                    <label className="grid gap-1">
-                      Public desk phone
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Public desk phone</span>
                       <input
                         type="text"
                         required
                         placeholder="+251-11-..."
-                        className="min-h-tap border border-[#cbd8c3] px-3"
+                        className="org-input"
                         value={phonePublic}
                         onChange={(e) => setPhonePublic(e.target.value)}
                       />
                     </label>
                   </div>
-                  <label className="grid gap-1">
-                    Primary desk role
+                  <label className="grid min-w-0 gap-1.5">
+                    <span>Primary desk role</span>
                     <select
-                      className="min-h-tap border border-[#cbd8c3] bg-white px-3"
+                      className="org-input"
                       value={staffRole}
                       onChange={(e) => setStaffRole(e.target.value as SelfRegisterStaffRole)}
                     >
@@ -378,55 +380,54 @@ export function Login({
                       ))}
                     </select>
                   </label>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1">
-                      Staff email
+                  <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Staff email</span>
                       <input
                         type="email"
                         required
                         placeholder="intake@org.et"
-                        className="min-h-tap border border-[#cbd8c3] px-3"
+                        className="org-input"
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
                       />
                     </label>
-                    <label className="grid gap-1">
-                      Password (min 10 chars)
+                    <label className="grid min-w-0 gap-1.5">
+                      <span>Password (min 10 chars)</span>
                       <input
                         type="password"
                         required
                         minLength={10}
                         placeholder="Min 10 characters"
-                        className="min-h-tap border border-[#cbd8c3] px-3"
+                        className="org-input"
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                       />
                     </label>
                   </div>
-                  <p className="text-xs text-[#44574a]">
-                    New organizations start as <strong>Unverified</strong> until approved by a
-                    platform administrator in Admin Desk, and immediately appear in the live
-                    network.
+                  <p className="text-xs leading-relaxed text-[#6c7268]">
+                    New organizations start as <strong>Unverified</strong> until approved in Admin
+                    Desk, and appear immediately in the network.
                   </p>
                   {error ? (
-                    <p role="alert" className="text-[#c0392b]">
+                    <p role="alert" className="text-sm text-[#9e3b33]">
                       {error}
                     </p>
                   ) : null}
-                  <button type="submit" className="org-btn-primary" disabled={submitting}>
+                  <button type="submit" className="org-btn-primary w-full" disabled={submitting}>
                     {submitting ? 'Registering…' : 'Register organization & open desk'}
                   </button>
                 </form>
               )}
             </div>
           ) : (
-            <form className="grid gap-3" onSubmit={(e) => void submitMfa(e)}>
-              <p className="text-sm text-[#44574a]">
+            <form className="grid min-w-0 gap-4" onSubmit={(e) => void submitMfa(e)}>
+              <p className="text-sm text-[#6c7268]">
                 Signed in as <strong>{pendingStaff?.email}</strong> ({pendingStaff?.role}). Enter
-                the 6-digit code from your authenticator app.
+                the 6-digit authenticator code.
               </p>
-              <label className="grid gap-1">
-                6-digit TOTP verification code
+              <label className="grid min-w-0 gap-1.5">
+                <span>6-digit TOTP verification code</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -434,14 +435,14 @@ export function Login({
                   maxLength={6}
                   required
                   placeholder="123456"
-                  className="min-h-tap border border-[#cbd8c3] px-3 tracking-[0.25em]"
+                  className="org-input tracking-[0.25em]"
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   autoComplete="one-time-code"
                 />
               </label>
               {error ? (
-                <p role="alert" className="text-[#c0392b]">
+                <p role="alert" className="text-sm text-[#9e3b33]">
                   {error}
                 </p>
               ) : null}
@@ -450,7 +451,7 @@ export function Login({
               </Button>
               <button
                 type="button"
-                className="min-h-tap text-left text-sm text-[#44574a] underline"
+                className="min-h-tap text-left text-sm text-[#1b4332] underline"
                 onClick={() => {
                   setStep('credentials');
                   setTotpCode('');

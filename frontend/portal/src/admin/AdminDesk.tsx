@@ -183,20 +183,20 @@ export function AdminDesk() {
         </Card>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="bg-white">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <Card className="org-portal-card bg-white p-5">
           <h2 className="mb-3 font-display text-xl">Create staff account</h2>
-          <form className="grid gap-3" onSubmit={(e) => void handleCreateUser(e)}>
+          <form className="grid min-w-0 gap-3" onSubmit={(e) => void handleCreateUser(e)}>
             <input
               type="email"
               required
               placeholder="counselor@org.et"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
             <select
-              className="min-h-tap border border-border bg-surface px-3"
+              className="org-input"
               value={role}
               onChange={(e) => setRole(e.target.value as StaffRole)}
             >
@@ -207,7 +207,7 @@ export function AdminDesk() {
               ))}
             </select>
             <select
-              className="min-h-tap border border-border bg-surface px-3"
+              className="org-input"
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
             >
@@ -222,7 +222,7 @@ export function AdminDesk() {
               required
               minLength={10}
               placeholder="Initial password (min 10 chars)"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -230,15 +230,15 @@ export function AdminDesk() {
           </form>
         </Card>
 
-        <Card className="bg-white">
+        <Card className="org-portal-card bg-white p-5">
           <h2 className="mb-3 font-display text-xl">Register verified service</h2>
-          <form className="grid gap-3" onSubmit={(e) => void handleCreateService(e)}>
+          <form className="grid min-w-0 gap-3" onSubmit={(e) => void handleCreateService(e)}>
             <input
               type="text"
               required
               pattern="[a-z0-9-]+"
               placeholder="org-addis-osc-01"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={newSvcId}
               onChange={(e) => setNewSvcId(e.target.value)}
             />
@@ -246,12 +246,12 @@ export function AdminDesk() {
               type="text"
               required
               placeholder="Organization / Center name"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={newSvcName}
               onChange={(e) => setNewSvcName(e.target.value)}
             />
             <select
-              className="min-h-tap border border-border bg-surface px-3"
+              className="org-input"
               value={newSvcType}
               onChange={(e) => setNewSvcType(e.target.value as ServiceType)}
             >
@@ -265,7 +265,7 @@ export function AdminDesk() {
               type="text"
               required
               placeholder="Region (e.g. Addis Ababa)"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={newSvcRegion}
               onChange={(e) => setNewSvcRegion(e.target.value)}
             />
@@ -273,7 +273,7 @@ export function AdminDesk() {
               type="text"
               required
               placeholder="Public helpline / desk phone"
-              className="min-h-tap border border-border px-3"
+              className="org-input"
               value={newSvcPhone}
               onChange={(e) => setNewSvcPhone(e.target.value)}
             />
@@ -284,100 +284,104 @@ export function AdminDesk() {
 
       <section>
         <h2 className="mb-2 font-display text-xl">Staff accounts ({users.length})</h2>
-        <table className="portal-table">
-          <thead>
-            <tr>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Service</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td data-label="Email">{u.email}</td>
-                <td data-label="Role">{u.role}</td>
-                <td data-label="Service">{u.serviceId}</td>
-                <td data-label="Status">
-                  <Badge tone={u.active ? 'info' : 'danger'}>
-                    {u.active ? 'active' : 'disabled'}
-                  </Badge>
-                </td>
-                <td data-label="Actions" className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="border border-border px-2 py-1 text-xs"
-                    onClick={() => void handleUserAction(u.id, { active: !u.active })}
-                  >
-                    {u.active ? 'Disable' : 'Enable'}
-                  </button>
-                  {(u.lockedUntil || u.mfaLockedUntil) && (
+        <div className="portal-table-wrap">
+          <table className="portal-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Service</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td data-label="Email">{u.email}</td>
+                  <td data-label="Role">{u.role}</td>
+                  <td data-label="Service">{u.serviceId}</td>
+                  <td data-label="Status">
+                    <Badge tone={u.active ? 'info' : 'danger'}>
+                      {u.active ? 'active' : 'disabled'}
+                    </Badge>
+                  </td>
+                  <td data-label="Actions" className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       className="border border-border px-2 py-1 text-xs"
-                      onClick={() => void handleUserAction(u.id, { unlock: true })}
+                      onClick={() => void handleUserAction(u.id, { active: !u.active })}
                     >
-                      Unlock
+                      {u.active ? 'Disable' : 'Enable'}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="border border-border px-2 py-1 text-xs"
-                    onClick={() => void handleUserAction(u.id, { rotateTotp: true })}
-                  >
-                    Rotate TOTP
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    {(u.lockedUntil || u.mfaLockedUntil) && (
+                      <button
+                        type="button"
+                        className="border border-border px-2 py-1 text-xs"
+                        onClick={() => void handleUserAction(u.id, { unlock: true })}
+                      >
+                        Unlock
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="border border-border px-2 py-1 text-xs"
+                      onClick={() => void handleUserAction(u.id, { rotateTotp: true })}
+                    >
+                      Rotate TOTP
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section>
         <h2 className="mb-2 font-display text-xl">
           Registered organizations &amp; pending reviews ({services.length})
         </h2>
-        <table className="portal-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Region</th>
-              <th>Verification</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...services]
-              .sort((a, b) => Number(Boolean(a.verified_by)) - Number(Boolean(b.verified_by)))
-              .map((s) => (
-                <tr key={s.id}>
-                  <td data-label="ID">{s.id}</td>
-                  <td data-label="Name">{s.names.en}</td>
-                  <td data-label="Type">{s.type}</td>
-                  <td data-label="Region">{s.region}</td>
-                  <td data-label="Verification">
-                    <Badge tone={s.verified_by ? 'info' : 'warning'}>
-                      {s.verified_by ? `Verified (${s.verified_by})` : 'Pending verification'}
-                    </Badge>
-                  </td>
-                  <td data-label="Actions">
-                    <button
-                      type="button"
-                      className="border border-border px-2 py-1 text-xs"
-                      onClick={() => void toggleVerify(s)}
-                    >
-                      {s.verified_by ? 'Revoke verification' : 'Verify organization'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <div className="portal-table-wrap">
+          <table className="portal-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Region</th>
+                <th>Verification</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...services]
+                .sort((a, b) => Number(Boolean(a.verified_by)) - Number(Boolean(b.verified_by)))
+                .map((s) => (
+                  <tr key={s.id}>
+                    <td data-label="ID">{s.id}</td>
+                    <td data-label="Name">{s.names.en}</td>
+                    <td data-label="Type">{s.type}</td>
+                    <td data-label="Region">{s.region}</td>
+                    <td data-label="Verification">
+                      <Badge tone={s.verified_by ? 'info' : 'warning'}>
+                        {s.verified_by ? `Verified (${s.verified_by})` : 'Pending verification'}
+                      </Badge>
+                    </td>
+                    <td data-label="Actions">
+                      <button
+                        type="button"
+                        className="border border-border px-2 py-1 text-xs"
+                        onClick={() => void toggleVerify(s)}
+                      >
+                        {s.verified_by ? 'Revoke verification' : 'Verify organization'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

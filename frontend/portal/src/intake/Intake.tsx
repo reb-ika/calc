@@ -211,55 +211,68 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
   ).length;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-5">
       <header
-        className="rounded-[16px] border p-4"
+        className="rounded-[18px] border p-5"
         style={{
           backgroundColor: roleConfig.theme.tintBgHex,
           borderColor: roleConfig.theme.tintBorderHex,
         }}
       >
-        <Eyebrow>{roleConfig.intake.eyebrow}</Eyebrow>
-        <h1 className="font-display text-2xl">{roleConfig.intake.heading}</h1>
-        <p className="mt-1 text-sm font-medium" style={{ color: roleConfig.theme.accentHex }}>
-          {orgDisplayName} ({staff.serviceId}) · {roleConfig.roleLabel}
-        </p>
-        <p className="mt-2 text-muted">{roleConfig.intake.subtitle}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Eyebrow>{roleConfig.intake.eyebrow}</Eyebrow>
+          <span
+            className="rounded-full px-3 py-1 text-xs font-semibold"
+            style={{
+              backgroundColor: roleConfig.theme.tintBorderHex,
+              color: roleConfig.theme.accentHex,
+            }}
+          >
+            {orgDisplayName} · {roleConfig.roleLabel}
+          </span>
+        </div>
+        <h1 className="mt-1 font-display text-2xl">{roleConfig.intake.heading}</h1>
+        <p className="mt-1.5 text-sm text-[#6c7268]">{roleConfig.intake.subtitle}</p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="bg-white p-3">
-          <p className="text-xs uppercase tracking-wider text-muted">Active desk queue</p>
-          <p className="font-display text-2xl">{activeCount}</p>
-        </Card>
-        <Card className="bg-white p-3">
-          <p className="text-xs uppercase tracking-wider text-muted">
-            Priority ({roleConfig.intake.highlightScopes.join(', ') || 'all'})
+        <div className="org-kpi-card">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#6c7268]">
+            Active requests
           </p>
-          <p className="font-display text-2xl">{priorityCount}</p>
-        </Card>
-        <Card className="bg-white p-3">
-          <p className="text-xs uppercase tracking-wider text-muted">Published status</p>
-          <p className="mt-1">
+          <p className="mt-1 font-display text-2xl text-[#1c261e]">{activeCount}</p>
+        </div>
+        <div className="org-kpi-card">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#6c7268]">
+            Priority cases
+          </p>
+          <p className="mt-1 font-display text-2xl text-[#1c261e]">{priorityCount}</p>
+        </div>
+        <div className="org-kpi-card">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#6c7268]">
+            Desk status
+          </p>
+          <p className="mt-2">
             <Badge tone={serviceInfo?.capacity_status === 'available' ? 'info' : 'warning'}>
               {serviceInfo
                 ? roleConfig.capacity.options[serviceInfo.capacity_status].label
-                : staff.serviceId}
+                : 'Open'}
             </Badge>
           </p>
-        </Card>
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="bg-white">
-          <form className="grid gap-3" onSubmit={(e) => void handleRedeem(e)}>
-            <label className="grid gap-1">
-              Passport code or CODE#KEY handoff
+      <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+        <Card className="org-portal-card bg-white p-5">
+          <h2 className="mb-3 font-display text-lg text-[#1c261e]">Open a survivor report</h2>
+          <form className="grid min-w-0 gap-3" onSubmit={(e) => void handleRedeem(e)}>
+            <label className="grid min-w-0 gap-1.5">
+              <span>Passport code or handoff string</span>
               <input
-                className="min-h-tap border border-border bg-surface px-3 tracking-[0.08em]"
+                className="org-input tracking-[0.08em]"
                 maxLength={120}
                 required
-                placeholder="2A3B4C or 2A3B4C#key..."
+                placeholder="e.g. 2A3B4C or 2A3B4C#key"
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
               />
@@ -270,17 +283,17 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
           </form>
         </Card>
 
-        <Card className="grid gap-2 bg-white">
+        <Card className="org-portal-card grid gap-2.5 bg-white p-5">
           <strong style={{ color: roleConfig.theme.accentHex }}>
             {roleConfig.intake.protocolTitle}
           </strong>
-          <ul className="grid gap-1.5 text-sm text-muted">
+          <ul className="grid gap-1.5 text-sm text-[#6c7268]">
             {roleConfig.intake.checklist.map((item) => (
               <li key={item}>• {item}</li>
             ))}
           </ul>
           <div className="pt-1">
-            <Link to="/referrals" className="text-sm font-medium underline">
+            <Link to="/referrals" className="text-sm font-semibold text-[#1b4332] underline">
               {roleConfig.navLabels.referrals} &rarr;
             </Link>
           </div>
@@ -417,63 +430,67 @@ export function Intake({ staff, refreshKey }: { staff: StaffProfile; refreshKey:
       ) : null}
 
       {loading ? (
-        <p>Loading {roleConfig.intake.eyebrow.toLowerCase()} queue…</p>
+        <p className="text-sm text-[#6c7268]">
+          Loading {roleConfig.intake.eyebrow.toLowerCase()} queue…
+        </p>
       ) : (
-        <table className="portal-table">
-          <thead>
-            <tr>
-              <th>Passport ID</th>
-              <th>Arrived</th>
-              <th>Status</th>
-              <th>Consented Scopes</th>
-              <th>Routing</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {queue.length === 0 ? (
+        <div className="portal-table-wrap">
+          <table className="portal-table">
+            <thead>
               <tr>
-                <td colSpan={6}>{roleConfig.intake.emptyQueue}</td>
+                <th>Passport ID</th>
+                <th>Arrived</th>
+                <th>Status</th>
+                <th>Shared Areas</th>
+                <th>Routing</th>
+                <th>Actions</th>
               </tr>
-            ) : (
-              queue.map((row) => (
-                <tr key={row.id}>
-                  <td data-label="Passport ID" className="font-mono text-xs">
-                    {row.id}
-                  </td>
-                  <td data-label="Arrived">{new Date(row.createdAt).toLocaleString()}</td>
-                  <td data-label="Status">
-                    <Badge tone="info">{row.status}</Badge>
-                  </td>
-                  <td data-label="Consented Scopes">{row.scopes.join(', ')}</td>
-                  <td data-label="Routing">{row.routing}</td>
-                  <td data-label="Actions" className="flex flex-wrap gap-2">
-                    {(row.status === 'redeemed' || row.status === 'referred') && (
-                      <button
-                        type="button"
-                        className="border border-border px-2 py-1 text-sm"
-                        onClick={() => void updateStatus(row.id, 'accepted')}
-                      >
-                        Accept
-                      </button>
-                    )}
-                    {(row.status === 'redeemed' ||
-                      row.status === 'accepted' ||
-                      row.status === 'referred') && (
-                      <button
-                        type="button"
-                        className="border border-border px-2 py-1 text-sm"
-                        onClick={() => void updateStatus(row.id, 'closed')}
-                      >
-                        Close
-                      </button>
-                    )}
-                  </td>
+            </thead>
+            <tbody>
+              {queue.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>{roleConfig.intake.emptyQueue}</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                queue.map((row) => (
+                  <tr key={row.id}>
+                    <td data-label="Passport ID" className="font-mono text-xs">
+                      {row.id}
+                    </td>
+                    <td data-label="Arrived">{new Date(row.createdAt).toLocaleString()}</td>
+                    <td data-label="Status">
+                      <Badge tone="info">{row.status}</Badge>
+                    </td>
+                    <td data-label="Shared Areas">{row.scopes.join(', ')}</td>
+                    <td data-label="Routing">{row.routing}</td>
+                    <td data-label="Actions" className="flex flex-wrap gap-2">
+                      {(row.status === 'redeemed' || row.status === 'referred') && (
+                        <button
+                          type="button"
+                          className="org-btn-secondary"
+                          onClick={() => void updateStatus(row.id, 'accepted')}
+                        >
+                          Accept
+                        </button>
+                      )}
+                      {(row.status === 'redeemed' ||
+                        row.status === 'accepted' ||
+                        row.status === 'referred') && (
+                        <button
+                          type="button"
+                          className="org-btn-secondary"
+                          onClick={() => void updateStatus(row.id, 'closed')}
+                        >
+                          Close
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

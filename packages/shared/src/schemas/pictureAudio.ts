@@ -29,6 +29,18 @@ export const ReviewStatusMapSchema = z.object({
 });
 export type ReviewStatusMap = z.infer<typeof ReviewStatusMapSchema>;
 
+export const TranslationSourceSchema = z.enum(['human', 'machine-translation', 'seed']);
+export type TranslationSource = z.infer<typeof TranslationSourceSchema>;
+
+export const TranslationSourceMapSchema = z
+  .object({
+    am: TranslationSourceSchema.optional(),
+    om: TranslationSourceSchema.optional(),
+    ti: TranslationSourceSchema.optional(),
+    en: TranslationSourceSchema.optional(),
+  })
+  .optional();
+
 export const PictureCardStepSchema = z.object({
   text: LocalizedTextSchema,
 });
@@ -49,8 +61,10 @@ export const PictureCardSchema = z.object({
   title: LocalizedTextSchema,
   body: LocalizedTextSchema,
   steps: z.array(PictureCardStepSchema).optional(),
+  closing: LocalizedTextSchema.optional(),
   audio: PictureCardAudioMapSchema.optional(),
   reviewStatus: ReviewStatusMapSchema,
+  translationSource: TranslationSourceMapSchema,
   lengthTier: LengthTierSchema,
 });
 export type PictureCard = z.infer<typeof PictureCardSchema>;
@@ -63,12 +77,17 @@ export const PictureOptionSchema = z.object({
 });
 export type PictureOption = z.infer<typeof PictureOptionSchema>;
 
+export const AudioSourceSchema = z.enum(['tts', 'human', 'placeholder']);
+export type AudioSource = z.infer<typeof AudioSourceSchema>;
+
 export const AudioManifestItemSchema = z.object({
   cardId: z.string().min(1),
+  segmentId: z.string().min(1).default('summary'),
   lang: LanguageSchema,
   file: z.string().min(1),
   durationSec: z.number().nonnegative(),
   transcript: z.string().min(1),
+  source: AudioSourceSchema.default('tts'),
   reviewStatus: ContentStatusSchema,
 });
 export type AudioManifestItem = z.infer<typeof AudioManifestItemSchema>;

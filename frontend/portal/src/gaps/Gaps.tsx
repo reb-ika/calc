@@ -56,38 +56,40 @@ export function Gaps() {
         </p>
       ) : null}
 
-      <table className="portal-table">
-        <thead>
-          <tr>
-            <th>Region</th>
-            <th>Service Type</th>
-            <th>Count</th>
-            <th>Privacy</th>
-          </tr>
-        </thead>
-        <tbody>
-          {!report || report.cells.length === 0 ? (
+      <div className="portal-table-wrap">
+        <table className="portal-table">
+          <thead>
             <tr>
-              <td colSpan={4}>No gap cells recorded for the selected filter.</td>
+              <th>Region</th>
+              <th>Service Type</th>
+              <th>Count</th>
+              <th>Privacy</th>
             </tr>
-          ) : (
-            report.cells.map((cell) => (
-              <tr key={`${cell.region}-${cell.serviceType}`}>
-                <td data-label="Region">{cell.region}</td>
-                <td data-label="Service Type">{cell.serviceType}</td>
-                <td data-label="Count">
-                  {cell.suppressed ? `< ${report.kMin} (suppressed)` : String(cell.count)}
-                </td>
-                <td data-label="Privacy">
-                  <Badge tone={cell.suppressed ? 'warning' : 'info'}>
-                    {cell.suppressed ? 'Suppressed' : 'Aggregate'}
-                  </Badge>
-                </td>
+          </thead>
+          <tbody>
+            {!report || report.cells.length === 0 ? (
+              <tr>
+                <td colSpan={4}>No gap cells recorded for the selected filter.</td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              report.cells.map((cell) => (
+                <tr key={`${cell.region}-${cell.serviceType}`}>
+                  <td data-label="Region">{cell.region}</td>
+                  <td data-label="Service Type">{cell.serviceType}</td>
+                  <td data-label="Count">
+                    {cell.suppressed ? `< ${report.kMin} (suppressed)` : String(cell.count)}
+                  </td>
+                  <td data-label="Privacy">
+                    <Badge tone={cell.suppressed ? 'warning' : 'info'}>
+                      {cell.suppressed ? 'Suppressed' : 'Aggregate'}
+                    </Badge>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
