@@ -10,4 +10,7 @@ export default defineConfig({
       '@safe-path/shared': resolve(rootDir, '../packages/shared/src/index.ts'),
     },
   },
+  test: {
+    fileParallelism: false,
+  },
 });

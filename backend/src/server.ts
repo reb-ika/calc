@@ -1,13 +1,16 @@
 import { buildApp } from './app.js';
 import { createDbClient } from './db/client.js';
 import { loadEnv } from './env.js';
+import { startPassportExpiryWorker } from './modules/passports/expiry.js';
 
 async function start(): Promise<void> {
   const env = loadEnv();
   const { db, pool } = createDbClient(env.DATABASE_URL);
   const app = await buildApp(env, { db });
+  const expiryWorker = startPassportExpiryWorker(db);
 
   const shutdown = async () => {
+    expiryWorker.stop();
     await app.close();
     await pool.end();
   };

@@ -3,6 +3,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
+import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
 import { registerServicesRoutes } from './modules/services/routes.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
@@ -18,12 +19,14 @@ class SilentRequestLogController extends LogController {
 
 export interface BuildAppOptions {
   db?: DbClient;
+  passportRoutes?: PassportRouteOptions;
 }
 
 export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   const app = Fastify({
     logger: buildLoggerOptions(env.LOG_LEVEL),
     logController: new SilentRequestLogController(),
+    bodyLimit: 64 * 1024,
   });
 
   app.setValidatorCompiler(validatorCompiler);
@@ -41,6 +44,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
     await app.register(
       async (scopedApp) => {
         await registerServicesRoutes(scopedApp, db);
+        await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
       },
       { prefix: '/api/v1' },
     );

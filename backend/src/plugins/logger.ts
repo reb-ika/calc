@@ -3,31 +3,43 @@ import type { AppEnv } from '../env.js';
 
 type LoggerConfig = Exclude<FastifyServerOptions['logger'], boolean | undefined>;
 
+const SENSITIVE_FIELDS = [
+  'authorization',
+  'cookie',
+  'cookies',
+  'ip',
+  'remoteAddress',
+  'name',
+  'phone',
+  'location',
+  'message',
+  'text',
+  'ciphertext',
+  'iv',
+  'code',
+  'codeWord',
+  'revokeToken',
+  'password',
+  'secret',
+  'totp',
+  'token',
+] as const;
+
+export const LOGGER_REDACT_PATHS: string[] = [
+  'req.headers',
+  'req.body',
+  'req.remoteAddress',
+  'req.remotePort',
+  'res.headers',
+  ...SENSITIVE_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`]),
+];
+
 export function buildLoggerOptions(level: AppEnv['LOG_LEVEL']): LoggerConfig {
   return {
     level,
-    // Log events, not people: redact headers, cookies, bodies, IPs, names, phones, locations, and text.
+    // Log events, not people: redact bodies, headers, cookies, IPs, names, phones, locations, ciphertext, and codes.
     redact: {
-      paths: [
-        'req.headers',
-        'req.body',
-        'req.remoteAddress',
-        'req.remotePort',
-        'res.headers',
-        '*.authorization',
-        '*.cookie',
-        '*.cookies',
-        '*.ip',
-        '*.remoteAddress',
-        '*.name',
-        '*.phone',
-        '*.location',
-        '*.message',
-        '*.text',
-        '*.ciphertext',
-        '*.password',
-        '*.token',
-      ],
+      paths: LOGGER_REDACT_PATHS,
       censor: '[REDACTED]',
     },
     serializers: {

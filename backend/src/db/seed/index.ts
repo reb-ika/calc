@@ -344,13 +344,16 @@ export async function seedDatabase(db: DbClient, appEncryptionKey: string): Prom
     const totpSecret = generateSecret();
     const totpSecretEnc = encryptAes256Gcm(totpSecret, appEncryptionKey);
 
-    await db.insert(staffUsers).values({
-      email: spec.email,
-      role: spec.role,
-      service_id: spec.serviceId,
-      password_hash: passwordHash,
-      totp_secret_enc: totpSecretEnc,
-    });
+    await db
+      .insert(staffUsers)
+      .values({
+        email: spec.email,
+        role: spec.role,
+        service_id: spec.serviceId,
+        password_hash: passwordHash,
+        totp_secret_enc: totpSecretEnc,
+      })
+      .onConflictDoNothing({ target: staffUsers.email });
 
     createdStaff.push({
       email: spec.email,
