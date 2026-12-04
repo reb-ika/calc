@@ -8,6 +8,7 @@
     "node": "^20.0.0"
   },
   "scripts": {
+    "predev": "pnpm --filter @safe-path/shared build && pnpm --filter @safe-path/nlp build",
     "dev": "pnpm --parallel --filter @safe-path/web --filter @safe-path/portal --filter @safe-path/api dev",
     "dev:web": "pnpm --filter @safe-path/web dev",
     "dev:portal": "pnpm --filter @safe-path/portal dev",
@@ -30,7 +31,7 @@
     "eval": "tsx packages/nlp/evals/run.ts",
     "audit": "pnpm audit --audit-level high",
     "gitleaks": "gitleaks detect --source . --redact --verbose",
-    "prepare": "node -e \"const fs=require('fs'),{execSync}=require('child_process');if(fs.existsSync('.git'))execSync('lefthook install',{stdio:'inherit'})\""
+    "prepare": "node -e \"const fs=require('fs'),{execSync}=require('child_process');if(fs.existsSync('.git')){try{execSync('lefthook install',{stdio:'inherit'})}catch{console.warn('lefthook install skipped; Git hooks are optional for local development')}}\""
   },
   "devDependencies": {
     "@axe-core/playwright": "4.12.1",
