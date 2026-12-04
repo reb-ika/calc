@@ -6,6 +6,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!frontend/web/.env.production
 
 # Build & cache outputs
 dist/
