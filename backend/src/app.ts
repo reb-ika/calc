@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import type { DbClient } from './db/client.js';
@@ -44,6 +45,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   const app = Fastify({
     logger: buildLoggerOptions(env.LOG_LEVEL),
     logController: new SilentRequestLogController(),
+    genReqId: () => randomUUID(),
     bodyLimit: 64 * 1024,
   });
 

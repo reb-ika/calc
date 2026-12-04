@@ -17,29 +17,29 @@ All endpoints use JSON (except `GET /staff/stream`, which uses Server-Sent Event
 | Method & Path                              | Auth / Role                                | Rate Limit                   | Current Status              | Notes                                |
 | ------------------------------------------ | ------------------------------------------ | ---------------------------- | --------------------------- | ------------------------------------ |
 | `GET /api/v1/health`                       | Public                                     | Global (100/min)             | **Implemented**             | Returns `{ "status": "ok" }`         |
-| `GET /api/v1/services`                     | Public                                     | Global (100/min)             | Planned (Phase 2)           | Synthetic directory list             |
-| `GET /api/v1/services/:id`                 | Public                                     | Global (100/min)             | Planned (Phase 2)           | Synthetic directory item             |
-| `POST /api/v1/passports`                   | Public                                     | Tight (10/min/IP)            | Planned (Phase 3)           | Create encrypted passport            |
-| `POST /api/v1/passports/status`            | Public                                     | Tight (10/min/IP + per code) | Planned (Phase 3)           | Check status via token/codeWord      |
-| `DELETE /api/v1/passports/:id`             | Public (revokeToken)                       | Tight (10/min/IP)            | Planned (Phase 3)           | Revoke & wipe ciphertext             |
-| `POST /api/v1/ai/classify`                 | Public                                     | Moderate (20/min/IP)         | Stubbed / Planned (Phase 6) | Route shell only; `AI_ENABLED=false` |
-| `POST /api/v1/receipts/sign`               | Public                                     | Tight (15/min/IP)            | Planned (Phase 6)           | Ed25519 sign SHA-256 hex digest      |
-| `GET /api/v1/receipts/public-key`          | Public                                     | Global (100/min)             | Planned (Phase 6)           | Ed25519 verification key             |
-| `POST /api/v1/ussd`                        | Public                                     | Moderate (30/min/IP)         | **Simulated** (Phase 6)     | Mock USSD menu only                  |
-| `POST /api/v1/sms/inbound`                 | Public                                     | Moderate (30/min/IP)         | **Simulated** (Phase 6)     | Mock SMS keyword reply               |
-| `POST /api/v1/alerts`                      | Public                                     | Tight (10/min/IP)            | **Simulated** (Phase 6)     | Coarse region; no auto-dispatch      |
-| `POST /api/v1/auth/login`                  | Public (Staff creds)                       | Tight (10/min/IP)            | Planned (Phase 4)           | Argon2id + lockout                   |
-| `POST /api/v1/auth/mfa`                    | Staff pre-MFA session                      | Tight (10/min/IP)            | Planned (Phase 4)           | TOTP verify + session rotation       |
-| `POST /api/v1/auth/logout`                 | Staff authenticated                        | Global (100/min)             | Planned (Phase 4)           | Invalidates session                  |
-| `GET /api/v1/auth/me`                      | Staff authenticated                        | Global (100/min)             | Planned (Phase 4)           | Current staff profile                |
-| `POST /api/v1/staff/passports/redeem`      | Staff (all clinical/support roles + admin) | Tight (20/min/staff)         | Planned (Phase 5)           | Redeem by 6-char code                |
-| `GET /api/v1/staff/intake`                 | Staff (service-scoped + admin)             | Global (100/min)             | Planned (Phase 5)           | Metadata queue only                  |
-| `PATCH /api/v1/staff/passports/:id/status` | Staff (service-scoped + admin)             | Moderate (30/min)            | Planned (Phase 5)           | Enforces state machine               |
-| `POST /api/v1/staff/referrals`             | Staff (service-scoped + admin)             | Moderate (30/min)            | Planned (Phase 5)           | Warm handoff                         |
-| `PATCH /api/v1/staff/service/capacity`     | Owning service staff / admin               | Moderate (30/min)            | Planned (Phase 5)           | Update capacity status               |
-| `GET /api/v1/staff/gaps`                   | Staff (`responder`, `admin`)               | Global (100/min)             | Planned (Phase 5)           | k-anonymized (`K_ANON_MIN = 5`)      |
-| `GET /api/v1/staff/audit`                  | Staff (`admin` only)                       | Global (100/min)             | Planned (Phase 5)           | Paginated event metadata             |
-| `GET /api/v1/staff/stream`                 | Staff authenticated                        | Connection limit             | Planned (Phase 5)           | SSE filtered by role                 |
+| `GET /api/v1/services`                     | Public                                     | Global (100/min)             | **Implemented (Synthetic)** | Synthetic directory list + ETag      |
+| `GET /api/v1/services/:id`                 | Public                                     | Global (100/min)             | **Implemented (Synthetic)** | Synthetic directory item + ETag      |
+| `POST /api/v1/passports`                   | Public                                     | Tight (10/min/IP)            | **Implemented**             | Create encrypted passport            |
+| `POST /api/v1/passports/status`            | Public                                     | Tight (10/min/IP + per code) | **Implemented**             | Check status via token/codeWord      |
+| `DELETE /api/v1/passports/:id`             | Public (revokeToken)                       | Tight (10/min/IP)            | **Implemented**             | Revoke & wipe ciphertext             |
+| `POST /api/v1/ai/classify`                 | Public                                     | Moderate (20/min/IP)         | **Stubbed (Route Shell)**   | `AI_ENABLED=false` safe disabled msg |
+| `POST /api/v1/receipts/sign`               | Public                                     | Tight (15/min/IP)            | **Implemented**             | Ed25519 sign SHA-256 hex digest      |
+| `GET /api/v1/receipts/public-key`          | Public                                     | Global (100/min)             | **Implemented**             | Ed25519 verification key             |
+| `POST /api/v1/ussd`                        | Public                                     | Moderate (30/min/IP)         | **Simulated**               | Mock USSD menu only                  |
+| `POST /api/v1/sms/inbound`                 | Public                                     | Moderate (30/min/IP)         | **Simulated**               | Mock SMS keyword reply               |
+| `POST /api/v1/alerts`                      | Public                                     | Tight (10/min/IP)            | **Simulated**               | Coarse region; no auto-dispatch      |
+| `POST /api/v1/auth/login`                  | Public (Staff creds)                       | Tight (10/min/IP)            | **Implemented (Synthetic)** | Argon2id + lockout                   |
+| `POST /api/v1/auth/mfa`                    | Staff pre-MFA session                      | Tight (10/min/IP)            | **Implemented (Synthetic)** | TOTP verify + session rotation       |
+| `POST /api/v1/auth/logout`                 | Staff authenticated                        | Global (100/min)             | **Implemented**             | Invalidates session                  |
+| `GET /api/v1/auth/me`                      | Staff authenticated                        | Global (100/min)             | **Implemented**             | Current staff profile                |
+| `POST /api/v1/staff/passports/redeem`      | Staff (all clinical/support roles + admin) | Tight (20/min/staff & code)  | **Implemented**             | Redeem by 6-char code                |
+| `GET /api/v1/staff/intake`                 | Staff (service-scoped + admin)             | Global (100/min)             | **Implemented**             | Metadata queue only                  |
+| `PATCH /api/v1/staff/passports/:id/status` | Staff (service-scoped + admin)             | Global (100/min)             | **Implemented**             | Enforces state machine               |
+| `POST /api/v1/staff/referrals`             | Staff (service-scoped + admin)             | Global (100/min)             | **Implemented**             | Warm handoff                         |
+| `PATCH /api/v1/staff/service/capacity`     | Owning service staff / admin               | Global (100/min)             | **Implemented**             | Update capacity status               |
+| `GET /api/v1/staff/gaps`                   | Staff (`responder`, `admin`)               | Global (100/min)             | **Implemented**             | k-anonymized (`K_ANON_MIN = 5`)      |
+| `GET /api/v1/staff/audit`                  | Staff (`admin` only)                       | Global (100/min)             | **Implemented**             | Paginated event metadata             |
+| `GET /api/v1/staff/stream`                 | Staff authenticated                        | Global (100/min)             | **Implemented**             | SSE filtered by role                 |
 
 ---
 
