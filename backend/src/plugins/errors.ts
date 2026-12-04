@@ -26,6 +26,11 @@ export function registerErrorHandlers(app: FastifyInstance): void {
       return;
     }
 
+    if (statusCode === 403) {
+      void reply.status(403).send(formatSafeError('FORBIDDEN', 'Request forbidden'));
+      return;
+    }
+
     if (statusCode === 429) {
       void reply.status(429).send(formatSafeError('RATE_LIMITED', 'Too many requests'));
       return;

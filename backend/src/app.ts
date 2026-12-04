@@ -5,6 +5,8 @@ import type { AppEnv } from './env.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
 import { registerServicesRoutes } from './modules/services/routes.js';
+import { registerStaffAuthRoutes, type StaffAuthRouteOptions } from './modules/staffAuth/routes.js';
+import { registerCookiePlugin } from './plugins/auth.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
 import { registerHelmetPlugin } from './plugins/helmet.js';
@@ -20,6 +22,7 @@ class SilentRequestLogController extends LogController {
 export interface BuildAppOptions {
   db?: DbClient;
   passportRoutes?: PassportRouteOptions;
+  staffAuthRoutes?: StaffAuthRouteOptions;
 }
 
 export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
@@ -36,6 +39,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await registerHelmetPlugin(app);
   await registerCorsPlugin(app, env.CORS_ORIGINS);
   await registerRateLimitPlugin(app);
+  await registerCookiePlugin(app);
 
   await app.register(registerHealthRoutes, { prefix: '/api/v1' });
 
@@ -45,6 +49,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
       async (scopedApp) => {
         await registerServicesRoutes(scopedApp, db);
         await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
+        await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes);
       },
       { prefix: '/api/v1' },
     );
