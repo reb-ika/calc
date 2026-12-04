@@ -3,8 +3,47 @@ import { z } from 'zod';
 export const LanguageSchema = z.enum(['en', 'am', 'om', 'ti']);
 export type Language = z.infer<typeof LanguageSchema>;
 
-export const ReviewStatusSchema = z.enum(['draft', 'reviewed']);
-export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+export const ScriptSchema = z.enum(['geez', 'latin', 'mixed']);
+export type Script = z.infer<typeof ScriptSchema>;
+
+export const ContentStatusSchema = z.enum(['draft', 'reviewed']);
+export type ContentStatus = z.infer<typeof ContentStatusSchema>;
+
+// Alias preserved for existing workspace imports.
+export const ReviewStatusSchema = ContentStatusSchema;
+export type ReviewStatus = ContentStatus;
+
+export const CategorySchema = z.enum([
+  'physical',
+  'sexual',
+  'psychological',
+  'economic',
+  'harmful_practice',
+  'tech_facilitated',
+  'trafficking',
+  'child_safety',
+  'unknown',
+]);
+export type Category = z.infer<typeof CategorySchema>;
+
+export const ContentDrawerSchema = z.enum([
+  'immediate_safety',
+  'support_options',
+  'rights',
+  'digital_safety',
+]);
+export type ContentDrawer = z.infer<typeof ContentDrawerSchema>;
+
+export const ContentTypeSchema = z.enum([
+  'helpline',
+  'scenario',
+  'plan_step',
+  'care_item',
+  'rights_card',
+  'friction_card',
+  'tech_abuse_item',
+]);
+export type ContentType = z.infer<typeof ContentTypeSchema>;
 
 export const PassportStatusSchema = z.enum([
   'issued',
