@@ -4,9 +4,11 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import type pino from 'pino';
 import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
+import { AnthropicLlmProvider } from './lib/llm/anthropic.js';
 import type { LlmProvider } from './lib/llm/provider.js';
 import { StaffStreamBus } from './lib/streamBus.js';
 import { registerAiRoutes } from './modules/ai/routes.js';
+import { AiClassificationService } from './modules/ai/service.js';
 import { registerAlertsRoutes } from './modules/alerts/routes.js';
 import { registerAuditRoutes } from './modules/audit/routes.js';
 import { registerCapacityRoutes } from './modules/capacity/routes.js';
@@ -38,6 +40,10 @@ export interface BuildAppOptions {
   db?: DbClient;
   streamBus?: StaffStreamBus;
   llmProvider?: LlmProvider;
+  reviewedContentIds?: ReadonlySet<string>;
+  aiTimeoutMs?: number;
+  aiMaxPerIpPerMinute?: number;
+  aiMaxPerSessionPerMinute?: number;
   passportRoutes?: PassportRouteOptions;
   staffAuthRoutes?: StaffAuthRouteOptions;
   loggerStream?: pino.DestinationStream;
@@ -68,13 +74,33 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await registerRateLimitPlugin(app);
   await registerCookiePlugin(app);
 
+  const llmProvider =
+    options.llmProvider ??
+    new AnthropicLlmProvider({
+      apiKey: env.ANTHROPIC_API_KEY,
+      model: env.AI_MODEL,
+    });
+
+  const aiService = new AiClassificationService({
+    aiEnabled: env.AI_ENABLED,
+    provider: llmProvider,
+    reviewedContentIds: options.reviewedContentIds ?? new Set<string>(),
+    ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}),
+    ...(options.aiMaxPerIpPerMinute !== undefined
+      ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute }
+      : {}),
+    ...(options.aiMaxPerSessionPerMinute !== undefined
+      ? { maxPerSessionPerMinute: options.aiMaxPerSessionPerMinute }
+      : {}),
+  });
+
   await app.register(
     async (scopedApp) => {
       await registerHealthRoutes(scopedApp);
       await registerReceiptsRoutes(scopedApp, env);
       await registerUssdRoutes(scopedApp);
       await registerSmsRoutes(scopedApp);
-      await registerAiRoutes(scopedApp, env, options.llmProvider);
+      registerAiRoutes(scopedApp, aiService);
     },
     { prefix: '/api/v1' },
   );

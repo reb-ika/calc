@@ -3,32 +3,42 @@ import { CapacityStatusSchema, LanguageSchema, ServiceTypeSchema } from '../enum
 
 export const ServiceNamesSchema = z.object({
   en: z.string().min(1),
-  am: z.string().min(1),
-  om: z.string().min(1),
-  ti: z.string().min(1),
+  am: z.string().min(1).optional(),
+  om: z.string().min(1).optional(),
+  ti: z.string().min(1).optional(),
 });
 export type ServiceNames = z.infer<typeof ServiceNamesSchema>;
 
-export const ServiceSchema = z.object({
-  id: z.string().min(1).max(64),
-  type: ServiceTypeSchema,
-  names: ServiceNamesSchema,
-  region: z.string().min(1).max(80),
-  zone: z.string().min(1).max(80),
-  woreda: z.string().min(1).max(80),
-  landmark: z.string().min(1).max(160),
-  phone_public: z.string().min(1).max(40),
-  hours: z.string().min(1).max(120),
-  languages: z.array(LanguageSchema).min(1),
-  female_staff: z.boolean(),
-  accessibility: z.array(z.string().min(1)).default([]),
-  capacity_status: CapacityStatusSchema,
-  source: z.string().min(1).max(120),
-  verified_by: z.string().nullable(),
-  verified_at: z.string().nullable(),
-  synthetic: z.boolean(),
-  content_ids: z.array(z.string().min(1)).default([]),
-});
+export const ServiceSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    type: ServiceTypeSchema,
+    names: ServiceNamesSchema,
+    region: z.string().min(1).max(80),
+    zone: z.string().min(1).max(80),
+    woreda: z.string().min(1).max(80),
+    landmark: z.string().min(1).max(160),
+    phone_public: z.string().min(1).max(40),
+    hours: z.string().min(1).max(120),
+    languages: z.array(LanguageSchema).min(1),
+    female_staff: z.boolean(),
+    accessibility: z.array(z.string().min(1)).default([]),
+    capacity_status: CapacityStatusSchema,
+    source: z.string().min(1).max(120),
+    verified_by: z.string().nullable(),
+    verified_at: z.string().nullable(),
+    synthetic: z.boolean(),
+    content_ids: z.array(z.string().min(1)).default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.synthetic && data.verified_by === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['verified_by'],
+        message: 'Non-synthetic service entries must have a non-null verified_by',
+      });
+    }
+  });
 export type Service = z.infer<typeof ServiceSchema>;
 
 export const ServiceListQuerySchema = z.object({

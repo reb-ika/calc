@@ -11,10 +11,12 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@fastify/cookie": "11.1.5",
     "@fastify/cors": "11.4.3",
     "@fastify/helmet": "13.2.0",
     "@fastify/rate-limit": "11.3.0",
+    "@safe-path/nlp": "workspace:*",
     "@safe-path/shared": "workspace:*",
     "argon2": "0.45.2",
     "drizzle-orm": "0.45.4",

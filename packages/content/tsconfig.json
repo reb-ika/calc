@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["content.test.ts"]
+  "include": ["src", "content.test.ts"]
 }
