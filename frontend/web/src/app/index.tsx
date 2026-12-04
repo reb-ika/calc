@@ -59,10 +59,7 @@ function Header({
     <header className="site-header">
       <div className="brand">
         <span className="brand-mark">SP</span>
-        <span>
-          <strong>Safe Path</strong>
-          <small>Private support</small>
-        </span>
+        <strong>Safe Path</strong>
       </div>
       <nav className="top-nav" aria-label="Main navigation">
         {links.map(([target, label, active]) => (
@@ -84,7 +81,7 @@ function Header({
           aria-label={theme === 'night' ? 'Switch to light mode' : 'Switch to night mode'}
           onClick={onToggleTheme}
         >
-          {theme === 'night' ? '☀ Light' : '🌙 Night'}
+          {theme === 'night' ? 'Light' : 'Night'}
         </button>
         <button type="button" className="exit" onClick={onExit}>
           Exit
@@ -141,6 +138,10 @@ export default function ProtectedApp() {
   const [timingModalOpen, setTimingModalOpen] = useState(true);
   const [timingStatus, setTimingStatus] = useState<TimingStatus>(null);
 
+  // Settings inside More Tools (moved out of calendar)
+  const [newPin, setNewPin] = useState('');
+  const [pinStatus, setPinStatus] = useState('');
+
   const setLanguage = (next: Language) => {
     setLanguageState(next);
     try {
@@ -148,6 +149,21 @@ export default function ProtectedApp() {
     } catch {
       // Ignore storage errors.
     }
+  };
+
+  const saveNewPin = () => {
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinStatus('Please enter a 4-digit passcode.');
+      return;
+    }
+    try {
+      localStorage.setItem('calc_plus_pin', newPin);
+      localStorage.setItem('cycle_configured', '1');
+    } catch {
+      // Ignore storage errors.
+    }
+    setNewPin('');
+    setPinStatus('Passcode updated.');
   };
 
   const toggleTheme = () => {
@@ -217,22 +233,54 @@ export default function ProtectedApp() {
         {view === 'more' && (
           <section aria-label="More options">
             <h1>More tools</h1>
-            <p className="notice">Optional private tools, available whenever you want them.</p>
+            <p className="notice">
+              Manage your language, calendar passcode, and optional private tools.
+            </p>
 
-            <div className="banner-row">
-              <label htmlFor="sp-lang">Language:</label>
-              <select
-                id="sp-lang"
-                aria-label="Language"
-                className="lang-select"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as Language)}
-              >
-                <option value="en">English</option>
-                <option value="am">አማርኛ (am)</option>
-                <option value="om">Afaan Oromoo (om)</option>
-                <option value="ti">ትግርኛ (ti)</option>
-              </select>
+            <div className="sp-settings-card">
+              <p className="card-kicker">LANGUAGE &amp; PASSCODE SETTINGS</p>
+              <div className="sp-settings-row">
+                <div className="sp-settings-field">
+                  <label htmlFor="sp-lang">Language</label>
+                  <select
+                    id="sp-lang"
+                    aria-label="Language"
+                    className="lang-select"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as Language)}
+                  >
+                    <option value="en">English</option>
+                    <option value="am">አማርኛ (Amharic)</option>
+                    <option value="om">Afaan Oromoo</option>
+                    <option value="ti">ትግርኛ (Tigrinya)</option>
+                  </select>
+                </div>
+
+                <div className="sp-settings-field">
+                  <label htmlFor="sp-new-pin">Change 4-digit passcode</label>
+                  <input
+                    id="sp-new-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="New 4-digit passcode"
+                    value={newPin}
+                    onChange={(e) => {
+                      setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+                      setPinStatus('');
+                    }}
+                  />
+                </div>
+
+                <button type="button" className="sp-chat-send" onClick={saveNewPin}>
+                  Save passcode
+                </button>
+              </div>
+              {pinStatus && (
+                <p className="hint" role="status">
+                  {pinStatus}
+                </p>
+              )}
             </div>
 
             <div className="sp-more-grid">

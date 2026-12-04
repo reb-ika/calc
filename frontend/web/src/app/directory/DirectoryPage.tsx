@@ -6,6 +6,7 @@ type FilterTab = 'all' | SupportCategory;
 export function DirectoryPage() {
   const [category, setCategory] = useState<FilterTab>('all');
   const [region, setRegion] = useState('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const regions = ['all', ...Array.from(new Set(ETHIOPIA_SUPPORT_RESOURCES.map((r) => r.region)))];
   const visible = ETHIOPIA_SUPPORT_RESOURCES.filter(
@@ -22,18 +23,20 @@ export function DirectoryPage() {
 
   return (
     <section aria-label="Ethiopia support directory">
-      <h1>Ethiopia Support &amp; One-Stop Centers</h1>
-      <p className="notice">
-        Confidential One-Stop Centers, safe houses, and women &amp; girls support organizations
-        across Ethiopia.
-      </p>
+      <div className="sp-support-head">
+        <h1>Ethiopia Support &amp; One-Stop Centers</h1>
+        <p className="notice">
+          Confidential One-Stop Centers, safe houses, and women &amp; girls support organizations
+          across Ethiopia.
+        </p>
+      </div>
 
-      <div className="banner-row">
+      <div className="sp-filter-row">
         {tabs.map(([key, label]) => (
           <button
             key={key}
             type="button"
-            className={category === key ? 'talk-person' : ''}
+            className={`sp-filter-pill${category === key ? ' active' : ''}`}
             onClick={() => setCategory(key)}
           >
             {label}
@@ -54,42 +57,68 @@ export function DirectoryPage() {
         </select>
       </div>
 
-      <div className="cards">
-        {visible.map((item) => (
-          <article key={item.id} className="panel">
-            <span className="card-kicker">
-              {item.category === 'one_stop_center'
-                ? 'ONE-STOP CENTER'
-                : item.category === 'helpline'
-                  ? 'ETHIOPIA HELPLINE'
-                  : 'GIRLS & WOMEN SUPPORT'}
-              {' · '}
-              {item.region.toUpperCase()}
-            </span>
-            <h2>{item.name}</h2>
-            <p>{item.services}</p>
-            <p className="hint">
-              <strong>Location:</strong> {item.city} · <strong>Languages:</strong> {item.languages}
-            </p>
-            <div className="sp-msg-actions">
-              {item.phone && (
-                <a className="sp-link-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
-                  Call {item.phone}
-                </a>
-              )}
-              {item.website && (
-                <a
-                  className="sp-link-pill"
-                  href={item.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Visit website
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
+      <div className="sp-support-list">
+        {visible.map((item) => {
+          const isExpanded = expandedId === item.id;
+          return (
+            <article key={item.id} className="sp-support-row">
+              <div className="sp-support-main">
+                <span className="sp-support-eyebrow">
+                  {item.category === 'one_stop_center'
+                    ? 'ONE-STOP CENTER'
+                    : item.category === 'helpline'
+                      ? 'ETHIOPIA HELPLINE'
+                      : 'GIRLS & WOMEN SUPPORT'}
+                  {' · '}
+                  {item.region.toUpperCase()}
+                </span>
+                <h2>{item.name}</h2>
+                <p>{item.services}</p>
+                {isExpanded && (
+                  <p className="hint">
+                    <strong>Amharic:</strong> {item.nameAm} — {item.servicesAm}
+                  </p>
+                )}
+              </div>
+
+              <div className="sp-support-meta">
+                <span>
+                  <strong>Location:</strong> {item.city}
+                </span>
+                <span>
+                  <strong>Languages:</strong> {item.languages}
+                </span>
+              </div>
+
+              <div className="sp-support-actions">
+                {item.phone && (
+                  <a className="sp-call-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
+                    Call {item.phone}
+                  </a>
+                )}
+                {item.website && (
+                  <a
+                    className="sp-outline-pill"
+                    href={item.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Visit website
+                  </a>
+                )}
+                {!item.phone && !item.website && (
+                  <button
+                    type="button"
+                    className="sp-outline-pill"
+                    onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                  >
+                    {isExpanded ? 'Hide details' : 'View details'}
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );
