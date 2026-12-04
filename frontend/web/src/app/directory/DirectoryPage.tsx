@@ -1,66 +1,93 @@
 import { useState } from 'react';
-import helplines from '../../../../../packages/content/helplines.json';
-import syntheticServices from '../../../../../packages/content/services-synthetic.json';
+import { ETHIOPIA_SUPPORT_RESOURCES, type SupportCategory } from '../data/ethiopiaSupport.js';
+
+type FilterTab = 'all' | SupportCategory;
 
 export function DirectoryPage() {
-  const [filterType, setFilterType] = useState('all');
+  const [category, setCategory] = useState<FilterTab>('all');
+  const [region, setRegion] = useState('all');
 
-  const types = ['all', ...Array.from(new Set(syntheticServices.map((s) => s.type)))];
-  const visible =
-    filterType === 'all'
-      ? syntheticServices
-      : syntheticServices.filter((s) => s.type === filterType);
+  const regions = ['all', ...Array.from(new Set(ETHIOPIA_SUPPORT_RESOURCES.map((r) => r.region)))];
+  const visible = ETHIOPIA_SUPPORT_RESOURCES.filter(
+    (r) =>
+      (category === 'all' || r.category === category) && (region === 'all' || r.region === region),
+  );
+
+  const tabs: Array<[FilterTab, string]> = [
+    ['all', 'All in Ethiopia'],
+    ['one_stop_center', 'One-Stop Centers'],
+    ['girls_women_org', 'Girls & Women Support'],
+    ['helpline', 'Toll-Free & Helplines'],
+  ];
 
   return (
-    <section aria-label="Support directory">
-      <h1>Support &amp; helplines</h1>
+    <section aria-label="Ethiopia support directory">
+      <h1>Ethiopia Support &amp; One-Stop Centers</h1>
       <p className="notice">
-        Demo contacts (0900000000, Sample Zone). Reach out to a service or helpline whenever you
-        feel ready.
+        Confidential One-Stop Centers, safe houses, and women &amp; girls support organizations
+        across Ethiopia.
       </p>
 
-      <div className="grid-2">
-        {helplines.map((h) => (
-          <article key={h.id} className="panel">
-            <h2>{h.title}</h2>
-            <p>{h.body}</p>
-            <p>
-              <strong>Phone:</strong> {h.phone} · <strong>Region:</strong> {h.region}
-            </p>
-          </article>
-        ))}
-      </div>
-
       <div className="banner-row">
-        <label htmlFor="svc-filter">Filter by service type:</label>
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={category === key ? 'talk-person' : ''}
+            onClick={() => setCategory(key)}
+          >
+            {label}
+          </button>
+        ))}
+
         <select
-          id="svc-filter"
+          aria-label="Filter by region"
           className="lang-select"
-          value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
         >
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {t}
+          {regions.map((reg) => (
+            <option key={reg} value={reg}>
+              {reg === 'all' ? 'All regions' : reg}
             </option>
           ))}
         </select>
       </div>
 
       <div className="cards">
-        {visible.map((svc) => (
-          <article key={svc.id} className="panel">
-            <span className="badge warn">SYNTHETIC · {svc.type}</span>
-            <h2>{svc.names.en}</h2>
-            <p>
-              <strong>Region:</strong> {svc.region} ({svc.woreda})
+        {visible.map((item) => (
+          <article key={item.id} className="panel">
+            <span className="card-kicker">
+              {item.category === 'one_stop_center'
+                ? 'ONE-STOP CENTER'
+                : item.category === 'helpline'
+                  ? 'ETHIOPIA HELPLINE'
+                  : 'GIRLS & WOMEN SUPPORT'}
+              {' · '}
+              {item.region.toUpperCase()}
+            </span>
+            <h2>{item.name}</h2>
+            <p>{item.services}</p>
+            <p className="hint">
+              <strong>Location:</strong> {item.city} · <strong>Languages:</strong> {item.languages}
             </p>
-            <p>
-              <strong>Landmark:</strong> {svc.landmark}
-            </p>
-            <p>
-              <strong>Phone:</strong> {svc.phone_public} · <strong>Hours:</strong> {svc.hours}
-            </p>
+            <div className="sp-msg-actions">
+              {item.phone && (
+                <a className="sp-link-pill" href={`tel:${item.phone.replace(/\s+/g, '')}`}>
+                  Call {item.phone}
+                </a>
+              )}
+              {item.website && (
+                <a
+                  className="sp-link-pill"
+                  href={item.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Visit website
+                </a>
+              )}
+            </div>
           </article>
         ))}
       </div>

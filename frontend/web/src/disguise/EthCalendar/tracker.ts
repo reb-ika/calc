@@ -15,7 +15,7 @@ export type TrackerState = {
   isSample: boolean;
 };
 
-const STORAGE_KEY = 'meskerem_tracker_v1';
+const STORAGE_KEY = 'cycle_tracker_v1';
 const DEFAULT_CYCLE_LENGTH = 28;
 const DEFAULT_PERIOD_LENGTH = 5;
 

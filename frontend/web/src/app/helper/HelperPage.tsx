@@ -1,85 +1,155 @@
 import { analyzeMessage } from '@safe-path/nlp';
 import type { Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
+import { ETHIOPIA_SUPPORT_RESOURCES } from '../data/ethiopiaSupport.js';
 
 export type TimingStatus = 'within72' | 'past72' | null;
 
-type ChatAction = 'care' | 'support' | 'more';
+type ChatAction = 'care' | 'support' | 'more' | 'confirm_report' | 'decline_report';
+
+type StructuredReport = {
+  date: string;
+  timing: string;
+  location: string;
+  concernSummary: string;
+  supportNeeded: string;
+  recommendedContacts: Array<{ name: string; phone?: string; city: string }>;
+  plainText: string;
+};
 
 type ChatMessage = {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   actions?: ChatAction[];
+  report?: StructuredReport;
 };
 
 const STARTER_CHIPS = {
-  en: ['I feel unsafe', 'Medical care (72h)', 'Phone privacy', 'I just want to talk'],
-  am: ['ደህንነት አይሰማኝም', 'የ72 ሰዓት ህክምና', 'የስልክ ደህንነት', 'ማውራት ብቻ እፈልጋለሁ'],
+  en: [
+    'Selam, I need someone to talk to',
+    'I feel unsafe at home',
+    'Need medical care (72h)',
+    'Prepare a report',
+  ],
+  am: ['ሰላም፣ ማውራት እፈልጋለሁ', 'ቤት ውስጥ ደህንነት አይሰማኝም', 'የ72 ሰዓት ህክምና እፈልጋለሁ', 'ሪፖርት አዘጋጅልኝ'],
 };
 
-function buildAiReply(
-  userText: string,
+const ETHIOPIAN_PLACES = [
+  'addis ababa',
+  'addis',
+  'bole',
+  'piassa',
+  'adama',
+  'hawassa',
+  'bahir dar',
+  'mekelle',
+  'dire dawa',
+  'gondar',
+  'jimma',
+  'oromia',
+  'amhara',
+  'sidama',
+  'tigray',
+  'አዲስ አበባ',
+  'አዳማ',
+  'ሀዋሳ',
+  'ባህር ዳር',
+  'መቐለ',
+];
+
+function detectPlace(text: string): string | null {
+  const lower = text.toLowerCase();
+  for (const place of ETHIOPIAN_PLACES) {
+    if (lower.includes(place)) {
+      return place
+        .split(' ')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+    }
+  }
+  return null;
+}
+
+function buildStructuredReport(
+  userHistory: string[],
   language: Language,
   timingStatus: TimingStatus,
-): { text: string; actions: ChatAction[] } {
-  const analysis = analyzeMessage(userText, { languageHint: language });
-  const lower = userText.toLowerCase();
-  const isAm = language === 'am' || analysis.script === 'geez';
+): StructuredReport {
+  const combined = userHistory.join(' | ');
+  const analysis = analyzeMessage(combined || 'Support request', { languageHint: language });
+  const detectedLocation = detectPlace(combined) ?? 'Ethiopia (city/region not specified)';
+  const timing =
+    timingStatus === 'within72'
+      ? 'Within 72 hours (urgent medical window)'
+      : timingStatus === 'past72'
+        ? 'More than 72 hours ago'
+        : 'Timing not specified';
 
-  if (analysis.danger || /unsafe|hurt|hit|kill|threat|danger|አደጋ|ደህንነት/.test(lower)) {
-    return {
-      text: isAm
-        ? 'ደህንነትዎ በፊት ይቀድማል። አሁን አደጋ ላይ ከሆኑ ወደ ተጠበቀ ቦታ ይሂዱ ወይም ከታች ያለውን የእርዳታ መስመር ይመልከቱ። ሁልጊዜ እዚህ ነኝ።'
-        : 'Your safety comes first. If you are in immediate danger, please move somewhere safer if you can or tap below to reach a trusted support line. I am right here with you.',
-      actions: ['support'],
-    };
-  }
-
+  const needs: string[] = [];
   if (
+    timingStatus === 'within72' ||
     analysis.category === 'sexual' ||
-    /72|care|medical|doctor|clinic|pill|hospital|ህክምና|72 ሰዓት/.test(lower)
+    /medical|clinic|hospital|hurt|pain/.test(combined.toLowerCase())
   ) {
-    const withinMsg =
-      timingStatus === 'within72'
-        ? isAm
-          ? 'በ72 ሰዓት ውስጥ ስለሆነ ሚስጥራዊ የህክምና እርዳታ ለማግኘት ትክክለኛው ጊዜ ነው። '
-          : 'Because it has been within 72 hours, confidential time-sensitive medical care is available right now. '
-        : '';
-    return {
-      text: isAm
-        ? `${withinMsg}የሚያደርጉትን ሁሉ የሚመርጡት እርስዎ ነዎት። የህክምና አማራጮችን በቀላሉ ለማየት ከታች ይንኩ።`
-        : `${withinMsg}You are always in control of what steps you take. Tap below to see calm, private medical care options and checklists.`,
-      actions: ['care', 'support'],
-    };
+    needs.push('Confidential Medical Care (One-Stop Center)');
   }
-
   if (
-    analysis.category === 'tech_facilitated' ||
-    /phone|track|spy|password|account|location|ስልክ|ፓስወርድ/.test(lower)
+    /home|unsafe|leave|stay|shelter|run|hit|threat/.test(combined.toLowerCase()) ||
+    analysis.danger
   ) {
-    return {
-      text: isAm
-        ? 'ስልክዎ ወይም መለያዎ ክትትል ላይ እንደሆነ ከተሰማዎት የይለፍ ቃል መቀየር እና የአካባቢ መጋራትን ማጥፋት ይረዳል። በቀጥታ የመብት እና የስልክ ደህንነት መመሪያውን መክፈት ይችላሉ።'
-        : 'If you are worried someone is checking your phone or accounts, small private steps like checking location sharing can help. You can view the phone safety guide or talk to someone anytime.',
-      actions: ['more', 'support'],
-    };
+    needs.push('Safe House / Emergency Shelter (AWSAD / OPRIFS)');
+  }
+  if (/legal|police|court|rights|divorce|marry|forced/.test(combined.toLowerCase())) {
+    needs.push('Free Legal Aid (EWLA 7711)');
+  }
+  if (needs.length === 0) {
+    needs.push('Confidential Counseling, Medical Check, and Safe Referral');
   }
 
-  if (/talk|alone|scared|sad|stress|tired|listen|ማውራት|ብቻዬን|ፈራሁ/.test(lower)) {
-    return {
-      text: isAm
-        ? 'ይህን መሸከም ከባድ ነው፣ ግን ብቻዎን አይደሉም። በራስዎ ፍጥነት ማውራት ይችላሉ — አሁን በጣም የሚያስጨንቅዎት ምንድን ነው?'
-        : 'Thank you for sharing that with me. You do not have to carry everything at once, and you do not have to decide anything right now. What feels heaviest for you in this moment?',
-      actions: ['support'],
-    };
-  }
+  const matchedPlaces = ETHIOPIA_SUPPORT_RESOURCES.filter((item) => {
+    if (detectedLocation !== 'Ethiopia (city/region not specified)') {
+      const loc = detectedLocation.toLowerCase();
+      if (item.city.toLowerCase().includes(loc) || item.region.toLowerCase().includes(loc)) {
+        return true;
+      }
+    }
+    return (
+      item.id === 'ewla-7711' ||
+      item.id === 'gandhi-osc' ||
+      item.id === 'awsad-shelter' ||
+      item.id === 'oprifs-girls'
+    );
+  }).slice(0, 4);
+
+  const recommendedContacts = matchedPlaces.map((m) => ({
+    name: m.name,
+    city: m.city,
+    ...(m.phone ? { phone: m.phone } : {}),
+  }));
+
+  const date = new Date().toISOString().slice(0, 10);
+  const concernSummary = analysis.redactedText || 'Requesting confidential support and guidance.';
+
+  const plainText = [
+    'CONFIDENTIAL SUPPORT REQUEST (ETHIOPIA)',
+    `Date: ${date}`,
+    `Timing: ${timing}`,
+    `Location: ${detectedLocation}`,
+    `Summary: ${concernSummary}`,
+    `Support Requested: ${needs.join(', ')}`,
+    'Recommended Local Centers:',
+    ...recommendedContacts.map((c) => `- ${c.name}${c.phone ? ` (${c.phone})` : ''} — ${c.city}`),
+  ].join('\n');
 
   return {
-    text: isAm
-      ? 'መልዕክትዎን አንብቤዋለሁ — ሁሉም ነገር በዚህ ስልክ ላይ ብቻ በሚስጥር ይቆያል። በ72 ሰዓት እንክብካቤ፣ በደህንነት እርዳታ፣ ወይም በመነጋገር ልረዳዎት እችላለሁ። ቀጥሎ ምን ይሻልዎታል?'
-      : 'I hear you, and everything you write stays private on this device. We can take this one small step at a time—would you like to look at care options, connect with a real person, or keep talking here?',
-    actions: timingStatus === 'within72' ? ['care', 'support'] : ['support', 'care'],
+    date,
+    timing,
+    location: detectedLocation,
+    concernSummary,
+    supportNeeded: needs.join(', '),
+    recommendedContacts,
+    plainText,
   };
 }
 
@@ -98,13 +168,17 @@ export function HelperPage({
 }) {
   const isAm = language === 'am';
   const [input, setInput] = useState('');
+  const [userHistory, setUserHistory] = useState<string[]>([]);
+  const [reportOffered, setReportOffered] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       role: 'assistant',
       text: isAm
-        ? 'እዚህ ከእርስዎ ጋር ነኝ። በራስዎ ቃል የሚሰማዎትን ይጻፉ ወይም ከታች ካሉት አንዱን ይንኩ። ሁሉም ነገር በዚህ መሣሪያ ላይ በሚስጥር ይቆያል።'
-        : 'I am here with you. Take your time—write whatever is on your mind below, or tap a topic. Everything stays private on your device.',
+        ? 'ሰላም እህቴ፣ እዚህ ከእርስዎ ጋር ነኝ። በራስዎ ቃል እና ፍጥነት ማውራት ይችላሉ — ሁሉም ነገር በዚህ ስልክ ላይ በሚስጥር ይቆያል።'
+        : 'Selam sister, I am right here with you. You can talk with me normally at your own pace—everything stays private on this device.',
     },
   ]);
 
@@ -118,8 +192,8 @@ export function HelperPage({
             id: 'timing-72h',
             role: 'assistant',
             text: isAm
-              ? 'በ72 ሰዓት ውስጥ ስለሆነ የህክምና እንክብካቤ አማራጮችን አሁን ማየት ይችላሉ። ከፈለጉ እዚህም ማውራት እንችላለን።'
-              : 'Since it has been within 72 hours, confidential medical care options are ready whenever you want to look. We can also just talk here first.',
+              ? 'በ72 ሰዓት ውስጥ ስለሆነ በኢትዮጵያ የአንድ መስኮት ማዕከላት (እንደ ጋንዲ ሆስፒታል ወይም አዳማ/ሀዋሳ ሆስፒታል) ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?'
+              : 'Since it has been within 72 hours, free confidential care is available at Ethiopian hospital One-Stop Centers (like Gandhi Memorial in Addis, Adama, or Hawassa). Would you like to talk here first or check the 72h care guide?',
             actions: ['care', 'support'],
           },
         ];
@@ -133,8 +207,8 @@ export function HelperPage({
             id: 'timing-past72',
             role: 'assistant',
             text: isAm
-              ? 'ከ72 ሰዓት በላይ ቢያልፍም የህክምና፣ የምክር እና የደህንነት እርዳታ አሁንም ይገኛል።'
-              : 'Even when more than 72 hours have passed, medical support, counseling, and safe options are still here for you.',
+              ? 'ከ72 ሰዓት በላይ ቢያልፍም በ7711 (EWLA)፣ በአውሳድ (AWSAD) እና በአንድ መስኮት ማዕከላት ሙሉ እርዳታ አሁንም ይገኛል። ስለ ምን መነጋገር ይፈልጋሉ?'
+              : 'Even after 72 hours, full support is still available through EWLA (7711), AWSAD safe houses, OPRIFS, and One-Stop Centers across Ethiopia. What is on your mind today?',
             actions: ['support'],
           },
         ];
@@ -142,25 +216,172 @@ export function HelperPage({
     }
   }, [isAm, timingStatus]);
 
+  const appendReportCard = (history: string[], replyAm: boolean) => {
+    const report = buildStructuredReport(history, language, timingStatus);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-report-${Date.now()}`,
+        role: 'assistant',
+        text: replyAm
+          ? 'የተዘጋጀውን ሚስጥራዊ ሪፖርት ከታች አዘጋጅቼልዎታለሁ። ኮፒ በማድረግ ወደ EWLA (7711)፣ AWSAD ወይም አንድ መስኮት ማዕከል መላክ ወይም ማሳየት ይችላሉ።'
+          : 'I have prepared a clean, structured report message for you below. You can copy or download it to share with EWLA (7711), AWSAD, or a nearby One-Stop Center.',
+        report,
+        actions: ['support'],
+      },
+    ]);
+  };
+
+  const handleConfirmReport = () => {
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: isAm ? 'አዎ፣ ሪፖርት አዘጋጅልኝ' : 'Yes, please prepare a report',
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    appendReportCard(userHistory, isAm);
+  };
+
+  const handleDeclineReport = () => {
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text: isAm ? 'አሁን አይደለም፣ መነጋገር እንቀጥል' : 'Not right now, let us keep talking',
+      },
+      {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: isAm
+          ? 'እሺ፣ ምንም ችግር የለም። በፈለጉት ሰዓት ብቻ መነጋገር እንችላለን። አሁን በጣም የሚያስጨንቅዎት ነገር ምንድን ነው?'
+          : 'Of course, there is zero pressure. Take all the time you need—I am here to listen. What would help you feel a little steadier right now?',
+      },
+    ]);
+  };
+
   const sendMessage = (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed) return;
+
+    const nextHistory = [...userHistory, trimmed];
+    setUserHistory(nextHistory);
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: trimmed,
     };
-    const reply = buildAiReply(trimmed, language, timingStatus);
-    const aiMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      text: reply.text,
-      actions: reply.actions,
-    };
 
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    const analysis = analyzeMessage(trimmed, { languageHint: language });
+    const lower = trimmed.toLowerCase();
+    const replyAm = isAm || analysis.script === 'geez';
+
+    // Direct request to prepare a report or affirmative answer after report prompt
+    if (
+      /report|document|prepare|message to send|ሪፖርት/.test(lower) ||
+      (reportOffered && /^(yes|yeah|yep|ok|okay|sure|please|አዎ|እሺ)\b/i.test(lower))
+    ) {
+      setMessages((prev) => [...prev, userMsg]);
+      setInput('');
+      appendReportCard(nextHistory, replyAm);
+      return;
+    }
+
+    if (reportOffered && /^(no|not now|later|skip|አይ)\b/i.test(lower)) {
+      setInput('');
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: `a-${Date.now() + 1}`,
+          role: 'assistant',
+          text: replyAm
+            ? 'እሺ፣ ምንም ችግር የለም። ዝግጁ ሲሆኑ ብቻ ይንገሩኝ። አሁን ስለ ሁኔታው በነፃነት መናገር ይችላሉ።'
+            : 'That is completely okay. Whenever you are ready, just tell me. We can simply keep talking here.',
+        },
+      ]);
+      return;
+    }
+
+    let replyText = '';
+    const actions: ChatAction[] = [];
+
+    if (/^(hi|hello|hey|selam|salam|good morning|good evening|ሰላም|ታዲያስ)[!.\s]*$/i.test(trimmed)) {
+      replyText = replyAm
+        ? 'ሰላም እህቴ! እንዴት ነሽ? ዛሬ ምን እየሆነ ነው — የሚሰማሽን በነፃነት ልትነግሪኝ ትችያለሽ።'
+        : 'Selam! How are you holding up right now? You can tell me whatever is happening—whether you need someone to listen, a safe place in Ethiopia, or medical advice.';
+    } else if (
+      analysis.danger ||
+      /unsafe|hurt|hit|beat|kill|threat|danger|scared|afraid|አደጋ|መታኝ|ፈራሁ/.test(lower)
+    ) {
+      replyText = replyAm
+        ? 'ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ጎረቤት፣ ዘመድ ወይም አቅራቢያ አንድ መስኮት ማዕከል (ጋንዲ ሆስፒታል +251 91 972 1145) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለአንድ መስኮት ማዕከል ወይም ለድጋፍ ድርጅት ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
+        : 'I am really sorry you are going through that, and your safety matters most. In Ethiopia, you can call EWLA toll-free at 7711, AWSAD (+251 11 667 2290), or visit a One-Stop Center like Gandhi Memorial Hospital (+251 91 972 1145). Would you like to report this—I can prepare a structured message for you right now?';
+      actions.push('confirm_report', 'decline_report', 'support');
+      setReportOffered(true);
+    } else if (
+      analysis.category === 'sexual' ||
+      /72|care|medical|doctor|clinic|hospital|pill|pregnant|bleed|ህክምና|ሆስፒታል/.test(lower)
+    ) {
+      replyText = replyAm
+        ? 'በኢትዮጵያ ውስጥ በጋንዲ ሆስፒታል፣ ምኒልክ II፣ ጥሩነሽ ቤጂንግ፣ አዳማ፣ ሀዋሳ እና ባህር ዳር ሆስፒታሎች የአንድ መስኮት ማዕከላት (One-Stop Centers) እና FGAE (+251 11 467 2300) ነፃና ሚስጥራዊ ህክምና ይሰጣሉ። ወደ እነሱ ለመላክ ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
+        : 'Free, confidential medical care (including 72h PEP & emergency care) is available at Ethiopian One-Stop Centers (Gandhi Memorial, Menelik II, Tirunesh Beijing, Adama, Hawassa, Bahir Dar) and FGAE clinics (+251 11 467 2300). Would you like me to prepare a structured report or message you can take or send there?';
+      actions.push('confirm_report', 'care', 'support');
+      setReportOffered(true);
+    } else if (
+      analysis.category === 'tech_facilitated' ||
+      /phone|track|spy|password|account|telegram|facebook|tiktok|ስልክ|ፓስወርድ/.test(lower)
+    ) {
+      replyText = replyAm
+        ? 'ስልክሽ ወይም ማኅበራዊ ሚዲያሽ ክትትል ላይ ከሆነ በተቻለ መጠን የይለፍ ቃል መቀየር እና የአካባቢ መጋራትን ማጥፋት ይረዳል። እርዳታ ለማግኘት ወደ EWLA 7711 ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
+        : 'If someone is monitoring your phone or social accounts, tightening privacy and passwords helps. EWLA (7711) and Setaweet also support women facing online or phone harassment in Ethiopia. Would you like to prepare a short report about what is happening?';
+      actions.push('confirm_report', 'more', 'support');
+      setReportOffered(true);
+    } else if (nextHistory.length >= 2) {
+      const place = detectPlace(trimmed);
+      replyText = replyAm
+        ? `${place ? `በ${place} አካባቢ ` : ''}ስላካፈልሽኝ አመሰግናለሁ። ብቻሽን አይደለሽም — በ7711 (EWLA)፣ AWSAD ወይም OPRIFS የሴቶች እና ልጃገረዶች ድጋፍ ማግኘት ትችያለሽ። አሁን ሪፖርት ወይም የሚላክ መልዕክት እንዳዘጋጅልሽ ትፈልጊያለሽ?`
+        : `Thank you for trusting me with this${place ? ` (${place})` : ''}. You do not have to carry it alone—local Ethiopian teams at EWLA (7711), AWSAD, OPRIFS, and hospital One-Stop Centers are there for you. Do you want to report this or have me prepare a structured message to send?`;
+      actions.push('confirm_report', 'decline_report', 'support');
+      setReportOffered(true);
+    } else {
+      replyText = replyAm
+        ? 'እየሰማሁሽ ነው እህቴ። በራስሽ ጊዜ የሆነውን ነገር ወይም ያለሽበትን ከተማ (ለምሳሌ አዲስ አበባ፣ አዳማ፣ ሀዋሳ) ብትነግሪኝ በቅርብ ያሉ ማዕከላትን እና ቀጣይ እርምጃዎችን አብረን እንመለከታለን።'
+        : 'I hear you, and I am listening carefully. Take your time—if you want, share a bit more about what happened or which city in Ethiopia you are in (like Addis Ababa, Adama, Hawassa, or Bahir Dar), and we can figure out the safest next step together.';
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: replyText,
+        actions,
+      },
+    ]);
     setInput('');
+  };
+
+  const copyReport = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setCopiedId(null);
+    }
+  };
+
+  const downloadReport = (report: StructuredReport) => {
+    const blob = new Blob([report.plainText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `support-report-${report.date}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const chips = isAm ? STARTER_CHIPS.am : STARTER_CHIPS.en;
@@ -170,7 +391,7 @@ export function HelperPage({
       <div className="sp-chat-top">
         <h1>{isAm ? 'የእርዳታ ውይይት' : 'Help Chat'}</h1>
         <span className="sp-chat-privacy">
-          {isAm ? 'ሚስጥራዊ · በዚህ ስልክ ላይ' : 'Private · On this device'}
+          {isAm ? 'ሚስጥራዊ · ኢትዮጵያ' : 'Private · Ethiopia local'}
         </span>
       </div>
 
@@ -178,11 +399,11 @@ export function HelperPage({
         <div className="sp-72h-banner" role="status">
           <span>
             {isAm
-              ? 'በ72 ሰዓት የህክምና መስኮት ውስጥ ነዎት።'
-              : 'Within 72-hour care window — confidential options available.'}
+              ? 'በ72 ሰዓት ውስጥ — በአንድ መስኮት ማዕከላት ፈጣን ህክምና ይገኛል።'
+              : 'Within 72 hours — free medical care is available at Ethiopia One-Stop Centers.'}
           </span>
           <button type="button" onClick={onOpenCare}>
-            {isAm ? 'የ72 ሰዓት እንክብካቤ ክፈት' : 'Open 72h Care'}
+            {isAm ? 'የ72 ሰዓት መመሪያ' : 'Open 72h Care'}
           </button>
         </div>
       )}
@@ -198,7 +419,9 @@ export function HelperPage({
           type="text"
           aria-label={isAm ? 'መልዕክትዎን ይጻፉ' : 'Message AI helper'}
           placeholder={
-            isAm ? 'የሚሰማዎትን ይጻፉ ወይም ጥያቄ ይጠይቁ…' : "Write what's on your mind, or ask anything…"
+            isAm
+              ? 'ሰላም፣ የሆነውን ነገር በራስሽ ቃል ጻፊ…'
+              : 'Talk freely about what is happening, or ask for a report…'
           }
           value={input}
           onChange={(event) => setInput(event.target.value)}
@@ -228,8 +451,59 @@ export function HelperPage({
             className={`sp-msg ${msg.role === 'user' ? 'sp-msg-user' : 'sp-msg-ai'}`}
           >
             <p>{msg.text}</p>
+
+            {msg.report && (
+              <div className="sp-report-card">
+                <strong>Prepared Confidential Report</strong>
+                <p>
+                  <b>Date:</b> {msg.report.date} · <b>Timing:</b> {msg.report.timing}
+                </p>
+                <p>
+                  <b>Location:</b> {msg.report.location}
+                </p>
+                <p>
+                  <b>Summary:</b> {msg.report.concernSummary}
+                </p>
+                <p>
+                  <b>Support Needed:</b> {msg.report.supportNeeded}
+                </p>
+                <p>
+                  <b>Send / Contact in Ethiopia:</b>
+                </p>
+                <ul className="sp-report-list">
+                  {msg.report.recommendedContacts.map((c) => (
+                    <li key={c.name}>
+                      {c.name} {c.phone ? `— ${c.phone}` : ''} ({c.city})
+                    </li>
+                  ))}
+                </ul>
+                <div className="sp-msg-actions">
+                  <button
+                    type="button"
+                    className="sp-chat-send"
+                    onClick={() => void copyReport(msg.id, msg.report!.plainText)}
+                  >
+                    {copiedId === msg.id ? 'Copied!' : 'Copy report message'}
+                  </button>
+                  <button type="button" onClick={() => downloadReport(msg.report!)}>
+                    Download (.txt)
+                  </button>
+                </div>
+              </div>
+            )}
+
             {msg.actions && msg.actions.length > 0 && (
               <div className="sp-msg-actions">
+                {msg.actions.includes('confirm_report') && (
+                  <button type="button" className="sp-chat-send" onClick={handleConfirmReport}>
+                    {isAm ? 'አዎ፣ ሪፖርት አዘጋጅ' : 'Yes, prepare report'}
+                  </button>
+                )}
+                {msg.actions.includes('decline_report') && (
+                  <button type="button" onClick={handleDeclineReport}>
+                    {isAm ? 'በኋላ' : 'Keep talking'}
+                  </button>
+                )}
                 {msg.actions.includes('care') && (
                   <button type="button" onClick={onOpenCare}>
                     {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
@@ -237,7 +511,7 @@ export function HelperPage({
                 )}
                 {msg.actions.includes('support') && (
                   <button type="button" className="talk-person" onClick={onTalkToPerson}>
-                    {isAm ? 'ሰው ያግኙ / እርዳታ' : 'Talk to a person'}
+                    {isAm ? 'የኢትዮጵያ ማዕከላት (7711)' : 'Ethiopia Centers & 7711'}
                   </button>
                 )}
                 {msg.actions.includes('more') && (

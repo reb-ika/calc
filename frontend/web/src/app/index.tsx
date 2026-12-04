@@ -28,9 +28,9 @@ function getInitialLanguage(): Language {
 
 function getInitialTheme(): 'night' | 'light' {
   try {
-    return localStorage.getItem('meskerem_theme') === 'light' ? 'light' : 'night';
+    return localStorage.getItem('cycle_theme') === 'night' ? 'night' : 'light';
   } catch {
-    return 'night';
+    return 'light';
   }
 }
 
@@ -154,7 +154,7 @@ export default function ProtectedApp() {
     const next = theme === 'night' ? 'light' : 'night';
     setTheme(next);
     try {
-      localStorage.setItem('meskerem_theme', next);
+      localStorage.setItem('cycle_theme', next);
     } catch {
       // Ignore storage errors.
     }
