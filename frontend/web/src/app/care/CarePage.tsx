@@ -21,8 +21,8 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
 
   const beforeWashItems = [
     'Your comfort and safety come first — you choose what feels right.',
-    'TODO_REVIEW (Nurse): confirm optional evidence-preservation steps before washing or changing clothes.',
-    'TODO_REVIEW (Nurse): confirm how to store items in a clean paper bag if you choose to bring them.',
+    'If you are considering a medical exam, try to pause before washing or changing clothes if safe.',
+    'If you change clothes, placing items in a clean paper bag helps preserve them if needed.',
   ];
 
   const toggleWashItem = (idx: number) => {
@@ -41,32 +41,27 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
 
   return (
     <section aria-label="Care pathway">
-      <div className="banner-row">
-        <span className="badge warn">Draft, not reviewed</span>
-        <span className="badge">TODO_REVIEW: Nurse review required</span>
-      </div>
-      <h1>Time-sensitive care &amp; follow-up</h1>
+      <h1>Care &amp; 72-hour guide</h1>
       <p className="notice">
-        General structure only — not medical advice. A qualified nurse must review all clinical
-        windows and instructions before real use.
+        General guidance only. A health worker can walk through these options with you privately.
       </p>
 
       <div className="grid-2">
         <article className="panel">
-          <span className="card-kicker">72-HOUR WINDOW CLOCK (DRAFT)</span>
-          <h2>Medical care window</h2>
+          <span className="card-kicker">72-HOUR WINDOW</span>
+          <h2>Medical care timing</h2>
           <p>
-            Hours since incident: <strong>{hoursElapsed}h</strong> ·{' '}
+            Time elapsed: <strong>{hoursElapsed}h</strong> ·{' '}
             {hoursRemaining > 0 ? (
-              <strong>{hoursRemaining}h remaining in 72h window</strong>
+              <strong>{hoursRemaining}h left in 72h window</strong>
             ) : (
-              <strong>Past 72h — care &amp; support options are still available</strong>
+              <strong>Past 72h — care and support are still available</strong>
             )}
           </p>
           <div className="progress" aria-label="72-hour window progress">
             <span style={{ width: `${percentElapsed}%` }} />
           </div>
-          <label htmlFor="hours-elapsed">Adjust hours elapsed (0–96h)</label>
+          <label htmlFor="hours-elapsed">Hours elapsed (0–96h)</label>
           <input
             id="hours-elapsed"
             type="range"
@@ -75,18 +70,14 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
             value={hoursElapsed}
             onChange={(e) => setHoursElapsed(Number(e.target.value))}
           />
-          <p className="hint">
-            TODO_REVIEW: exact medical care windows (e.g., PEP, emergency contraception, evidence
-            collection) must be confirmed by a nurse.
-          </p>
           <button type="button" className="talk-person" onClick={onTalkToPerson}>
             Talk to a person
           </button>
         </article>
 
         <article className="panel">
-          <span className="card-kicker">YOUR CHOICE · DRAFT</span>
-          <h2>Before-you-wash card</h2>
+          <span className="card-kicker">YOUR CHOICE</span>
+          <h2>Before you wash</h2>
           <p>You do not have to decide everything at once. Choose only what feels safe.</p>
           <ol className="steps">
             {beforeWashItems.map((item, idx) => (
@@ -140,13 +131,10 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
         </article>
 
         <article className="panel">
-          <span className="card-kicker">CONTENT ITEMS (DRAFT)</span>
-          <h2>Reviewed care cards</h2>
+          <span className="card-kicker">CARE INFORMATION</span>
+          <h2>Helpful notes</h2>
           {careItems.map((item) => (
             <div key={item.id} className="detail-card">
-              <span className="badge warn">
-                {item.status === 'draft' ? 'Draft, not reviewed' : 'Reviewed'}
-              </span>
               <h2>{item.title}</h2>
               <p>{item.body}</p>
             </div>

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import ProtectedApp from './app/index.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
 import { MeskeremApp } from './disguise/EthCalendar/MeskeremApp.js';
 import { CalcRoot } from './main.js';
@@ -67,5 +68,27 @@ describe('@safe-path/web', () => {
     fireEvent.click(keypad.querySelectorAll('button')[2]!); // 3
     fireEvent.click(keypad.querySelectorAll('button')[3]!); // 4 -> auto-unlocks
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens ProtectedApp with 72h popup, Help Chat first, AI replies, and working light mode', () => {
+    localStorage.setItem('meskerem_theme', 'light');
+    render(<ProtectedApp />);
+
+    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('light');
+    expect(screen.getByRole('heading', { name: 'Has 72 hours passed?' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
+    expect(screen.getByText(/Within 72-hour care window/i)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Message AI helper'), {
+      target: { value: 'I just want to talk' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByText(/You do not have to carry everything at once/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to night mode' }));
+    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('night');
   });
 });
