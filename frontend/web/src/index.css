@@ -138,6 +138,16 @@ output {
 .calendar-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; color: #a9b8ac; font-size: .84rem; }
 .today-dot { width: 9px; height: 9px; border-radius: 50%; background: #52bb74; }
 .amharic-number { margin-left: auto; color: #eef3ea; font-family: 'Noto Sans Ethiopic', sans-serif; text-align: right; }
+.calendar-events { display: grid; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #2a382e; }
+.calendar-events h2 { margin: 0; font-size: 1rem; }
+.calendar-event-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.calendar-event-form input { min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #2a382e; border-radius: 10px; background: #0b120d; color: #eef3ea; font: inherit; }
+.calendar-event-form button { padding: 0 14px; background: #25744a; border-color: #52bb74; }
+.calendar-events ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.calendar-events li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 9px; background: #1b261e; }
+.calendar-events li button { min-height: 30px; width: 30px; border: 0; background: transparent; color: #a9b8ac; }
+.calendar-no-events { margin: 0; color: #718477; font-size: .85rem; }
+.calendar-event-dot { display: block; width: 5px; height: 5px; margin: 2px auto 0; border-radius: 50%; background: #3dff86; }
 .calendar-unlock-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .68); }
 .calendar-unlock-dialog { position: relative; width: min(100%, 380px); display: grid; gap: 12px; padding: 24px; border: 1px solid #52bb74; border-radius: 16px; background: #131c16; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); }
 .calendar-unlock-dialog h2, .calendar-unlock-dialog p { margin: 0; }
