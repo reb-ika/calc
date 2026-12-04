@@ -1,7 +1,8 @@
 import { StrictMode, useState } from 'react';
 import { getAppRoot, loadOrganizationModule, loadSecondaryModule } from './boot.js';
+import { KokebLogo, PasswordEyeIcon } from './components/KokebLogo.js';
 import { DiaryDecoy } from './disguise/DiaryDecoy.js';
-import { CycleApp, CycleMark } from './disguise/EthCalendar/CycleApp.js';
+import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
 import './disguise/EthCalendar/cycle.css';
 import './index.css';
 import {
@@ -54,9 +55,9 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
 
   const [setupLang, setSetupLang] = useState<CalcLang>('en');
   const [safePin, setSafePin] = useState('');
-  const [safeConfirm, setSafeConfirm] = useState('');
+  const [showSafePin, setShowSafePin] = useState(false);
   const [diaryPin, setDiaryPin] = useState('');
-  const [diaryConfirm, setDiaryConfirm] = useState('');
+  const [showDiaryPin, setShowDiaryPin] = useState(false);
   const [setupError, setSetupError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -66,17 +67,9 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
       setSetupError(`Protected passcode: ${safeErr}`);
       return;
     }
-    if (safePin !== safeConfirm) {
-      setSetupError('Protected passcodes do not match.');
-      return;
-    }
     const diaryErr = validatePinFormat(diaryPin);
     if (diaryErr) {
       setSetupError(`Diary passcode: ${diaryErr}`);
-      return;
-    }
-    if (diaryPin !== diaryConfirm) {
-      setSetupError('Diary passcodes do not match.');
       return;
     }
     if (safePin === diaryPin) {
@@ -119,21 +112,20 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
     const am = setupLang === 'am';
     return (
       <main className="cycle-setup-shell" data-theme={getStoredTheme()} aria-label="Calendar setup">
-        <div className="cycle-setup-top">
-          <button type="button" className="cycle-org-entry-btn" onClick={handleOpenOrganization}>
-            I am an organization entity
-          </button>
-        </div>
-
         <div className="cycle-setup-box">
-          <div className="cycle-brand">
-            <CycleMark />
-            <h1 className="cycle-brand-name">{am ? 'የዑደት መቁጠሪያ' : 'Cycle Care'}</h1>
+          <div className="cycle-setup-header">
+            <div className="cycle-brand" style={{ padding: 0 }}>
+              <KokebLogo size={32} />
+              <h1 className="cycle-brand-name">{am ? 'ኮከብ (Kokeb)' : 'Kokeb (ኮከብ)'}</h1>
+            </div>
+            <button type="button" className="cycle-org-entry-btn" onClick={handleOpenOrganization}>
+              Partner Portal
+            </button>
           </div>
           <p className="cycle-eth-sub">
             {am
-              ? 'ቋንቋዎን እና ሁለት የይለፍ ቃሎችን ያዘጋጁ።'
-              : 'Choose your language, protected passcode, and personal diary passcode.'}
+              ? 'ቋንቋዎን፣ ዋና የይለፍ ቃልዎን እና የማስታወሻ (Face) የይለፍ ቃልዎን ያዘጋጁ።'
+              : 'Choose your language, protected passcode, and a face diary passcode.'}
           </p>
           <div className="cycle-setup-card">
             <label htmlFor="setup-lang">{am ? 'ቋንቋ' : 'Language'}</label>
@@ -152,58 +144,55 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
             <label htmlFor="setup-safe-pin">
               {am ? 'ዋና የይለፍ ቃል (4–6 አሃዝ)' : 'Protected passcode (4–6 digits)'}
             </label>
-            <input
-              id="setup-safe-pin"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="e.g. 2580"
-              value={safePin}
-              onChange={(event) => setSafePin(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            />
-
-            <label htmlFor="setup-safe-confirm">
-              {am ? 'ዋና የይለፍ ቃል ያረጋግጡ' : 'Confirm protected passcode'}
-            </label>
-            <input
-              id="setup-safe-confirm"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="Re-enter protected passcode"
-              value={safeConfirm}
-              onChange={(event) =>
-                setSafeConfirm(event.target.value.replace(/\D/g, '').slice(0, 6))
-              }
-            />
+            <div className="cycle-pass-wrap">
+              <input
+                id="setup-safe-pin"
+                type={showSafePin ? 'text' : 'password'}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="e.g. 2580"
+                value={safePin}
+                onChange={(event) => setSafePin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+              <button
+                type="button"
+                className="cycle-pass-eye"
+                aria-label={showSafePin ? 'Hide protected passcode' : 'Show protected passcode'}
+                onClick={() => setShowSafePin((v) => !v)}
+              >
+                <PasswordEyeIcon visible={showSafePin} />
+              </button>
+            </div>
 
             <label htmlFor="setup-diary-pin">
-              {am ? 'የማስታወሻ (Diary) የይለፍ ቃል (4–6 አሃዝ)' : 'Diary passcode (4–6 digits)'}
+              {am
+                ? 'የማስታወሻ (Face) የይለፍ ቃል (4–6 አሃዝ)'
+                : 'Diary passcode — face password (4–6 digits)'}
             </label>
-            <input
-              id="setup-diary-pin"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="Opens personal diary page (e.g. 7391)"
-              value={diaryPin}
-              onChange={(event) => setDiaryPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            />
-
-            <label htmlFor="setup-diary-confirm">
-              {am ? 'የማስታወሻ የይለፍ ቃል ያረጋግጡ' : 'Confirm diary passcode'}
-            </label>
-            <input
-              id="setup-diary-confirm"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="Re-enter diary passcode"
-              value={diaryConfirm}
-              onChange={(event) =>
-                setDiaryConfirm(event.target.value.replace(/\D/g, '').slice(0, 6))
-              }
-            />
+            <div className="cycle-pass-wrap">
+              <input
+                id="setup-diary-pin"
+                type={showDiaryPin ? 'text' : 'password'}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="e.g. 7391"
+                value={diaryPin}
+                onChange={(event) => setDiaryPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+              <button
+                type="button"
+                className="cycle-pass-eye"
+                aria-label={showDiaryPin ? 'Hide diary passcode' : 'Show diary passcode'}
+                onClick={() => setShowDiaryPin((v) => !v)}
+              >
+                <PasswordEyeIcon visible={showDiaryPin} />
+              </button>
+            </div>
+            <p className="cycle-setup-hint">
+              {am
+                ? 'የይለፍ ቃሉን እንዲከፍቱ ከተገደዱ ይህ ኮድ ንጹህ የግል ማስታወሻ ገጽ ይከፍታል።'
+                : 'Face password: opens a harmless personal diary if you are ever forced to unlock the app.'}
+            </p>
 
             <p className="cycle-setup-hint">
               {am

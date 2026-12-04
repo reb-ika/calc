@@ -65,12 +65,19 @@ describe('@safe-path/portal', () => {
       );
 
     render(<PortalApp skipSessionCheck />);
-    expect(screen.getByText('Institution Portal (SYNTHETIC DEMO)')).toBeTruthy();
+    expect(screen.getByText('Kokeb (ኮከብ) · Partner Portal')).toBeTruthy();
+    expect(screen.getByText(/admin@kokeb\.demo/)).toBeTruthy();
+
+    // Eye button reveals hidden login password
+    const pwInput = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(pwInput.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(pwInput.type).toBe('text');
 
     fireEvent.change(screen.getByLabelText('Staff email'), {
       target: { value: 'nurse@synthetic.local' },
     });
-    fireEvent.change(screen.getByLabelText('Password'), {
+    fireEvent.change(pwInput, {
       target: { value: 'secret-pass-123' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -135,7 +142,7 @@ describe('@safe-path/portal', () => {
           email: 'setaweet@synthetic.local',
           mfaVerified: true,
         },
-        portalTitle: 'Psychosocial & Trauma Care Desk',
+        portalTitle: 'Volunteer Consultant Desk',
         heading: 'Trauma support & follow-up requests',
         protocolTitle: 'Psychological First Aid (PFA) Guidelines',
       },
@@ -148,94 +155,60 @@ describe('@safe-path/portal', () => {
           <Intake staff={c.staff} refreshKey={0} />
         </MemoryRouter>,
       );
-      expect(screen.getAllByText(c.portalTitle).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Kokeb (ኮከብ)').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(c.heading)).toBeTruthy();
       expect(screen.getByText(c.protocolTitle)).toBeTruthy();
       unmount();
     }
   });
 
-  it('allows self-registering a new organization from the portal welcome screen', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            service: {
-              id: 'selam-safe-house',
-              type: 'shelter',
-              names: {
-                en: 'Selam Safe House',
-                am: 'Selam Safe House',
-                om: 'Selam Safe House',
-                ti: 'Selam Safe House',
-              },
-              region: 'Addis Ababa',
-              zone: 'Addis Ababa',
-              woreda: 'Woreda 01',
-              landmark: 'Partner intake desk',
-              phone_public: '+251-11-555-0100',
-              hours: '24/7',
-              languages: ['en', 'am'],
-              female_staff: true,
-              accessibility: [],
-              capacity_status: 'available',
-              source: 'ORG_SELF_REGISTERED',
-              verified_by: null,
-              verified_at: null,
-              synthetic: false,
-              content_ids: [],
-            },
-            staff: {
-              id: '99',
-              serviceId: 'selam-safe-house',
-              role: 'shelter_coordinator',
-              email: 'selam@org.et',
-              mfaVerified: true,
-            },
-            mfaRequired: false,
-          }),
-          { status: 201, headers: { 'content-type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ items: [], total: 0, page: 1, limit: 50 }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not found' } }), {
-          status: 404,
-          headers: { 'content-type': 'application/json' },
-        }),
-      );
+  it('routes Admin, Organization, and Volunteer Consultant demo credentials to 3 distinct dashboards', async () => {
+    localStorage.clear();
 
-    render(<PortalApp skipSessionCheck />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Register organization' }));
-
-    fireEvent.change(screen.getByLabelText('Organization / NGO name'), {
-      target: { value: 'Selam Safe House' },
-    });
-    fireEvent.change(screen.getByLabelText('Organization type'), {
-      target: { value: 'shelter' },
-    });
-    fireEvent.change(screen.getByLabelText('Public desk phone'), {
-      target: { value: '+251-11-555-0100' },
-    });
+    // 1. Admin demo login -> Admin Dashboard (creates both Organizations and Volunteer Consultants)
+    const { unmount: unmountAdmin } = render(<PortalApp skipSessionCheck embedded />);
     fireEvent.change(screen.getByLabelText('Staff email'), {
-      target: { value: 'selam@org.et' },
+      target: { value: 'admin@kokeb.demo' },
     });
-    fireEvent.change(screen.getByLabelText('Password (min 10 chars)'), {
-      target: { value: 'SafePassword123!' },
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Admin1234!' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Register organization & open desk' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Organizations & Volunteer Consultants' }),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByRole('heading', { name: 'Create organization account' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Create volunteer consultant' })).toBeTruthy();
+    unmountAdmin();
 
-    await waitFor(() => {
-      expect(screen.getAllByText('Safe Shelter Desk').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText('Safe-house placement & bed queue')).toBeTruthy();
+    // 2. Organization demo login -> Organization Dashboard with Volunteer Consultants management link
+    const { unmount: unmountOrg } = render(<PortalApp skipSessionCheck embedded />);
+    fireEvent.change(screen.getByLabelText('Staff email'), {
+      target: { value: 'org@kokeb.demo' },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Org12345!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(screen.getByText('Clinical intake & 72h PEP queue')).toBeTruthy());
+    expect(screen.getAllByText('Volunteer Consultants').length).toBeGreaterThanOrEqual(1);
+    unmountOrg();
+
+    // 3. Volunteer Consultant demo login -> Dedicated Consultant Desk
+    render(<PortalApp skipSessionCheck embedded />);
+    fireEvent.change(screen.getByLabelText('Staff email'), {
+      target: { value: 'volunteer@kokeb.demo' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Vol12345!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(screen.getByText('Support & Consultation Workspace')).toBeTruthy());
+    expect(screen.getByText('Assigned consultations')).toBeTruthy();
   });
 });

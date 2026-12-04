@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedApp from './app/index.js';
-import { AudioPlayer } from './app/components/AudioPlayer.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
 import { hashPin, loadDualPinStore } from './lib/pinCrypto.js';
@@ -15,32 +14,29 @@ describe('@safe-path/web', () => {
     expect(eth).toEqual({ year: 2019, month: 1, day: 16 });
   });
 
-  it('rejects sequence/repeated PINs on setup, hashes dual PINs, and opens Cycle Care', async () => {
+  it('rejects sequence/repeated PINs on setup without confirm fields, toggles password eye icon, and opens calendar', async () => {
     localStorage.clear();
     render(<CalcRoot />);
-    expect(screen.getByText('Cycle Care')).toBeTruthy();
+    expect(screen.getByText('Kokeb (ኮከብ)')).toBeTruthy();
+
+    // Eye icon reveals hidden passcode
+    const safeInput = screen.getByLabelText('Protected passcode (4–6 digits)') as HTMLInputElement;
+    expect(safeInput.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show protected passcode' }));
+    expect(safeInput.type).toBe('text');
 
     // Reject simple sequence 1234
-    fireEvent.change(screen.getByLabelText('Protected passcode (4–6 digits)'), {
+    fireEvent.change(safeInput, {
       target: { value: '1234' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm protected passcode'), {
-      target: { value: '1234' },
-    });
-    fireEvent.change(screen.getByLabelText('Diary passcode (4–6 digits)'), {
-      target: { value: '7391' },
-    });
-    fireEvent.change(screen.getByLabelText('Confirm diary passcode'), {
+    fireEvent.change(screen.getByLabelText('Diary passcode — face password (4–6 digits)'), {
       target: { value: '7391' },
     });
     fireEvent.click(screen.getByText('Save and open calendar'));
     expect(screen.getByRole('alert').textContent).toMatch(/sequence/i);
 
     // Valid distinct dual PINs
-    fireEvent.change(screen.getByLabelText('Protected passcode (4–6 digits)'), {
-      target: { value: '2580' },
-    });
-    fireEvent.change(screen.getByLabelText('Confirm protected passcode'), {
+    fireEvent.change(safeInput, {
       target: { value: '2580' },
     });
     fireEvent.click(screen.getByText('Save and open calendar'));
@@ -136,102 +132,14 @@ describe('@safe-path/web', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save passcode' }));
     await waitFor(() => expect(screen.getByText('Protected passcode updated.')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Picture mode' })).toBeNull();
   });
 
-  it('toggles Picture Mode with 6 options, keeps language in memory only, and shows draft badges', async () => {
-    localStorage.setItem('calc_plus_lang', 'en');
-    render(<ProtectedApp />);
-
-    // Dismiss 72h prompt
-    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
-
-    // Toggle Picture Mode via eye button
-    fireEvent.click(screen.getByRole('button', { name: 'Picture mode' }));
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(6));
-
-    // Switch picture language to Afaan Oromoo (om) in React memory only
-    fireEvent.click(screen.getByRole('button', { name: /Afaan Oromoo/i }));
-    await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeLessThanOrEqual(6));
-    expect(localStorage.getItem('calc_plus_lang')).toBe('en');
-
-    // Open a card -> draft translation badge, footer notice, & AudioPlayer shown
-    fireEvent.click(screen.getAllByRole('listitem')[1]!);
-    await waitFor(() => expect(screen.getByText('draft translation')).toBeTruthy());
-    expect(
-      screen.getByText('Draft translation: not yet reviewed by a native speaker.'),
-    ).toBeTruthy();
-    expect(screen.getByText(/Keep volume low/i)).toBeTruthy();
-  });
-
-  it('never autoplays audio, supports multi-segment play all & draft voice tag, stops on unmount, and falls back on missing audio', async () => {
-    const playSpy = vi
-      .spyOn(window.HTMLMediaElement.prototype, 'play')
-      .mockImplementation(() => Promise.resolve());
-    const pauseSpy = vi
-      .spyOn(window.HTMLMediaElement.prototype, 'pause')
-      .mockImplementation(() => undefined);
-
-    const { container, unmount } = render(
-      <AudioPlayer
-        src="/api/v1/audio/am/card-need-doctor_title_am.mp3"
-        transcript="በ72 ሰዓት ውስጥ የሕክምና እርዳታ"
-        reviewStatus="draft"
-        source="tts"
-        segments={[
-          {
-            segmentId: 'title',
-            label: 'Title',
-            src: '/api/v1/audio/am/card-need-doctor_title_am.mp3',
-            transcript: 'በ72 ሰዓት ውስጥ የሕክምና እርዳታ',
-            source: 'tts',
-            reviewStatus: 'draft',
-          },
-          {
-            segmentId: 'summary',
-            label: 'Summary',
-            src: '/api/v1/audio/am/card-need-doctor_summary_am.mp3',
-            transcript: 'ነፃ እና ሚስጥራዊ ሕክምና ይገኛል።',
-            source: 'tts',
-            reviewStatus: 'draft',
-          },
-        ]}
-      />,
-    );
-
-    const audioEl = container.querySelector('audio');
-    expect(audioEl).not.toBeNull();
-    expect(audioEl?.hasAttribute('autoplay')).toBe(false);
-    expect(playSpy).not.toHaveBeenCalled();
-    expect(screen.getByText('draft voice')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Play all' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
-
-    unmount();
-    expect(pauseSpy).toHaveBeenCalled();
-
-    playSpy.mockRestore();
-    pauseSpy.mockRestore();
-
-    // Missing audio falls back immediately to transcript
-    render(
-      <AudioPlayer
-        src={null}
-        transcript="Call 7711 toll-free for legal aid."
-        reviewStatus="reviewed"
-        source="human"
-      />,
-    );
-    expect(screen.getByText(/Audio unavailable/i)).toBeTruthy();
-    expect(screen.getByText('Call 7711 toll-free for legal aid.')).toBeTruthy();
-  });
-
-  it('shows the top-left Organization Entity button on setup and calendar entry', async () => {
+  it('shows the green Partner Portal button on setup and calendar entry', async () => {
     localStorage.clear();
     const onOrgFromSetup = vi.fn();
     const { unmount } = render(<CalcRoot onOpenOrganization={onOrgFromSetup} />);
-    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Partner Portal' }));
     expect(onOrgFromSetup).toHaveBeenCalledTimes(1);
     unmount();
 
@@ -249,7 +157,7 @@ describe('@safe-path/web', () => {
         onOpenOrganization={onOrgFromCalendar}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'I am an organization entity' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Partner Portal' }));
     expect(onOrgFromCalendar).toHaveBeenCalledTimes(1);
   });
 });

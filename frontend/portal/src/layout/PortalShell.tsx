@@ -2,30 +2,49 @@ import type { StaffProfile, StaffRole, StaffStreamEvent } from '@safe-path/share
 import { ThemeProvider } from '@safe-path/ui';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { KokebLogo } from '../components/KokebLogo.js';
 import { portalApi } from '../lib/portalApi.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
 interface NavLinkItem {
   to: string;
   key: keyof (typeof ROLE_DESK_CONFIG)[StaffRole]['navLabels'];
+  fallbackLabel?: string;
   roles: readonly StaffRole[];
 }
 
 const ALL_LINKS: readonly NavLinkItem[] = [
   {
+    to: '/admin',
+    key: 'admin',
+    roles: ['admin'],
+  },
+  {
+    to: '/consultant',
+    key: 'consultantDesk',
+    fallbackLabel: 'Consultant Desk',
+    roles: ['counsellor'],
+  },
+  {
     to: '/intake',
     key: 'intake',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer'],
+  },
+  {
+    to: '/consultants',
+    key: 'consultants',
+    fallbackLabel: 'Volunteer Consultants',
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer'],
   },
   {
     to: '/referrals',
     key: 'referrals',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor'],
   },
   {
     to: '/capacity',
     key: 'capacity',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'admin'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor'],
   },
   {
     to: '/gaps',
@@ -40,11 +59,6 @@ const ALL_LINKS: readonly NavLinkItem[] = [
   {
     to: '/audit',
     key: 'audit',
-    roles: ['admin'],
-  },
-  {
-    to: '/admin',
-    key: 'admin',
     roles: ['admin'],
   },
 ];
@@ -81,12 +95,9 @@ export function PortalShell({
           <header className="org-portal-mobilebar">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-6 w-6 rounded-full border-[5px] border-[#1b4332]"
-                />
+                <KokebLogo size={26} />
                 <div>
-                  <p className="font-semibold text-[#1c261e]">{roleConfig.portalTitle}</p>
+                  <p className="font-semibold text-[#1c261e]">Kokeb (ኮከብ)</p>
                   <p
                     className="text-[11px] font-semibold uppercase tracking-[0.12em]"
                     style={{ color: roleConfig.theme.accentHex }}
@@ -113,7 +124,7 @@ export function PortalShell({
                   to={item.to}
                   className={({ isActive }) => `org-nav-pill ${isActive ? 'active' : ''}`}
                 >
-                  {roleConfig.navLabels[item.key]}
+                  {roleConfig.navLabels[item.key] ?? item.fallbackLabel ?? item.key}
                 </NavLink>
               ))}
             </nav>
@@ -123,17 +134,14 @@ export function PortalShell({
             <div className="grid gap-5">
               {onBackToCalendar ? (
                 <button type="button" className="org-back-pill w-fit" onClick={onBackToCalendar}>
-                  &larr; Back to Cycle Care
+                  &larr; Back to calendar
                 </button>
               ) : null}
 
               <div className="flex items-center gap-2.5 px-1">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-6 w-6 shrink-0 rounded-full border-[5px] border-[#1b4332]"
-                />
+                <KokebLogo size={28} />
                 <span className="text-[1.05rem] font-bold tracking-tight text-[#1c261e]">
-                  Cycle Care · Org
+                  Kokeb (ኮከብ)
                 </span>
               </div>
 
@@ -163,7 +171,7 @@ export function PortalShell({
                     to={item.to}
                     className={({ isActive }) => `org-nav-pill ${isActive ? 'active' : ''}`}
                   >
-                    {roleConfig.navLabels[item.key]}
+                    {roleConfig.navLabels[item.key] ?? item.fallbackLabel ?? item.key}
                   </NavLink>
                 ))}
               </nav>

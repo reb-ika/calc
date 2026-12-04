@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KokebLogo } from '../../components/KokebLogo.js';
 import { type DualPinStore, verifyDualPin } from '../../lib/pinCrypto.js';
 import './cycle.css';
 import {
@@ -67,7 +68,7 @@ const SYMPTOM_OPTIONS = [
 
 const COPY = {
   en: {
-    brand: 'Cycle Care',
+    brand: 'Kokeb (ኮከብ)',
     navCalendar: 'Calendar',
     navLog: 'Log',
     navInsights: 'Insights',
@@ -125,7 +126,7 @@ const COPY = {
     resetSetup: 'Change passcode or language',
   },
   am: {
-    brand: 'የዑደት መቁጠሪያ',
+    brand: 'ኮከብ (Kokeb)',
     navCalendar: 'ቀን መቁጠሪያ',
     navLog: 'መዝገብ',
     navInsights: 'ግንዛቤዎች',
@@ -494,11 +495,11 @@ export function CycleApp({
           <div className="cycle-sidebar-top">
             {onOpenOrganization && (
               <button type="button" className="cycle-org-entry-btn" onClick={onOpenOrganization}>
-                I am an organization entity
+                Partner Portal
               </button>
             )}
             <div className="cycle-brand">
-              <CycleMark />
+              <KokebLogo size={26} />
               <span className="cycle-brand-name">{copy.brand}</span>
             </div>
 

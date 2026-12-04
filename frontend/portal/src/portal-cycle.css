@@ -173,6 +173,37 @@
   background: var(--c-tile-hover);
 }
 
+.org-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.org-pass-wrap input {
+  padding-right: 44px;
+}
+
+.org-pass-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.org-pass-eye:hover {
+  color: var(--c-text);
+}
+
 .portal-table-wrap {
   width: 100%;
   overflow-x: auto;

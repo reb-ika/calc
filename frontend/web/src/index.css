@@ -1701,6 +1701,34 @@ output {
   font-size: 0.78rem;
   color: var(--sp-subtle);
 }
+.sp-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sp-pass-wrap input {
+  width: 100%;
+  padding-right: 44px;
+}
+.sp-pass-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sp-muted);
+  cursor: pointer;
+}
+.sp-pass-eye:hover {
+  color: var(--sp-text);
+}
 @media (max-width: 420px) {
   .sp-pic-grid {
     grid-template-columns: 1fr;

@@ -1,6 +1,7 @@
 // OWNER: Sosi & Elsa | TASK: C1 / B2 / B4 / B6 / B7
 import type { Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
+import { KokebLogo, PasswordEyeIcon } from '../components/KokebLogo.js';
 import { initAutoLock } from '../lib/autoLock.js';
 import {
   clearDualPinStore,
@@ -15,22 +16,11 @@ import { CarePage } from './care/CarePage.js';
 import { DirectoryPage } from './directory/DirectoryPage.js';
 import { HelperPage, type TimingStatus } from './helper/HelperPage.js';
 import { PassportPage } from './passport/PassportPage.js';
-import { PictureIcon } from './picture/PictureIcons.js';
-import { PictureModeView } from './picture/PictureModeView.js';
 import { RightsPage } from './rights/RightsPage.js';
 import { PrivacyNotice } from './trust/PrivacyNotice.js';
 import { VaultPage } from './vault/VaultPage.js';
 
-type View =
-  | 'helper'
-  | 'care'
-  | 'directory'
-  | 'more'
-  | 'passport'
-  | 'rights'
-  | 'vault'
-  | 'trust'
-  | 'picture_cards';
+type View = 'helper' | 'care' | 'directory' | 'more' | 'passport' | 'rights' | 'vault' | 'trust';
 
 function getInitialLanguage(): Language {
   try {
@@ -58,32 +48,26 @@ function Header({
   setView,
   theme,
   onToggleTheme,
-  pictureMode,
-  onTogglePictureMode,
 }: {
   onExit: () => void;
   view: View;
   setView: (view: View) => void;
   theme: 'night' | 'light';
   onToggleTheme: () => void;
-  pictureMode: boolean;
-  onTogglePictureMode: () => void;
 }) {
-  const isMoreActive = ['more', 'passport', 'rights', 'vault', 'trust', 'picture_cards'].includes(
-    view,
-  );
+  const isMoreActive = ['more', 'passport', 'rights', 'vault', 'trust'].includes(view);
   const links: [View, string, boolean][] = [
-    ['helper', 'Help Chat', !pictureMode && view === 'helper'],
-    ['care', 'Care (72h)', !pictureMode && view === 'care'],
-    ['directory', 'Support', !pictureMode && view === 'directory'],
-    ['more', 'More', !pictureMode && isMoreActive],
+    ['helper', 'Help Chat', view === 'helper'],
+    ['care', 'Care (72h)', view === 'care'],
+    ['directory', 'Support', view === 'directory'],
+    ['more', 'More', isMoreActive],
   ];
 
   return (
     <header className="site-header">
       <div className="brand">
-        <span className="brand-mark">SP</span>
-        <strong>Safe Path</strong>
+        <KokebLogo size={28} />
+        <strong>Kokeb (ኮከብ)</strong>
       </div>
       <nav className="top-nav" aria-label="Main navigation">
         {links.map(([target, label, active]) => (
@@ -92,25 +76,13 @@ function Header({
             type="button"
             className={active ? 'selected' : ''}
             aria-current={active ? 'page' : undefined}
-            onClick={() => {
-              if (pictureMode) onTogglePictureMode();
-              setView(target);
-            }}
+            onClick={() => setView(target)}
           >
             {label}
           </button>
         ))}
       </nav>
       <div className="header-actions">
-        <button
-          type="button"
-          className={`sp-theme-btn sp-pic-toggle${pictureMode ? ' active' : ''}`}
-          aria-pressed={pictureMode}
-          onClick={onTogglePictureMode}
-        >
-          <PictureIcon iconId="eye" size={16} />
-          <span>Picture mode</span>
-        </button>
         <button
           type="button"
           className="sp-theme-btn"
@@ -159,7 +131,7 @@ function Footer({ view, setView }: { view: View; setView: (view: View) => void }
       </nav>
       <footer className="site-footer">
         <p>
-          <strong>Safe Path</strong> · Private on-device support · Quick exit returns to the
+          <strong>Kokeb (ኮከብ)</strong> · Private on-device support · Quick exit returns to the
           calendar, but does not erase browser history or device logs.
         </p>
       </footer>
@@ -168,12 +140,8 @@ function Footer({ view, setView }: { view: View; setView: (view: View) => void }
 }
 
 export default function ProtectedApp() {
-  const [locked, setLocked] = useState(false);
   const [view, setView] = useState<View>('helper');
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
-  // Picture mode & session language choice kept strictly in React memory (not cookies or localStorage)
-  const [pictureMode, setPictureMode] = useState(false);
-  const [pictureLang, setPictureLang] = useState<Language>(getInitialLanguage);
   const [theme, setTheme] = useState<'night' | 'light'>(getInitialTheme);
   const [timingModalOpen, setTimingModalOpen] = useState(true);
   const [timingStatus, setTimingStatus] = useState<TimingStatus>(null);
@@ -182,6 +150,7 @@ export default function ProtectedApp() {
 
   // Settings inside More Tools (moved out of calendar)
   const [newPin, setNewPin] = useState('');
+  const [showNewPin, setShowNewPin] = useState(false);
   const [pinStatus, setPinStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -243,7 +212,7 @@ export default function ProtectedApp() {
   };
 
   useEffect(() => {
-    const stopAutoLock = initAutoLock(() => setLocked(true), 5 * 60 * 1000);
+    const stopAutoLock = initAutoLock(quickExit, 5 * 60 * 1000);
     const supportsMotion =
       'DeviceMotionEvent' in window &&
       typeof window.matchMedia === 'function' &&
@@ -260,18 +229,6 @@ export default function ProtectedApp() {
     };
   }, []);
 
-  if (locked) {
-    return (
-      <main className="protected locked" data-theme={theme}>
-        <h1>Session locked</h1>
-        <p>Your private session closed after inactivity.</p>
-        <button type="button" onClick={quickExit}>
-          Return to calendar
-        </button>
-      </main>
-    );
-  }
-
   return (
     <main className="protected" data-theme={theme}>
       <Header
@@ -280,241 +237,186 @@ export default function ProtectedApp() {
         setView={setView}
         theme={theme}
         onToggleTheme={toggleTheme}
-        pictureMode={pictureMode}
-        onTogglePictureMode={() => setPictureMode((v) => !v)}
       />
 
       <div className="sp-content">
-        {pictureMode ? (
-          <>
-            <div className="sp-pic-lang-bar" role="group" aria-label="Picture mode language">
-              {(
-                [
-                  ['am', 'አማርኛ (am)'],
-                  ['om', 'Afaan Oromoo (om)'],
-                  ['ti', 'ትግርኛ (ti)'],
-                  ['en', 'English (en)'],
-                ] as const
-              ).map(([code, label]) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={`sp-filter-pill${pictureLang === code ? ' active' : ''}`}
-                  aria-pressed={pictureLang === code}
-                  onClick={() => setPictureLang(code)}
-                >
-                  {label}
+        {view === 'helper' && (
+          <HelperPage
+            language={language}
+            timingStatus={timingStatus}
+            onTalkToPerson={() => setView('directory')}
+            onOpenCare={() => setView('care')}
+            onOpenMore={() => setView('more')}
+            onPreparePassport={(summaryText, serviceId) => {
+              setPassportDraft(summaryText);
+              setPassportTargetServiceId(serviceId ?? '');
+              setView('passport');
+            }}
+          />
+        )}
+
+        {view === 'care' && <CarePage onTalkToPerson={() => setView('directory')} />}
+        {view === 'directory' && (
+          <DirectoryPage
+            onRouteToOrg={(serviceId) => {
+              setPassportTargetServiceId(serviceId);
+              setView('passport');
+            }}
+          />
+        )}
+
+        {view === 'more' && (
+          <section aria-label="More options">
+            <h1>More tools</h1>
+            <p className="notice">
+              Manage your language, calendar passcode, and optional private tools.
+            </p>
+
+            <div className="sp-settings-card">
+              <p className="card-kicker">LANGUAGE &amp; PASSCODE SETTINGS</p>
+              <div className="sp-settings-row">
+                <div className="sp-settings-field">
+                  <label htmlFor="sp-lang">Language</label>
+                  <select
+                    id="sp-lang"
+                    aria-label="Language"
+                    className="lang-select"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as Language)}
+                  >
+                    <option value="en">English</option>
+                    <option value="am">አማርኛ (Amharic)</option>
+                    <option value="om">Afaan Oromoo</option>
+                    <option value="ti">ትግርኛ (Tigrinya)</option>
+                  </select>
+                </div>
+
+                <div className="sp-settings-field">
+                  <label htmlFor="sp-new-pin">Change protected passcode (4–6 digits)</label>
+                  <div className="sp-pass-wrap">
+                    <input
+                      id="sp-new-pin"
+                      type={showNewPin ? 'text' : 'password'}
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="New 4–6 digit passcode"
+                      value={newPin}
+                      onChange={(e) => {
+                        setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        setPinStatus('');
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="sp-pass-eye"
+                      aria-label={showNewPin ? 'Hide new passcode' : 'Show new passcode'}
+                      onClick={() => setShowNewPin((v) => !v)}
+                    >
+                      <PasswordEyeIcon visible={showNewPin} />
+                    </button>
+                  </div>
+                </div>
+
+                <button type="button" className="sp-chat-send" onClick={() => void saveNewPin()}>
+                  Save passcode
                 </button>
-              ))}
-            </div>
-            <PictureModeView
-              language={pictureLang}
-              pictureMode={true}
-              onOpenSupport={() => {
-                setPictureMode(false);
-                setView('directory');
-              }}
-            />
-          </>
-        ) : (
-          <>
-            {view === 'helper' && (
-              <HelperPage
-                language={language}
-                timingStatus={timingStatus}
-                onTalkToPerson={() => setView('directory')}
-                onOpenCare={() => setView('care')}
-                onOpenMore={() => setView('more')}
-                onPreparePassport={(summaryText, serviceId) => {
-                  setPassportDraft(summaryText);
-                  setPassportTargetServiceId(serviceId ?? '');
-                  setView('passport');
-                }}
-              />
-            )}
-
-            {view === 'care' && <CarePage onTalkToPerson={() => setView('directory')} />}
-            {view === 'directory' && (
-              <DirectoryPage
-                onRouteToOrg={(serviceId) => {
-                  setPassportTargetServiceId(serviceId);
-                  setView('passport');
-                }}
-              />
-            )}
-
-            {view === 'more' && (
-              <section aria-label="More options">
-                <h1>More tools</h1>
-                <p className="notice">
-                  Manage your language, calendar passcode, and optional private tools.
+              </div>
+              {pinStatus && (
+                <p className="hint" role="status">
+                  {pinStatus}
                 </p>
+              )}
 
-                <div className="sp-settings-card">
-                  <p className="card-kicker">LANGUAGE &amp; PASSCODE SETTINGS</p>
-                  <div className="sp-settings-row">
-                    <div className="sp-settings-field">
-                      <label htmlFor="sp-lang">Language</label>
-                      <select
-                        id="sp-lang"
-                        aria-label="Language"
-                        className="lang-select"
-                        value={language}
-                        onChange={(e) => setLanguage(e.target.value as Language)}
-                      >
-                        <option value="en">English</option>
-                        <option value="am">አማርኛ (Amharic)</option>
-                        <option value="om">Afaan Oromoo</option>
-                        <option value="ti">ትግርኛ (Tigrinya)</option>
-                      </select>
-                    </div>
-
-                    <div className="sp-settings-field">
-                      <label htmlFor="sp-new-pin">Change protected passcode (4–6 digits)</label>
-                      <input
-                        id="sp-new-pin"
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="New 4–6 digit passcode"
-                        value={newPin}
-                        onChange={(e) => {
-                          setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6));
-                          setPinStatus('');
-                        }}
-                      />
-                    </div>
-
+              <div className="sp-msg-actions" style={{ paddingTop: '8px' }}>
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    className="sp-outline-pill"
+                    onClick={() => setConfirmReset(true)}
+                  >
+                    Reset PINs and settings
+                  </button>
+                ) : (
+                  <>
+                    <span className="hint">Clear both PIN hashes and local settings?</span>
                     <button
                       type="button"
                       className="sp-chat-send"
-                      onClick={() => void saveNewPin()}
+                      onClick={resetAllPinsAndSettings}
                     >
-                      Save passcode
+                      Confirm reset
                     </button>
-                  </div>
-                  {pinStatus && (
-                    <p className="hint" role="status">
-                      {pinStatus}
-                    </p>
-                  )}
+                    <button
+                      type="button"
+                      className="sp-outline-pill"
+                      onClick={() => setConfirmReset(false)}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
 
-                  <div className="sp-msg-actions" style={{ paddingTop: '8px' }}>
-                    {!confirmReset ? (
-                      <button
-                        type="button"
-                        className="sp-outline-pill"
-                        onClick={() => setConfirmReset(true)}
-                      >
-                        Reset PINs and settings
-                      </button>
-                    ) : (
-                      <>
-                        <span className="hint">Clear both PIN hashes and local settings?</span>
-                        <button
-                          type="button"
-                          className="sp-chat-send"
-                          onClick={resetAllPinsAndSettings}
-                        >
-                          Confirm reset
-                        </button>
-                        <button
-                          type="button"
-                          className="sp-outline-pill"
-                          onClick={() => setConfirmReset(false)}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+            <div className="sp-more-grid">
+              <button type="button" className="sp-more-card" onClick={() => setView('passport')}>
+                <strong>Tell-once passport</strong>
+                <span>Create a short referral code or QR card</span>
+              </button>
+              <button type="button" className="sp-more-card" onClick={() => setView('vault')}>
+                <strong>Private record vault</strong>
+                <span>Save encrypted notes on this device</span>
+              </button>
+              <button type="button" className="sp-more-card" onClick={() => setView('rights')}>
+                <strong>Rights &amp; phone safety</strong>
+                <span>Clear guides for digital privacy and rights</span>
+              </button>
+              <button type="button" className="sp-more-card" onClick={() => setView('trust')}>
+                <strong>Privacy &amp; clear data</strong>
+                <span>See what stays on your device or wipe data</span>
+              </button>
+            </div>
+          </section>
+        )}
 
-                <div className="sp-more-grid">
-                  <button
-                    type="button"
-                    className="sp-more-card"
-                    onClick={() => setView('picture_cards')}
-                  >
-                    <strong>Voice &amp; support cards</strong>
-                    <span>Full-text support cards with voice playback (en/am/om/ti)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="sp-more-card"
-                    onClick={() => setView('passport')}
-                  >
-                    <strong>Tell-once passport</strong>
-                    <span>Create a short referral code or QR card</span>
-                  </button>
-                  <button type="button" className="sp-more-card" onClick={() => setView('vault')}>
-                    <strong>Private record vault</strong>
-                    <span>Save encrypted notes on this device</span>
-                  </button>
-                  <button type="button" className="sp-more-card" onClick={() => setView('rights')}>
-                    <strong>Rights &amp; phone safety</strong>
-                    <span>Clear guides for digital privacy and rights</span>
-                  </button>
-                  <button type="button" className="sp-more-card" onClick={() => setView('trust')}>
-                    <strong>Privacy &amp; clear data</strong>
-                    <span>See what stays on your device or wipe data</span>
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {view === 'passport' && (
-              <>
-                <button type="button" className="back" onClick={() => setView('more')}>
-                  ← Back
-                </button>
-                <PassportPage
-                  initialSummary={passportDraft}
-                  initialServiceId={passportTargetServiceId}
-                  initialTimingStatus={timingStatus}
-                />
-              </>
-            )}
-            {view === 'rights' && (
-              <>
-                <button type="button" className="back" onClick={() => setView('more')}>
-                  ← Back
-                </button>
-                <RightsPage />
-              </>
-            )}
-            {view === 'vault' && (
-              <>
-                <button type="button" className="back" onClick={() => setView('more')}>
-                  ← Back
-                </button>
-                <VaultPage />
-              </>
-            )}
-            {view === 'trust' && (
-              <>
-                <button type="button" className="back" onClick={() => setView('more')}>
-                  ← Back
-                </button>
-                <h1>Privacy &amp; device data</h1>
-                <PrivacyNotice />
-                <button type="button" className="secondary" onClick={wipeLocalData}>
-                  Delete local data
-                </button>
-              </>
-            )}
-            {view === 'picture_cards' && (
-              <>
-                <button type="button" className="back" onClick={() => setView('more')}>
-                  ← Back
-                </button>
-                <PictureModeView
-                  language={language}
-                  pictureMode={false}
-                  onOpenSupport={() => setView('directory')}
-                />
-              </>
-            )}
+        {view === 'passport' && (
+          <>
+            <button type="button" className="back" onClick={() => setView('more')}>
+              ← Back
+            </button>
+            <PassportPage
+              initialSummary={passportDraft}
+              initialServiceId={passportTargetServiceId}
+              initialTimingStatus={timingStatus}
+            />
+          </>
+        )}
+        {view === 'rights' && (
+          <>
+            <button type="button" className="back" onClick={() => setView('more')}>
+              ← Back
+            </button>
+            <RightsPage />
+          </>
+        )}
+        {view === 'vault' && (
+          <>
+            <button type="button" className="back" onClick={() => setView('more')}>
+              ← Back
+            </button>
+            <VaultPage />
+          </>
+        )}
+        {view === 'trust' && (
+          <>
+            <button type="button" className="back" onClick={() => setView('more')}>
+              ← Back
+            </button>
+            <h1>Privacy &amp; device data</h1>
+            <PrivacyNotice />
+            <button type="button" className="secondary" onClick={wipeLocalData}>
+              Delete local data
+            </button>
           </>
         )}
       </div>

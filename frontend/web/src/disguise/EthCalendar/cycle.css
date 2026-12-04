@@ -685,22 +685,61 @@
 .cycle-org-entry-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid var(--c-border);
+  padding: 0 14px;
+  border: 1px solid var(--c-primary);
   border-radius: 999px !important;
-  background: var(--c-card);
-  color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-primary-text);
   font-size: 0.78rem;
   font-weight: 600;
-  text-align: left;
+  text-align: center;
   width: fit-content;
 }
 
 .cycle-org-entry-btn:hover {
-  background: var(--c-nav-active-bg);
-  border-color: var(--c-primary-border);
+  background: var(--c-primary-hover);
+  border-color: var(--c-primary-hover);
+}
+
+.cycle-setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cycle-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cycle-pass-wrap input {
+  padding-right: 44px;
+}
+
+.cycle-pass-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--c-muted);
+}
+
+.cycle-pass-eye:hover {
+  color: var(--c-text);
 }
 
 .cycle-setup-box {

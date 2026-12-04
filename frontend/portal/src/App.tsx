@@ -6,6 +6,8 @@ import { Alerts } from './alerts/Alerts.js';
 import { Audit } from './audit/Audit.js';
 import { Login } from './auth/Login.js';
 import { Capacity } from './capacity/Capacity.js';
+import { ConsultantDesk } from './consultant/ConsultantDesk.js';
+import { ManageConsultants } from './consultant/ManageConsultants.js';
 import { Gaps } from './gaps/Gaps.js';
 import { Intake } from './intake/Intake.js';
 import { PortalShell } from './layout/PortalShell.js';
@@ -89,7 +91,20 @@ export function PortalApp({
             />
           }
         >
-          <Route path="/intake" element={<Intake staff={staff} refreshKey={streamTick} />} />
+          <Route
+            path="/intake"
+            element={
+              staff.role === 'admin' ? (
+                <Navigate to="/admin" replace />
+              ) : staff.role === 'counsellor' ? (
+                <Navigate to="/consultant" replace />
+              ) : (
+                <Intake staff={staff} refreshKey={streamTick} />
+              )
+            }
+          />
+          <Route path="/consultant" element={<ConsultantDesk staff={staff} />} />
+          <Route path="/consultants" element={<ManageConsultants staff={staff} />} />
           <Route path="/referrals" element={<Referrals staff={staff} refreshKey={streamTick} />} />
           <Route path="/capacity" element={<Capacity staff={staff} />} />
           <Route path="/gaps" element={<Gaps />} />
@@ -108,7 +123,12 @@ export function PortalApp({
     );
 
   return embedded ? (
-    <MemoryRouter initialEntries={[defaultRoute]}>{routesTree}</MemoryRouter>
+    <MemoryRouter
+      key={staff ? `${staff.id}-${staff.role}-${staff.mfaVerified ? '1' : '0'}` : 'anon'}
+      initialEntries={[defaultRoute]}
+    >
+      {routesTree}
+    </MemoryRouter>
   ) : (
     <BrowserRouter>{routesTree}</BrowserRouter>
   );
