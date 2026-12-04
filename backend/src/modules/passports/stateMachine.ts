@@ -1,17 +1,17 @@
 import type { PassportStatus } from '@safe-path/shared';
 
-const ALLOWED_TRANSITIONS: Record<PassportStatus, readonly PassportStatus[]> = {
-  issued: ['redeemed', 'expired', 'revoked'],
-  redeemed: ['accepted', 'referred', 'closed', 'expired', 'revoked'],
-  accepted: ['referred', 'closed', 'expired', 'revoked'],
-  referred: ['accepted', 'closed', 'expired', 'revoked'],
-  closed: [],
-  expired: [],
-  revoked: [],
-};
+const ALLOWED_TRANSITIONS = new Map<PassportStatus, ReadonlySet<PassportStatus>>([
+  ['issued', new Set(['redeemed', 'expired', 'revoked'])],
+  ['redeemed', new Set(['accepted', 'referred', 'closed', 'expired', 'revoked'])],
+  ['accepted', new Set(['referred', 'closed', 'expired', 'revoked'])],
+  ['referred', new Set(['accepted', 'closed', 'expired', 'revoked'])],
+  ['closed', new Set()],
+  ['expired', new Set()],
+  ['revoked', new Set()],
+]);
 
 export function canTransitionPassportStatus(from: PassportStatus, to: PassportStatus): boolean {
-  return ALLOWED_TRANSITIONS[from].includes(to);
+  return ALLOWED_TRANSITIONS.get(from)?.has(to) ?? false;
 }
 
 export function assertValidPassportTransition(from: PassportStatus, to: PassportStatus): void {

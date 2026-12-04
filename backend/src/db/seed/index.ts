@@ -1,11 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import type { Language, Service, StaffRole } from '@safe-path/shared';
-import argon2 from 'argon2';
 import { eq } from 'drizzle-orm';
 import { generateSecret } from 'otplib';
 import type { DbClient } from '../client.js';
 import { services, staffUsers } from '../schema.js';
-import { encryptAes256Gcm } from '../../lib/crypto.js';
+import { encryptAes256Gcm, hashSecretArgon2id } from '../../lib/crypto.js';
+
+export function assertSafeSeedEnvironment(nodeEnv = process.env['NODE_ENV']): void {
+  if (nodeEnv === 'production') {
+    throw new Error('Refusing to run synthetic seed when NODE_ENV=production');
+  }
+}
 
 export const SYNTHETIC_SERVICES_SEED: readonly Omit<Service, 'verified_by' | 'verified_at'>[] = [
   {
@@ -315,6 +320,7 @@ export interface SeedResult {
 }
 
 export async function seedDatabase(db: DbClient, appEncryptionKey: string): Promise<SeedResult> {
+  assertSafeSeedEnvironment();
   for (const svc of SYNTHETIC_SERVICES_SEED) {
     await db
       .insert(services)
@@ -340,7 +346,7 @@ export async function seedDatabase(db: DbClient, appEncryptionKey: string): Prom
     }
 
     const password = randomBytes(12).toString('base64url');
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    const passwordHash = await hashSecretArgon2id(password);
     const totpSecret = generateSecret();
     const totpSecretEnc = encryptAes256Gcm(totpSecret, appEncryptionKey);
 

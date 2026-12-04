@@ -7,17 +7,20 @@ import type {
   PassportStatusResponse,
 } from '@safe-path/shared';
 import { PASSPORT_TTL_HOURS } from '@safe-path/shared';
-import argon2 from 'argon2';
 import { eq } from 'drizzle-orm';
 import type { DbClient } from '../../db/client.js';
 import { passportEvents, passports, services } from '../../db/schema.js';
 import { generatePassportCode } from '../../lib/codes.js';
-import { constantTimeEqualHex, randomTokenBase64Url, sha256Hex } from '../../lib/crypto.js';
+import {
+  constantTimeEqualHex,
+  hashSecretArgon2id,
+  randomTokenBase64Url,
+  sha256Hex,
+  verifySecretArgon2id,
+} from '../../lib/crypto.js';
 import { assertValidPassportTransition } from './stateMachine.js';
 
-// Precomputed dummy argon2id hash used to keep verification timing uniform on unknown codes.
-const DUMMY_ARGON2_HASH =
-  '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const DUMMY_SHA256_HEX = '0'.repeat(64);
 
 export class PassportRoutingError extends Error {
   constructor() {
@@ -58,9 +61,7 @@ export async function createPassport(
   const expiresAt = new Date(now.getTime() + PASSPORT_TTL_HOURS * 60 * 60 * 1000);
   const revokeToken = randomTokenBase64Url(32);
   const revokeTokenHash = sha256Hex(revokeToken);
-  const codeWordHash = input.codeWord
-    ? await argon2.hash(input.codeWord, { type: argon2.argon2id })
-    : null;
+  const codeWordHash = input.codeWord ? await hashSecretArgon2id(input.codeWord) : null;
   const makeCode = deps.codeGenerator ?? (() => generatePassportCode());
 
   const maxAttempts = 5;
@@ -121,14 +122,6 @@ export async function createPassport(
   throw new Error('Exhausted unique passport code generation retries');
 }
 
-async function safeVerifyArgon2(hash: string | null, secret: string): Promise<boolean> {
-  try {
-    return await argon2.verify(hash ?? DUMMY_ARGON2_HASH, secret);
-  } catch {
-    return false;
-  }
-}
-
 export async function checkPassportStatus(
   db: DbClient,
   input: PassportStatusRequest,
@@ -145,9 +138,10 @@ export async function checkPassportStatus(
   let authorized = false;
   if (input.revokeToken) {
     const candidateHash = sha256Hex(input.revokeToken);
-    authorized = row ? constantTimeEqualHex(row.revoke_token_hash, candidateHash) : false;
+    const matches = constantTimeEqualHex(row?.revoke_token_hash ?? DUMMY_SHA256_HEX, candidateHash);
+    authorized = Boolean(row && matches);
   } else if (input.codeWord) {
-    const verified = await safeVerifyArgon2(row?.code_word_hash ?? null, input.codeWord);
+    const verified = await verifySecretArgon2id(row?.code_word_hash ?? null, input.codeWord);
     authorized = Boolean(row?.code_word_hash && verified);
   }
 
@@ -210,8 +204,9 @@ export async function revokePassport(
   const rows = await db.select().from(passports).where(eq(passports.id, id)).limit(1);
   const row = rows[0];
   const candidateHash = sha256Hex(revokeToken);
+  const matches = constantTimeEqualHex(row?.revoke_token_hash ?? DUMMY_SHA256_HEX, candidateHash);
 
-  if (!row || !constantTimeEqualHex(row.revoke_token_hash, candidateHash)) {
+  if (!row || !matches) {
     return null;
   }
 

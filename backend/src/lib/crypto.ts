@@ -5,9 +5,32 @@ import {
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto';
+import argon2 from 'argon2';
 
 const IV_LENGTH_BYTES = 12;
 const AUTH_TAG_LENGTH_BYTES = 16;
+
+export const ARGON2ID_OPTIONS = {
+  type: argon2.argon2id,
+  memoryCost: 65536,
+  timeCost: 3,
+  parallelism: 4,
+} as const;
+
+export const DUMMY_ARGON2ID_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+export async function hashSecretArgon2id(secret: string): Promise<string> {
+  return argon2.hash(secret, ARGON2ID_OPTIONS);
+}
+
+export async function verifySecretArgon2id(hash: string | null, secret: string): Promise<boolean> {
+  try {
+    return await argon2.verify(hash ?? DUMMY_ARGON2ID_HASH, secret);
+  } catch {
+    return false;
+  }
+}
 
 export function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');

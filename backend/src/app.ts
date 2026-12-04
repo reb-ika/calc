@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import type pino from 'pino';
 import type { DbClient } from './db/client.js';
 import type { AppEnv } from './env.js';
 import type { LlmProvider } from './lib/llm/provider.js';
@@ -39,12 +40,19 @@ export interface BuildAppOptions {
   llmProvider?: LlmProvider;
   passportRoutes?: PassportRouteOptions;
   staffAuthRoutes?: StaffAuthRouteOptions;
+  loggerStream?: pino.DestinationStream;
+  enableRequestLogging?: boolean;
 }
 
 export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
+  const loggerBase = buildLoggerOptions(env.LOG_LEVEL);
+  const loggerConfig = options.loggerStream
+    ? { ...loggerBase, stream: options.loggerStream }
+    : loggerBase;
+
   const app = Fastify({
-    logger: buildLoggerOptions(env.LOG_LEVEL),
-    logController: new SilentRequestLogController(),
+    logger: loggerConfig,
+    ...(options.enableRequestLogging ? {} : { logController: new SilentRequestLogController() }),
     genReqId: () => randomUUID(),
     bodyLimit: 64 * 1024,
   });

@@ -1,9 +1,10 @@
 // OWNER: Jemmy | TASK: A6 | STATUS: implemented (synthetic seed only)
 import { loadEnv } from '../backend/src/env.js';
 import { createDbClient, runMigrations } from '../backend/src/db/client.js';
-import { seedDatabase } from '../backend/src/db/seed/index.js';
+import { assertSafeSeedEnvironment, seedDatabase } from '../backend/src/db/seed/index.js';
 
 async function main(): Promise<void> {
+  assertSafeSeedEnvironment();
   const env = loadEnv();
   const { db, pool } = createDbClient(env.DATABASE_URL);
 

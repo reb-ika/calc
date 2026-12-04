@@ -222,7 +222,7 @@ describe('passports module', () => {
       db: dbCtx.db,
       passportRoutes: {
         codeGenerator: () => {
-          const val = codes[idx] ?? 'CCC444';
+          const val = codes.at(idx) ?? 'CCC444';
           idx += 1;
           return val;
         },

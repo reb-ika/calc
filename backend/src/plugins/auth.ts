@@ -56,14 +56,42 @@ function isOriginAllowed(origin: string | undefined, allowedOrigins: readonly st
   return allowedOrigins.includes(origin);
 }
 
+function readHeaderValue(
+  headers: FastifyRequest['headers'],
+  targetName: string,
+): string | undefined {
+  const lowerTarget = targetName.toLowerCase();
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() === lowerTarget) {
+      return typeof value === 'string' ? value : undefined;
+    }
+  }
+  return undefined;
+}
+
+function readCookieValue(
+  cookies: FastifyRequest['cookies'] | undefined,
+  cookieName: string,
+): string | undefined {
+  if (!cookies) {
+    return undefined;
+  }
+  for (const [name, value] of Object.entries(cookies)) {
+    if (name === cookieName && typeof value === 'string') {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 export function createCsrfGuard(env: AppEnv) {
   return async function csrfGuard(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     const origin = request.headers.origin;
-    const csrfHeader = request.headers[STAFF_CSRF_HEADER];
+    const csrfHeader = readHeaderValue(request.headers, STAFF_CSRF_HEADER);
 
     if (
       !isOriginAllowed(origin, env.CORS_ORIGINS) ||
-      typeof csrfHeader !== 'string' ||
+      !csrfHeader ||
       csrfHeader.trim().length === 0
     ) {
       const errBody: ApiError = {
@@ -92,10 +120,10 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
   return async function staffGuard(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     if (requireCsrf) {
       const origin = request.headers.origin;
-      const csrfHeader = request.headers[STAFF_CSRF_HEADER];
+      const csrfHeader = readHeaderValue(request.headers, STAFF_CSRF_HEADER);
       if (
         !isOriginAllowed(origin, env.CORS_ORIGINS) ||
-        typeof csrfHeader !== 'string' ||
+        !csrfHeader ||
         csrfHeader.trim().length === 0
       ) {
         const errBody: ApiError = {
@@ -108,8 +136,8 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
       }
     }
 
-    const rawToken = request.cookies?.[STAFF_SESSION_COOKIE_NAME];
-    if (!rawToken || typeof rawToken !== 'string') {
+    const rawToken = readCookieValue(request.cookies, STAFF_SESSION_COOKIE_NAME);
+    if (!rawToken) {
       const errBody: ApiError = {
         error: {
           code: 'UNAUTHORIZED',

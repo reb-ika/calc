@@ -1,14 +1,15 @@
 import type { StaffProfile, StaffRole } from '@safe-path/shared';
-import argon2 from 'argon2';
 import { eq } from 'drizzle-orm';
 import { verify as verifyTotp } from 'otplib';
 import type { DbClient } from '../../db/client.js';
 import { sessions, staffUsers } from '../../db/schema.js';
-import { decryptAes256Gcm, randomTokenBase64Url, sha256Hex } from '../../lib/crypto.js';
+import {
+  decryptAes256Gcm,
+  randomTokenBase64Url,
+  sha256Hex,
+  verifySecretArgon2id,
+} from '../../lib/crypto.js';
 import { writeAuditLog } from '../audit/service.js';
-
-const DUMMY_ARGON2_HASH =
-  '$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 export const PRE_MFA_TTL_MS = 10 * 60 * 1000;
 export const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
@@ -35,14 +36,6 @@ function computeLockoutDurationMs(failedAttempts: number): number {
   return Math.min(MAX_LOCKOUT_MS, BASE_LOCKOUT_MS * 2 ** exponent);
 }
 
-async function safeVerifyPassword(hash: string | null, password: string): Promise<boolean> {
-  try {
-    return await argon2.verify(hash ?? DUMMY_ARGON2_HASH, password);
-  } catch {
-    return false;
-  }
-}
-
 export async function loginStaff(
   db: DbClient,
   email: string,
@@ -58,7 +51,7 @@ export async function loginStaff(
 
   const user = rows[0];
   if (!user) {
-    await safeVerifyPassword(null, password);
+    await verifySecretArgon2id(null, password);
     await writeAuditLog(db, {
       actorStaffId: null,
       action: 'auth.login.failed',
@@ -70,7 +63,7 @@ export async function loginStaff(
   }
 
   if (user.locked_until && user.locked_until.getTime() > now.getTime()) {
-    await safeVerifyPassword(null, password);
+    await verifySecretArgon2id(null, password);
     await writeAuditLog(db, {
       actorStaffId: user.id,
       action: 'auth.login.locked',
@@ -81,7 +74,7 @@ export async function loginStaff(
     throw new AccountLockedError();
   }
 
-  const passwordValid = await safeVerifyPassword(user.password_hash, password);
+  const passwordValid = await verifySecretArgon2id(user.password_hash, password);
   if (!passwordValid) {
     const nextAttempts = user.failed_attempts + 1;
     const lockedUntil =

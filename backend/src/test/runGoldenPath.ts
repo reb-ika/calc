@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { STAFF_CSRF_HEADER } from '@safe-path/shared';
-import argon2 from 'argon2';
 import { eq } from 'drizzle-orm';
 import { generate as generateTotp, generateSecret } from 'otplib';
 import { buildApp } from '../app.js';
@@ -10,7 +9,7 @@ import { createDbClient, runMigrations } from '../db/client.js';
 import { passports, staffUsers } from '../db/schema.js';
 import { seedDatabase } from '../db/seed/index.js';
 import { parseEnv } from '../env.js';
-import { encryptAes256Gcm } from '../lib/crypto.js';
+import { encryptAes256Gcm, hashSecretArgon2id } from '../lib/crypto.js';
 
 export async function runGoldenPathCli(): Promise<void> {
   const dbUrl =
@@ -45,7 +44,7 @@ export async function runGoldenPathCli(): Promise<void> {
       email: tempEmail,
       role: 'nurse',
       service_id: 'svc-synth-002',
-      password_hash: await argon2.hash(tempPassword, { type: argon2.argon2id }),
+      password_hash: await hashSecretArgon2id(tempPassword),
       totp_secret_enc: encryptAes256Gcm(tempTotpSecret, appKey),
     })
     .returning();
