@@ -29,8 +29,10 @@ export interface LocalizedPictureCard {
   title: string;
   body: string;
   steps: string[];
+  closing: string | null;
   audioFile: string | null;
   reviewStatus: 'draft' | 'reviewed';
+  translationSource?: string | undefined;
   lengthTier: '1min' | '5min' | 'full';
   fallbackLanguage: Language | null;
 }
@@ -78,7 +80,9 @@ export function localizePictureCard(card: PictureCard, lang: Language): Localize
   const title = resolveLangString(card.title, lang, status);
   const body = resolveLangString(card.body, lang, status);
   const steps = (card.steps ?? []).map((s) => resolveLangString(s.text, lang, status).text);
+  const closing = card.closing ? resolveLangString(card.closing, lang, status).text : null;
   const audioFile = card.audio?.[lang] ?? card.audio?.en ?? null;
+  const translationSource = card.translationSource?.[lang];
   return {
     id: card.id,
     category: card.category,
@@ -86,8 +90,10 @@ export function localizePictureCard(card: PictureCard, lang: Language): Localize
     title: title.text,
     body: body.text,
     steps,
+    closing,
     audioFile,
     reviewStatus: status,
+    ...(translationSource ? { translationSource } : {}),
     lengthTier: card.lengthTier,
     fallbackLanguage: title.fallbackLanguage ?? body.fallbackLanguage,
   };

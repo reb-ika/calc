@@ -37,36 +37,38 @@ export function Audit() {
         </p>
       ) : null}
 
-      <table className="portal-table">
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Actor</th>
-            <th>Action</th>
-            <th>Object</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.length === 0 ? (
+      <div className="portal-table-wrap">
+        <table className="portal-table">
+          <thead>
             <tr>
-              <td colSpan={4}>No audit entries on this page.</td>
+              <th>Time</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Object</th>
             </tr>
-          ) : (
-            items.map((row) => (
-              <tr key={row.id}>
-                <td data-label="Time">{new Date(row.at).toLocaleString()}</td>
-                <td data-label="Actor" className="font-mono text-xs">
-                  {row.actorStaffId ?? 'anonymous'}
-                </td>
-                <td data-label="Action">{row.action}</td>
-                <td data-label="Object">
-                  {row.objectType}: {row.objectId}
-                </td>
+          </thead>
+          <tbody>
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={4}>No audit entries on this page.</td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              items.map((row) => (
+                <tr key={row.id}>
+                  <td data-label="Time">{new Date(row.at).toLocaleString()}</td>
+                  <td data-label="Actor" className="font-mono text-xs">
+                    {row.actorStaffId ?? 'anonymous'}
+                  </td>
+                  <td data-label="Action">{row.action}</td>
+                  <td data-label="Object">
+                    {row.objectType}: {row.objectId}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <div className="flex gap-2">
         <button

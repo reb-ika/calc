@@ -26,6 +26,8 @@
     "check:content": "tsx scripts/check-content.ts",
     "audio:placeholders": "tsx scripts/gen-silent-audio.ts",
     "check:audio": "tsx scripts/validate-picture-audio.ts",
+    "audio:generate": "tsx scripts/generate-audio.ts",
+    "audio:check": "tsx scripts/audio-check.ts",
     "smoke:picture": "tsx scripts/smoke-picture-audio.ts",
     "content:export-csv": "tsx scripts/translation-csv.ts export",
     "content:import-csv": "tsx scripts/translation-csv.ts import",

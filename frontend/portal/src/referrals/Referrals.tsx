@@ -1,6 +1,7 @@
 import type { ReferralResponse, Service, StaffIntakeItem, StaffProfile } from '@safe-path/shared';
 import { Badge, Button, Card, Eyebrow } from '@safe-path/ui';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { toServiceFallbackList } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
@@ -15,6 +16,12 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
   const roleConfig = ROLE_DESK_CONFIG[staff.role];
 
   const loadData = useCallback(async () => {
+    if (staff.id.startsWith('demo-')) {
+      const otherServices = toServiceFallbackList().filter((s) => s.id !== staff.serviceId);
+      setServices(otherServices);
+      setToServiceId((prev) => prev || otherServices[0]?.id || '');
+      return;
+    }
     try {
       const [refRes, intakeRes, svcRes] = await Promise.all([
         portalApi.listReferrals(),
@@ -38,7 +45,7 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
     } catch (err) {
       setError(err instanceof PortalApiError ? err.message : 'Failed to load referrals');
     }
-  }, [staff.serviceId, roleConfig.referrals.recommendedTypes]);
+  }, [staff.id, staff.serviceId, roleConfig.referrals.recommendedTypes]);
 
   useEffect(() => {
     void loadData();
@@ -78,12 +85,12 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
         <p className="mt-2 text-muted">{roleConfig.referrals.subtitle}</p>
       </header>
 
-      <Card className="max-w-xl bg-white">
-        <form className="grid gap-3" onSubmit={(e) => void handleCreate(e)}>
-          <label className="grid gap-1">
-            Active passport
+      <Card className="org-portal-card max-w-xl bg-white p-5">
+        <form className="grid min-w-0 gap-4" onSubmit={(e) => void handleCreate(e)}>
+          <label className="grid min-w-0 gap-1.5">
+            <span>Active passport</span>
             <select
-              className="min-h-tap border border-border bg-surface px-3"
+              className="org-input"
               value={passportId}
               onChange={(e) => setPassportId(e.target.value)}
             >
@@ -98,10 +105,10 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
               )}
             </select>
           </label>
-          <label className="grid gap-1">
-            Target partner organization
+          <label className="grid min-w-0 gap-1.5">
+            <span>Target partner organization</span>
             <select
-              className="min-h-tap border border-border bg-surface px-3"
+              className="org-input"
               value={toServiceId}
               onChange={(e) => setToServiceId(e.target.value)}
             >
@@ -137,75 +144,77 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
         </p>
       ) : null}
 
-      <table className="portal-table">
-        <thead>
-          <tr>
-            <th>Referral ID</th>
-            <th>Passport</th>
-            <th>From</th>
-            <th>To</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {referrals.length === 0 ? (
+      <div className="portal-table-wrap">
+        <table className="portal-table">
+          <thead>
             <tr>
-              <td colSpan={6}>No referrals yet for {staff.serviceId}.</td>
+              <th>Referral ID</th>
+              <th>Passport</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
-          ) : (
-            referrals.map((row) => {
-              const canAct = staff.role === 'admin' || row.toServiceId === staff.serviceId;
-              return (
-                <tr key={row.id}>
-                  <td data-label="Referral ID" className="font-mono text-xs">
-                    {row.id.slice(0, 8)}
-                  </td>
-                  <td data-label="Passport" className="font-mono text-xs">
-                    {row.passportId.slice(0, 8)}
-                  </td>
-                  <td data-label="From">{row.fromServiceId}</td>
-                  <td data-label="To">{row.toServiceId}</td>
-                  <td data-label="Status">
-                    <Badge tone={row.status === 'declined' ? 'warning' : 'info'}>
-                      {row.status}
-                    </Badge>
-                  </td>
-                  <td data-label="Actions" className="flex flex-wrap gap-2">
-                    {canAct && row.status === 'pending' && (
-                      <>
+          </thead>
+          <tbody>
+            {referrals.length === 0 ? (
+              <tr>
+                <td colSpan={6}>No referrals yet for {staff.serviceId}.</td>
+              </tr>
+            ) : (
+              referrals.map((row) => {
+                const canAct = staff.role === 'admin' || row.toServiceId === staff.serviceId;
+                return (
+                  <tr key={row.id}>
+                    <td data-label="Referral ID" className="font-mono text-xs">
+                      {row.id.slice(0, 8)}
+                    </td>
+                    <td data-label="Passport" className="font-mono text-xs">
+                      {row.passportId.slice(0, 8)}
+                    </td>
+                    <td data-label="From">{row.fromServiceId}</td>
+                    <td data-label="To">{row.toServiceId}</td>
+                    <td data-label="Status">
+                      <Badge tone={row.status === 'declined' ? 'warning' : 'info'}>
+                        {row.status}
+                      </Badge>
+                    </td>
+                    <td data-label="Actions" className="flex flex-wrap gap-2">
+                      {canAct && row.status === 'pending' && (
+                        <>
+                          <button
+                            type="button"
+                            className="border border-border px-2 py-1 text-sm"
+                            onClick={() => void handleUpdate(row.id, 'accepted')}
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="border border-border px-2 py-1 text-sm"
+                            onClick={() => void handleUpdate(row.id, 'declined')}
+                          >
+                            Decline
+                          </button>
+                        </>
+                      )}
+                      {canAct && row.status === 'accepted' && (
                         <button
                           type="button"
                           className="border border-border px-2 py-1 text-sm"
-                          onClick={() => void handleUpdate(row.id, 'accepted')}
+                          onClick={() => void handleUpdate(row.id, 'completed')}
                         >
-                          Accept
+                          Mark completed
                         </button>
-                        <button
-                          type="button"
-                          className="border border-border px-2 py-1 text-sm"
-                          onClick={() => void handleUpdate(row.id, 'declined')}
-                        >
-                          Decline
-                        </button>
-                      </>
-                    )}
-                    {canAct && row.status === 'accepted' && (
-                      <button
-                        type="button"
-                        className="border border-border px-2 py-1 text-sm"
-                        onClick={() => void handleUpdate(row.id, 'completed')}
-                      >
-                        Mark completed
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

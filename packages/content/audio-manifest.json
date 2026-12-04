@@ -25,10 +25,12 @@
   },
   {
     "cardId": "card-danger-now",
+    "segmentId": "summary",
     "lang": "am",
-    "file": "am/card-danger-now_am.mp3",
-    "durationSec": 5,
-    "transcript": "[DRAFT TRANSCRIPT] Move to a room with an exit or near a trusted neighbor if it is safe to leave.",
+    "file": "am/card-danger-now_summary_am.mp3",
+    "durationSec": 6,
+    "transcript": "ደህንነቱ የተጠበቀ ከሆነ መውጫ ወዳለው ክፍል ወይም ወደ ታማኝ ጎረቤት ይሂዱ።",
+    "source": "tts",
     "reviewStatus": "draft"
   },
   {
@@ -41,10 +43,12 @@
   },
   {
     "cardId": "card-need-doctor",
+    "segmentId": "summary",
     "lang": "am",
-    "file": "am/card-need-doctor_am.mp3",
-    "durationSec": 6,
-    "transcript": "[DRAFT TRANSCRIPT] Free confidential medical care is available at hospital One-Stop Centers within 72 hours.",
+    "file": "am/card-need-doctor_summary_am.mp3",
+    "durationSec": 7,
+    "transcript": "በሆስፒታል የአንድ መስኮት ማዕከላት ነፃ እና ሚስጥራዊ ሕክምና፣ መድኃኒት እና ምክር ይገኛል።",
+    "source": "tts",
     "reviewStatus": "draft"
   },
   {
@@ -133,6 +137,186 @@
     "file": "en/card-your-rights_en.mp3",
     "durationSec": 5,
     "transcript": "You have the right to confidential medical treatment without being forced to file a police report first.",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-danger-now",
+    "segmentId": "title",
+    "lang": "am",
+    "file": "am/card-danger-now_title_am.mp3",
+    "durationSec": 2,
+    "transcript": "አሁን አደጋ ላይ ነዎት?",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-danger-now",
+    "segmentId": "step-1",
+    "lang": "am",
+    "file": "am/card-danger-now_step-1_am.mp3",
+    "durationSec": 8,
+    "transcript": "ማውራት የሚቻል ከሆነ በነፃ መስመር 7711 ወይም ለፖሊስ 991 ይደውሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-danger-now",
+    "segmentId": "step-2",
+    "lang": "am",
+    "file": "am/card-danger-now_step-2_am.mp3",
+    "durationSec": 3,
+    "transcript": "ስልክዎን እና አስፈላጊ ሰነዶችን በቅርብ ያድርጉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-danger-now",
+    "segmentId": "closing",
+    "lang": "am",
+    "file": "am/card-danger-now_closing_am.mp3",
+    "durationSec": 4,
+    "transcript": "ደህንነትዎ ይቀድማል። እርዳታው ነፃ እና ሚስጥራዊ ነው።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-need-doctor",
+    "segmentId": "title",
+    "lang": "am",
+    "file": "am/card-need-doctor_title_am.mp3",
+    "durationSec": 3,
+    "transcript": "በ72 ሰዓት ውስጥ የሕክምና እርዳታ",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-need-doctor",
+    "segmentId": "step-1",
+    "lang": "am",
+    "file": "am/card-need-doctor_step-1_am.mp3",
+    "durationSec": 6,
+    "transcript": "የሕክምና ምርመራ ከፈለጉ፣ ከመታጠብዎ ወይም ልብስ ከመቀየርዎ በፊት ትንሽ ይቆዩ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-need-doctor",
+    "segmentId": "step-2",
+    "lang": "am",
+    "file": "am/card-need-doctor_step-2_am.mp3",
+    "durationSec": 8,
+    "transcript": "ወደ መንግሥት ሆስፒታል አንድ መስኮት ማዕከል ይሂዱ ወይም አቅራቢያውን ለማወቅ 7711 ይደውሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-need-doctor",
+    "segmentId": "closing",
+    "lang": "am",
+    "file": "am/card-need-doctor_closing_am.mp3",
+    "durationSec": 3,
+    "transcript": "በአክብሮት እና በሚስጥር የሕክምና እንክብካቤ ያገኛሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-legal-help",
+    "segmentId": "title",
+    "lang": "am",
+    "file": "am/card-legal-help_title_am.mp3",
+    "durationSec": 2,
+    "transcript": "ነፃ የሕግ ምክር",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-legal-help",
+    "segmentId": "summary",
+    "lang": "am",
+    "file": "am/card-legal-help_summary_am.mp3",
+    "durationSec": 7,
+    "transcript": "EWLA በመላው ኢትዮጵያ ለሴቶች እና ልጃገረዶች ነፃ እና ሚስጥራዊ የሕግ ምክር ይሰጣል።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-legal-help",
+    "segmentId": "step-1",
+    "lang": "am",
+    "file": "am/card-legal-help_step-1_am.mp3",
+    "durationSec": 12,
+    "transcript": "በነፃ መስመር 7711 ወይም በEWLA +251 11 550 8394 ይደውሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-legal-help",
+    "segmentId": "step-2",
+    "lang": "am",
+    "file": "am/card-legal-help_step-2_am.mp3",
+    "durationSec": 4,
+    "transcript": "መደበኛ ሪፖርት ማቅረብ አለማቅረብዎን የሚወስኑት እርስዎ ነዎት።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-legal-help",
+    "segmentId": "closing",
+    "lang": "am",
+    "file": "am/card-legal-help_closing_am.mp3",
+    "durationSec": 4,
+    "transcript": "ከሕግ ባለሙያ ጋር ማውራት ምንም እርምጃ እንዲወስዱ አያስገድድዎትም።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-safe-place",
+    "segmentId": "title",
+    "lang": "am",
+    "file": "am/card-safe-place_title_am.mp3",
+    "durationSec": 2,
+    "transcript": "ደህንነቱ የተጠበቀ ማረፊያ ማግኘት",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-safe-place",
+    "segmentId": "summary",
+    "lang": "am",
+    "file": "am/card-safe-place_summary_am.mp3",
+    "durationSec": 6,
+    "transcript": "በአዲስ አበባ፣ አዳማ፣ ሀዋሳ እና ክልሎች ደህንነታቸው የተጠበቀ ጊዜያዊ መጠለያዎች አሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-safe-place",
+    "segmentId": "step-1",
+    "lang": "am",
+    "file": "am/card-safe-place_step-1_am.mp3",
+    "durationSec": 5,
+    "transcript": "በአካባቢዎ መጠለያ ለማግኘት ወደ 7711 ይደውሉ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-safe-place",
+    "segmentId": "step-2",
+    "lang": "am",
+    "file": "am/card-safe-place_step-2_am.mp3",
+    "durationSec": 6,
+    "transcript": "መውሰድ የሚያስችል ከሆነ ብቻ መታወቂያ ወይም የልጆች ወረቀት ይዘው ይውጡ።",
+    "source": "tts",
+    "reviewStatus": "draft"
+  },
+  {
+    "cardId": "card-safe-place",
+    "segmentId": "closing",
+    "lang": "am",
+    "file": "am/card-safe-place_closing_am.mp3",
+    "durationSec": 3,
+    "transcript": "መጠለያዎች እርስዎን እና ልጆችዎን በሚስጥር ይቀበላሉ።",
+    "source": "tts",
     "reviewStatus": "draft"
   }
 ]

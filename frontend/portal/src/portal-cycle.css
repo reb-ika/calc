@@ -34,11 +34,26 @@
   min-height: 100vh;
   background: var(--c-bg);
   color: var(--c-text);
+  overflow-x: hidden;
   font-family:
     Inter,
     system-ui,
     -apple-system,
     sans-serif;
+}
+
+.org-portal-shell,
+.org-portal-shell *,
+.org-portal-shell *::before,
+.org-portal-shell *::after {
+  box-sizing: border-box;
+}
+
+.org-portal-shell label {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text);
 }
 
 .org-portal-shell button {
@@ -71,13 +86,27 @@
   border-radius: 999px;
 }
 
-.org-portal-shell input,
+.org-portal-shell input:not([type='checkbox']):not([type='radio']),
 .org-portal-shell select,
 .org-portal-shell textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
   background: var(--c-card);
   color: var(--c-text);
-  border-color: var(--c-border);
+  border: 1px solid var(--c-border);
   border-radius: 10px;
+  font: inherit;
+}
+
+.org-portal-shell input:focus,
+.org-portal-shell select:focus,
+.org-portal-shell textarea:focus {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
 }
 
 .org-portal-layout {
@@ -104,18 +133,83 @@
 }
 
 .org-portal-main {
-  padding: 28px clamp(18px, 3vw, 40px) 48px;
-  max-width: 1180px;
+  min-width: 0;
+  padding: 28px clamp(16px, 3vw, 38px) 48px;
+  max-width: 1120px;
   width: 100%;
   margin: 0 auto;
 }
 
 .org-portal-card {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(28, 38, 30, 0.04);
+}
+
+.org-kpi-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.org-btn-secondary {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-tile);
+  color: var(--c-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.org-btn-secondary:hover:not(:disabled) {
+  background: var(--c-tile-hover);
+}
+
+.org-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.org-pass-wrap input {
+  padding-right: 44px;
+}
+
+.org-pass-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.org-pass-eye:hover {
+  color: var(--c-text);
+}
+
+.portal-table-wrap {
+  width: 100%;
+  overflow-x: auto;
   background: var(--c-card);
   border: 1px solid var(--c-border);
   border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 2px 10px rgba(28, 38, 30, 0.04);
 }
 
 .org-nav-pill {
@@ -174,31 +268,6 @@
   font-weight: 600;
   cursor: pointer;
 }
-
-.annual-plan-card {
-  display: grid;
-  gap: 0.7rem;
-  margin-top: 0.7rem;
-  padding: 1rem;
-  border: 1px solid #b8d8cc;
-  border-top: 4px solid #1b4332;
-  border-radius: 14px;
-  background: #f5fbf7;
-  color: #1c261e;
-}
-.annual-plan-card h2 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 1.3rem; }
-.annual-plan-card p { margin: 0; color: #44574a; font-size: .9rem; line-height: 1.5; }
-.annual-plan-card small { color: #6c7268; font-size: .72rem; }
-.annual-plan-kicker { color: #1b4332; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
-.annual-plan-badge { border-radius: 999px; background: #dcefe5; color: #1b4332; padding: .25rem .55rem; font-size: .7rem; font-weight: 700; }
-.annual-plan-card label { color: #44574a; }
-.annual-plan-card input { min-height: 42px; border: 1px solid #b8d8cc; border-radius: 8px; background: #fff; padding: 0 .7rem; color: #1c261e; }
-.annual-plan-card select { min-height: 42px; border: 1px solid #b8d8cc; border-radius: 8px; background: #fff; padding: 0 .7rem; color: #1c261e; }
-.annual-plan-price { display: grid; gap: .15rem; border-radius: 10px; background: #1b4332; padding: .7rem; color: #fff; }
-.annual-plan-price strong { font-size: 1.25rem; }
-.annual-plan-price span { color: #dcefe5; font-size: .72rem; }
-.annual-plan-cta { min-height: 44px; border: 1px solid #1b4332; border-radius: 8px; background: #fff; color: #1b4332; font-weight: 700; }
-.annual-plan-cta:hover { background: #eaf4f0; }
 
 .org-btn-primary:hover:not(:disabled) {
   background: var(--c-primary-hover);

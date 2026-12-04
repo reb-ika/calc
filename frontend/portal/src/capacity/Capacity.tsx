@@ -1,6 +1,7 @@
 import type { CapacityStatus, Service, StaffProfile } from '@safe-path/shared';
 import { Badge, Card, Eyebrow } from '@safe-path/ui';
 import { useEffect, useState } from 'react';
+import { toServiceFallbackList } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
@@ -31,17 +32,30 @@ export function Capacity({ staff }: { staff: StaffProfile }) {
   const roleConfig = ROLE_DESK_CONFIG[staff.role];
 
   useEffect(() => {
+    if (staff.id.startsWith('demo-')) {
+      const localSvc =
+        toServiceFallbackList().find((s) => s.id === staff.serviceId) ??
+        toServiceFallbackList()[0] ??
+        null;
+      setService(localSvc);
+      return;
+    }
     portalApi
       .getServiceById(staff.serviceId)
       .then((res) => setService(res.service))
       .catch((err) =>
         setError(err instanceof PortalApiError ? err.message : 'Unable to load service status'),
       );
-  }, [staff.serviceId]);
+  }, [staff.id, staff.serviceId]);
 
   async function changeCapacity(status: CapacityStatus) {
     setError('');
     setMessage('');
+    if (staff.id.startsWith('demo-')) {
+      setService((prev) => (prev ? { ...prev, capacity_status: status } : prev));
+      setMessage(`Updated availability to "${roleConfig.capacity.options[status].label}".`);
+      return;
+    }
     setSaving(true);
     try {
       const updated = await portalApi.updateCapacity(status);

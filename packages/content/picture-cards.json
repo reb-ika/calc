@@ -33,6 +33,12 @@
         }
       }
     ],
+    "closing": {
+      "en": "Take your time. You are in control here.",
+      "am": "[DRAFT TRANSLATION NEEDED] Take your time. You are in control here.",
+      "om": "[DRAFT TRANSLATION NEEDED] Take your time. You are in control here.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Take your time. You are in control here."
+    },
     "audio": {
       "en": "en/card-welcome-privacy_en.mp3",
       "am": "am/card-welcome-privacy_am.mp3",
@@ -45,6 +51,12 @@
       "om": "draft",
       "ti": "draft"
     },
+    "translationSource": {
+      "en": "seed",
+      "am": "machine-translation",
+      "om": "machine-translation",
+      "ti": "machine-translation"
+    },
     "lengthTier": "1min"
   },
   {
@@ -53,13 +65,13 @@
     "iconId": "shield-alert",
     "title": {
       "en": "Are you in danger now?",
-      "am": "[DRAFT TRANSLATION NEEDED] Are you in danger now?",
+      "am": "አሁን አደጋ ላይ ነዎት?",
       "om": "[DRAFT TRANSLATION NEEDED] Are you in danger now?",
       "ti": "[DRAFT TRANSLATION NEEDED] Are you in danger now?"
     },
     "body": {
       "en": "Move to a room with an exit or near a trusted neighbor if it is safe to leave.",
-      "am": "[DRAFT TRANSLATION NEEDED] Move to a room with an exit or near a trusted neighbor if it is safe to leave.",
+      "am": "ደህንነቱ የተጠበቀ ከሆነ መውጫ ወዳለው ክፍል ወይም ወደ ታማኝ ጎረቤት ይሂዱ።",
       "om": "[DRAFT TRANSLATION NEEDED] Move to a room with an exit or near a trusted neighbor if it is safe to leave.",
       "ti": "[DRAFT TRANSLATION NEEDED] Move to a room with an exit or near a trusted neighbor if it is safe to leave."
     },
@@ -67,7 +79,7 @@
       {
         "text": {
           "en": "Call National GBV Helpline 7711 (toll-free) or Police 991 if safe to speak.",
-          "am": "[DRAFT TRANSLATION NEEDED] Call National GBV Helpline 7711 (toll-free) or Police 991 if safe to speak.",
+          "am": "ማውራት የሚቻል ከሆነ በነፃ መስመር 7711 ወይም ለፖሊስ 991 ይደውሉ።",
           "om": "[DRAFT TRANSLATION NEEDED] Call National GBV Helpline 7711 (toll-free) or Police 991 if safe to speak.",
           "ti": "[DRAFT TRANSLATION NEEDED] Call National GBV Helpline 7711 (toll-free) or Police 991 if safe to speak."
         }
@@ -75,12 +87,18 @@
       {
         "text": {
           "en": "Keep your phone and essential documents within reach.",
-          "am": "[DRAFT TRANSLATION NEEDED] Keep your phone and essential documents within reach.",
+          "am": "ስልክዎን እና አስፈላጊ ሰነዶችን በቅርብ ያድርጉ።",
           "om": "[DRAFT TRANSLATION NEEDED] Keep your phone and essential documents within reach.",
           "ti": "[DRAFT TRANSLATION NEEDED] Keep your phone and essential documents within reach."
         }
       }
     ],
+    "closing": {
+      "en": "Your safety comes first. Help is free and confidential.",
+      "am": "ደህንነትዎ ይቀድማል። እርዳታው ነፃ እና ሚስጥራዊ ነው።",
+      "om": "[DRAFT TRANSLATION NEEDED] Your safety comes first. Help is free and confidential.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Your safety comes first. Help is free and confidential."
+    },
     "audio": {
       "en": "en/card-danger-now_en.mp3",
       "am": "am/card-danger-now_am.mp3",
@@ -93,6 +111,12 @@
       "om": "draft",
       "ti": "draft"
     },
+    "translationSource": {
+      "en": "seed",
+      "am": "machine-translation",
+      "om": "machine-translation",
+      "ti": "machine-translation"
+    },
     "lengthTier": "1min"
   },
   {
@@ -101,13 +125,13 @@
     "iconId": "stethoscope",
     "title": {
       "en": "Medical care within 72 hours",
-      "am": "[DRAFT TRANSLATION NEEDED] Medical care within 72 hours",
+      "am": "በ72 ሰዓት ውስጥ የሕክምና እርዳታ",
       "om": "[DRAFT TRANSLATION NEEDED] Medical care within 72 hours",
       "ti": "[DRAFT TRANSLATION NEEDED] Medical care within 72 hours"
     },
     "body": {
       "en": "Free confidential medical care (PEP, emergency care, counseling) is available at hospital One-Stop Centers.",
-      "am": "[DRAFT TRANSLATION NEEDED] Free confidential medical care (PEP, emergency care, counseling) is available at hospital One-Stop Centers.",
+      "am": "በሆስፒታል የአንድ መስኮት ማዕከላት ነፃ እና ሚስጥራዊ ሕክምና፣ መድኃኒት እና ምክር ይገኛል።",
       "om": "[DRAFT TRANSLATION NEEDED] Free confidential medical care (PEP, emergency care, counseling) is available at hospital One-Stop Centers.",
       "ti": "[DRAFT TRANSLATION NEEDED] Free confidential medical care (PEP, emergency care, counseling) is available at hospital One-Stop Centers."
     },
@@ -115,7 +139,7 @@
       {
         "text": {
           "en": "If safe, pause before washing or changing clothes if you want a medical exam.",
-          "am": "[DRAFT TRANSLATION NEEDED] If safe, pause before washing or changing clothes if you want a medical exam.",
+          "am": "የሕክምና ምርመራ ከፈለጉ፣ ከመታጠብዎ ወይም ልብስ ከመቀየርዎ በፊት ትንሽ ይቆዩ።",
           "om": "[DRAFT TRANSLATION NEEDED] If safe, pause before washing or changing clothes if you want a medical exam.",
           "ti": "[DRAFT TRANSLATION NEEDED] If safe, pause before washing or changing clothes if you want a medical exam."
         }
@@ -123,12 +147,18 @@
       {
         "text": {
           "en": "Go to a public hospital One-Stop Center or call 7711 to locate the closest clinic.",
-          "am": "[DRAFT TRANSLATION NEEDED] Go to a public hospital One-Stop Center or call 7711 to locate the closest clinic.",
+          "am": "ወደ መንግሥት ሆስፒታል አንድ መስኮት ማዕከል ይሂዱ ወይም አቅራቢያውን ለማወቅ 7711 ይደውሉ።",
           "om": "[DRAFT TRANSLATION NEEDED] Go to a public hospital One-Stop Center or call 7711 to locate the closest clinic.",
           "ti": "[DRAFT TRANSLATION NEEDED] Go to a public hospital One-Stop Center or call 7711 to locate the closest clinic."
         }
       }
     ],
+    "closing": {
+      "en": "You will be cared for with kindness and privacy.",
+      "am": "በአክብሮት እና በሚስጥር የሕክምና እንክብካቤ ያገኛሉ።",
+      "om": "[DRAFT TRANSLATION NEEDED] You will be cared for with kindness and privacy.",
+      "ti": "[DRAFT TRANSLATION NEEDED] You will be cared for with kindness and privacy."
+    },
     "audio": {
       "en": "en/card-need-doctor_en.mp3",
       "am": "am/card-need-doctor_am.mp3",
@@ -141,6 +171,12 @@
       "om": "draft",
       "ti": "draft"
     },
+    "translationSource": {
+      "en": "seed",
+      "am": "machine-translation",
+      "om": "machine-translation",
+      "ti": "machine-translation"
+    },
     "lengthTier": "1min"
   },
   {
@@ -149,13 +185,13 @@
     "iconId": "scale",
     "title": {
       "en": "Free legal guidance",
-      "am": "[DRAFT TRANSLATION NEEDED] Free legal guidance",
+      "am": "ነፃ የሕግ ምክር",
       "om": "[DRAFT TRANSLATION NEEDED] Free legal guidance",
       "ti": "[DRAFT TRANSLATION NEEDED] Free legal guidance"
     },
     "body": {
       "en": "EWLA provides free, confidential legal advice and support for women and girls across Ethiopia.",
-      "am": "[DRAFT TRANSLATION NEEDED] EWLA provides free, confidential legal advice and support for women and girls across Ethiopia.",
+      "am": "EWLA በመላው ኢትዮጵያ ለሴቶች እና ልጃገረዶች ነፃ እና ሚስጥራዊ የሕግ ምክር ይሰጣል።",
       "om": "[DRAFT TRANSLATION NEEDED] EWLA provides free, confidential legal advice and support for women and girls across Ethiopia.",
       "ti": "[DRAFT TRANSLATION NEEDED] EWLA provides free, confidential legal advice and support for women and girls across Ethiopia."
     },
@@ -163,7 +199,7 @@
       {
         "text": {
           "en": "Call 7711 (toll-free) or EWLA legal aid at +251 11 550 8394.",
-          "am": "[DRAFT TRANSLATION NEEDED] Call 7711 (toll-free) or EWLA legal aid at +251 11 550 8394.",
+          "am": "በነፃ መስመር 7711 ወይም በEWLA +251 11 550 8394 ይደውሉ።",
           "om": "[DRAFT TRANSLATION NEEDED] Call 7711 (toll-free) or EWLA legal aid at +251 11 550 8394.",
           "ti": "[DRAFT TRANSLATION NEEDED] Call 7711 (toll-free) or EWLA legal aid at +251 11 550 8394."
         }
@@ -171,12 +207,18 @@
       {
         "text": {
           "en": "You decide whether and when to make any formal report.",
-          "am": "[DRAFT TRANSLATION NEEDED] You decide whether and when to make any formal report.",
+          "am": "መደበኛ ሪፖርት ማቅረብ አለማቅረብዎን የሚወስኑት እርስዎ ነዎት።",
           "om": "[DRAFT TRANSLATION NEEDED] You decide whether and when to make any formal report.",
           "ti": "[DRAFT TRANSLATION NEEDED] You decide whether and when to make any formal report."
         }
       }
     ],
+    "closing": {
+      "en": "Talking with a legal advisor does not force any action.",
+      "am": "ከሕግ ባለሙያ ጋር ማውራት ምንም እርምጃ እንዲወስዱ አያስገድድዎትም።",
+      "om": "[DRAFT TRANSLATION NEEDED] Talking with a legal advisor does not force any action.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Talking with a legal advisor does not force any action."
+    },
     "audio": {
       "en": "en/card-legal-help_en.mp3",
       "am": "am/card-legal-help_am.mp3",
@@ -189,6 +231,12 @@
       "om": "draft",
       "ti": "draft"
     },
+    "translationSource": {
+      "en": "seed",
+      "am": "machine-translation",
+      "om": "machine-translation",
+      "ti": "machine-translation"
+    },
     "lengthTier": "1min"
   },
   {
@@ -197,13 +245,13 @@
     "iconId": "home",
     "title": {
       "en": "Finding a safe place",
-      "am": "[DRAFT TRANSLATION NEEDED] Finding a safe place",
+      "am": "ደህንነቱ የተጠበቀ ማረፊያ ማግኘት",
       "om": "[DRAFT TRANSLATION NEEDED] Finding a safe place",
       "ti": "[DRAFT TRANSLATION NEEDED] Finding a safe place"
     },
     "body": {
       "en": "Safe houses and temporary shelters operate in Addis Ababa, Adama, Hawassa, and regional centers.",
-      "am": "[DRAFT TRANSLATION NEEDED] Safe houses and temporary shelters operate in Addis Ababa, Adama, Hawassa, and regional centers.",
+      "am": "በአዲስ አበባ፣ አዳማ፣ ሀዋሳ እና ክልሎች ደህንነታቸው የተጠበቀ ጊዜያዊ መጠለያዎች አሉ።",
       "om": "[DRAFT TRANSLATION NEEDED] Safe houses and temporary shelters operate in Addis Ababa, Adama, Hawassa, and regional centers.",
       "ti": "[DRAFT TRANSLATION NEEDED] Safe houses and temporary shelters operate in Addis Ababa, Adama, Hawassa, and regional centers."
     },
@@ -211,7 +259,7 @@
       {
         "text": {
           "en": "Call 7711 to ask for a shelter referral in your area.",
-          "am": "[DRAFT TRANSLATION NEEDED] Call 7711 to ask for a shelter referral in your area.",
+          "am": "በአካባቢዎ መጠለያ ለማግኘት ወደ 7711 ይደውሉ።",
           "om": "[DRAFT TRANSLATION NEEDED] Call 7711 to ask for a shelter referral in your area.",
           "ti": "[DRAFT TRANSLATION NEEDED] Call 7711 to ask for a shelter referral in your area."
         }
@@ -219,12 +267,18 @@
       {
         "text": {
           "en": "Bring ID or children's documents only if it is safe to take them.",
-          "am": "[DRAFT TRANSLATION NEEDED] Bring ID or children's documents only if it is safe to take them.",
+          "am": "መውሰድ የሚያስችል ከሆነ ብቻ መታወቂያ ወይም የልጆች ወረቀት ይዘው ይውጡ።",
           "om": "[DRAFT TRANSLATION NEEDED] Bring ID or children's documents only if it is safe to take them.",
           "ti": "[DRAFT TRANSLATION NEEDED] Bring ID or children's documents only if it is safe to take them."
         }
       }
     ],
+    "closing": {
+      "en": "Shelters welcome both you and your children in privacy.",
+      "am": "መጠለያዎች እርስዎን እና ልጆችዎን በሚስጥር ይቀበላሉ።",
+      "om": "[DRAFT TRANSLATION NEEDED] Shelters welcome both you and your children in privacy.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Shelters welcome both you and your children in privacy."
+    },
     "audio": {
       "en": "en/card-safe-place_en.mp3",
       "am": "am/card-safe-place_am.mp3",
@@ -265,6 +319,12 @@
         }
       }
     ],
+    "closing": {
+      "en": "Help with transport or basic needs can be arranged confidentially.",
+      "am": "[DRAFT TRANSLATION NEEDED] Help with transport or basic needs can be arranged confidentially.",
+      "om": "[DRAFT TRANSLATION NEEDED] Help with transport or basic needs can be arranged confidentially.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Help with transport or basic needs can be arranged confidentially."
+    },
     "audio": {
       "en": "en/card-money-transport_en.mp3",
       "am": "am/card-money-transport_am.mp3",
@@ -305,6 +365,12 @@
         }
       }
     ],
+    "closing": {
+      "en": "You do not have to share your name to be heard.",
+      "am": "[DRAFT TRANSLATION NEEDED] You do not have to share your name to be heard.",
+      "om": "[DRAFT TRANSLATION NEEDED] You do not have to share your name to be heard.",
+      "ti": "[DRAFT TRANSLATION NEEDED] You do not have to share your name to be heard."
+    },
     "audio": {
       "en": "en/card-talk-someone_en.mp3",
       "am": "am/card-talk-someone_am.mp3",
@@ -353,6 +419,12 @@
         }
       }
     ],
+    "closing": {
+      "en": "Keep these verified numbers somewhere safe if you can.",
+      "am": "[DRAFT TRANSLATION NEEDED] Keep these verified numbers somewhere safe if you can.",
+      "om": "[DRAFT TRANSLATION NEEDED] Keep these verified numbers somewhere safe if you can.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Keep these verified numbers somewhere safe if you can."
+    },
     "audio": {
       "en": "en/card-hotlines_en.mp3",
       "am": "am/card-hotlines_am.mp3",
@@ -382,6 +454,12 @@
       "am": "[DRAFT TRANSLATION NEEDED] Harm is never your fault. You deserve safety, respect, and time to choose your own next step.",
       "om": "[DRAFT TRANSLATION NEEDED] Harm is never your fault. You deserve safety, respect, and time to choose your own next step.",
       "ti": "[DRAFT TRANSLATION NEEDED] Harm is never your fault. You deserve safety, respect, and time to choose your own next step."
+    },
+    "closing": {
+      "en": "You are not alone.",
+      "am": "[DRAFT TRANSLATION NEEDED] You are not alone.",
+      "om": "[DRAFT TRANSLATION NEEDED] You are not alone.",
+      "ti": "[DRAFT TRANSLATION NEEDED] You are not alone."
     },
     "audio": {
       "en": "en/card-not-your-fault_en.mp3",
@@ -413,6 +491,12 @@
       "om": "[DRAFT TRANSLATION NEEDED] Quick Exit immediately switches the screen back, but it does not erase browser history or phone logs.",
       "ti": "[DRAFT TRANSLATION NEEDED] Quick Exit immediately switches the screen back, but it does not erase browser history or phone logs."
     },
+    "closing": {
+      "en": "Use private browsing or clear device history when safe.",
+      "am": "[DRAFT TRANSLATION NEEDED] Use private browsing or clear device history when safe.",
+      "om": "[DRAFT TRANSLATION NEEDED] Use private browsing or clear device history when safe.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Use private browsing or clear device history when safe."
+    },
     "audio": {
       "en": "en/card-exit-warning_en.mp3",
       "am": "am/card-exit-warning_am.mp3",
@@ -443,6 +527,12 @@
       "om": "[DRAFT TRANSLATION NEEDED] If someone monitors your phone, avoid saving sensitive screenshots and review location sharing when safe.",
       "ti": "[DRAFT TRANSLATION NEEDED] If someone monitors your phone, avoid saving sensitive screenshots and review location sharing when safe."
     },
+    "closing": {
+      "en": "Small privacy steps can help keep you safer.",
+      "am": "[DRAFT TRANSLATION NEEDED] Small privacy steps can help keep you safer.",
+      "om": "[DRAFT TRANSLATION NEEDED] Small privacy steps can help keep you safer.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Small privacy steps can help keep you safer."
+    },
     "audio": {
       "en": "en/card-phone-safety_en.mp3",
       "am": "am/card-phone-safety_am.mp3",
@@ -472,6 +562,12 @@
       "am": "[DRAFT TRANSLATION NEEDED] You have the right to confidential medical treatment without being forced to file a police report first.",
       "om": "[DRAFT TRANSLATION NEEDED] You have the right to confidential medical treatment without being forced to file a police report first.",
       "ti": "[DRAFT TRANSLATION NEEDED] You have the right to confidential medical treatment without being forced to file a police report first."
+    },
+    "closing": {
+      "en": "Your choices and medical privacy come first.",
+      "am": "[DRAFT TRANSLATION NEEDED] Your choices and medical privacy come first.",
+      "om": "[DRAFT TRANSLATION NEEDED] Your choices and medical privacy come first.",
+      "ti": "[DRAFT TRANSLATION NEEDED] Your choices and medical privacy come first."
     },
     "audio": {
       "en": "en/card-your-rights_en.mp3",

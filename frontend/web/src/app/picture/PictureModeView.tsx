@@ -2,18 +2,26 @@ import type { LocalizedPictureCard, LocalizedPictureOption } from '@safe-path/co
 import type { AudioManifestItem, Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
 import { loadAudioManifest, loadPictureCard, loadPictureOptions } from '../../lib/pictureApi.js';
-import { AudioPlayer } from '../components/AudioPlayer.js';
+import { AudioPlayer, type AudioSegmentTrack } from '../components/AudioPlayer.js';
 import { PictureIcon } from './PictureIcons.js';
+
+function segmentLabel(segmentId: string): string {
+  if (segmentId === 'title') return 'Title';
+  if (segmentId === 'summary') return 'Summary';
+  if (segmentId === 'closing') return 'Closing';
+  if (segmentId.startsWith('step-')) return `Step ${segmentId.slice(5)}`;
+  return 'Voice guide';
+}
 
 export function PictureCardDetail({
   card,
-  audioItem,
+  audioItems,
   pictureMode,
   onBack,
   onOpenSupport,
 }: {
   card: LocalizedPictureCard;
-  audioItem: AudioManifestItem | undefined;
+  audioItems: AudioManifestItem[];
   pictureMode: boolean;
   onBack: () => void;
   onOpenSupport: () => void;
@@ -26,8 +34,17 @@ export function PictureCardDetail({
 
   const hasSteps = card.steps.length > 0;
   const activeStep = hasSteps ? card.steps[stepIdx] : null;
-  const audioSrc = card.audioFile ? `/api/v1/audio/${card.audioFile}` : null;
-  const transcript = audioItem?.transcript ?? card.body;
+  const segments: AudioSegmentTrack[] = audioItems.map((m) => ({
+    segmentId: m.segmentId ?? 'summary',
+    label: segmentLabel(m.segmentId ?? 'summary'),
+    src: `/api/v1/audio/${m.file}`,
+    transcript: m.transcript,
+    source: m.source ?? 'tts',
+    reviewStatus: m.reviewStatus,
+  }));
+  const fallbackSrc = card.audioFile ? `/api/v1/audio/${card.audioFile}` : null;
+  const primaryAudio = audioItems[0];
+  const transcript = primaryAudio?.transcript ?? card.body;
 
   return (
     <article className={`sp-pic-card-view${pictureMode ? ' minimal' : ''}`} aria-label={card.title}>
@@ -56,13 +73,17 @@ export function PictureCardDetail({
         </ol>
       )}
 
-      {card.audioFile && (
+      {(card.audioFile || segments.length > 0) && (
         <AudioPlayer
-          src={audioSrc}
+          src={fallbackSrc}
           transcript={transcript}
-          reviewStatus={audioItem?.reviewStatus ?? card.reviewStatus}
+          reviewStatus={primaryAudio?.reviewStatus ?? card.reviewStatus}
+          source={primaryAudio?.source ?? 'tts'}
+          {...(segments.length > 0 ? { segments } : {})}
         />
       )}
+
+      {card.closing && <p className="hint">{card.closing}</p>}
 
       <div className="sp-msg-actions">
         {hasSteps && stepIdx < card.steps.length - 1 && (
@@ -78,6 +99,12 @@ export function PictureCardDetail({
           Call 7711 / Support
         </button>
       </div>
+
+      {card.reviewStatus === 'draft' && (
+        <footer className="sp-pic-card-footer">
+          Draft translation: not yet reviewed by a native speaker.
+        </footer>
+      )}
     </article>
   );
 }
@@ -117,14 +144,14 @@ export function PictureModeView({
   };
 
   if (selectedCard) {
-    const audioItem =
-      manifest.find((m) => m.cardId === selectedCard.id && m.lang === language) ??
-      manifest.find((m) => m.cardId === selectedCard.id);
+    const langItems = manifest.filter((m) => m.cardId === selectedCard.id && m.lang === language);
+    const cardAudioItems =
+      langItems.length > 0 ? langItems : manifest.filter((m) => m.cardId === selectedCard.id);
     return (
       <section className="sp-pic-wrap" aria-label="Picture card detail">
         <PictureCardDetail
           card={selectedCard}
-          audioItem={audioItem}
+          audioItems={cardAudioItems}
           pictureMode={pictureMode}
           onBack={() => setSelectedCard(null)}
           onOpenSupport={onOpenSupport}

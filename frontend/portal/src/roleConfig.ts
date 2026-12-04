@@ -14,6 +14,8 @@ export interface RoleDeskConfig {
   theme: RoleDeskTheme;
   navLabels: {
     intake: string;
+    consultantDesk?: string;
+    consultants?: string;
     referrals: string;
     capacity: string;
     gaps: string;
@@ -58,6 +60,7 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
     },
     navLabels: {
       intake: 'Clinical Triage',
+      consultants: 'Volunteer Consultants',
       referrals: 'Shelter & Legal Handoffs',
       capacity: 'Ward & PEP Availability',
       gaps: 'Gaps',
@@ -127,6 +130,7 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
     },
     navLabels: {
       intake: 'Bed & Intake Requests',
+      consultants: 'Volunteer Consultants',
       referrals: 'Partner Transfers',
       capacity: 'Bed & Room Count',
       gaps: 'Gaps',
@@ -197,6 +201,7 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
     },
     navLabels: {
       intake: 'Case & Evidence Intake',
+      consultants: 'Volunteer Consultants',
       referrals: 'Court & OSC Referrals',
       capacity: 'Advocate Docket Load',
       gaps: 'Gaps',
@@ -257,9 +262,9 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
 
   counsellor: {
     role: 'counsellor',
-    portalTitle: 'Psychosocial & Trauma Care Desk',
-    roleLabel: 'Psychosocial Counsellor',
-    defaultRoute: '/intake',
+    portalTitle: 'Volunteer Consultant Desk',
+    roleLabel: 'Volunteer Consultant',
+    defaultRoute: '/consultant',
     theme: {
       accentHex: '#3f6132',
       tintBgHex: '#eef5eb',
@@ -267,8 +272,9 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
     },
     navLabels: {
       intake: 'Support Requests',
+      consultantDesk: 'Consultant Desk',
       referrals: 'Care Continuity',
-      capacity: 'Session Availability',
+      capacity: 'My Availability',
       gaps: 'Gaps',
       alerts: 'Alerts',
       audit: 'Audit',
