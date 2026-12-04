@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "test": "pnpm -r test",
+    "test:api-golden": "tsx scripts/test-api-golden.ts",
     "e2e": "playwright test",
     "check:palette": "tsx scripts/check-palette.ts",
     "check:disguise": "tsx scripts/check-disguise-bundle.ts",
@@ -47,7 +48,11 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "argon2",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "esbuild": "0.25.12"
+    }
   }
 }

@@ -1,3 +1,6 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  UssdRequestSchema,
+  UssdResponseSchema,
+  type UssdRequest,
+  type UssdResponse,
+} from '@safe-path/shared';

@@ -1,3 +1,8 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  GapsQuerySchema,
+  GapsResponseSchema,
+  GapCellSchema,
+  type GapsQuery,
+  type GapsResponse,
+  type GapCell,
+} from '@safe-path/shared';

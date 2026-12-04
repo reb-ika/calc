@@ -1,3 +1,6 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  SmsInboundRequestSchema,
+  SmsInboundResponseSchema,
+  type SmsInboundRequest,
+  type SmsInboundResponse,
+} from '@safe-path/shared';

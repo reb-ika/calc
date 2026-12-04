@@ -1,3 +1,6 @@
-// OWNER: Sosena | TASK: D7 | STATUS: stub
-
-export {};
+export {
+  AiClassifyRequestSchema,
+  AiClassifyResponseSchema,
+  type AiClassifyRequest,
+  type AiClassifyResponse,
+} from '@safe-path/shared';

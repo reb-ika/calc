@@ -1,3 +1,6 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  CapacityUpdateRequestSchema,
+  CapacityUpdateResponseSchema,
+  type CapacityUpdateRequest,
+  type CapacityUpdateResponse,
+} from '@safe-path/shared';
