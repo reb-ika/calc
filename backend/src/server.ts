@@ -1,11 +1,14 @@
 import { buildApp } from './app.js';
-import { createDbClient } from './db/client.js';
+import { createDbClient, runMigrations } from './db/client.js';
 import { loadEnv } from './env.js';
 import { startPassportExpiryWorker } from './modules/passports/expiry.js';
 
 async function start(): Promise<void> {
   const env = loadEnv();
   const { db, pool } = createDbClient(env.DATABASE_URL);
+  if (env.NODE_ENV === 'production') {
+    await runMigrations(db);
+  }
   const app = await buildApp(env, { db });
   const expiryWorker = startPassportExpiryWorker(db);
 
