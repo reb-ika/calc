@@ -106,7 +106,7 @@ export const PUBLIC_ROUTE_FIXTURES = {
   aiClassify: {
     mode: 'disabled',
     message: 'Server AI classification is disabled; use on-device rules engine.',
-    category: 'uncertain',
+    category: 'unknown',
     danger: false,
     confidence: 0,
     contentIds: [],
