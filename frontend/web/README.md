@@ -23,3 +23,16 @@
 3. Click **Exit** (or press `Esc`) to return immediately to the calendar.
 4. On the calendar, tap days `7`, `3`, `9`, `1` (or type `7391`) → opens the harmless **My Diary** decoy page where notes can be written and saved locally.
 5. Re-enter with the Protected Passcode and open **More → Reset PINs and settings** to clear both PIN hashes and re-run setup.
+
+## Picture-Only Low-Literacy Mode & Voice Prompts
+
+- **Picture Mode (`src/app/picture/PictureModeView.tsx`):** Toggle with the **Picture mode** eye icon in the protected header or view full-text voice cards under **More → Voice & support cards**. Shows 6 large icon choices and step-by-step guidance. Language choice (`am`, `om`, `ti`, `en`) lives in React memory only.
+- **Voice Prompt Player (`src/app/components/AudioPlayer.tsx`):** Zero autoplay, low-volume warning, `0.75x`/`1x` speed toggle, expandable transcript, automatic pause when switching tabs (`visibilitychange`), and immediate stop on unmount/Quick Exit.
+- **Offline Mock Mode (`VITE_MOCK_MODE`):** Set `VITE_MOCK_MODE=true` in `.env` (see root `.env.example`) to load `@safe-path/content` static JSON directly without running the backend server. Ensure `CORS_ORIGINS` includes your frontend URL when running with `backend/`.
+- **Adding Voice Recordings:** Place native speaker MP3 files in `backend/public/audio/<lang>/<cardId>_<lang>.mp3` and update `packages/content/audio-manifest.json` (`reviewStatus: "reviewed"` once verified). Run `pnpm audio:placeholders` for silent demo tracks, `pnpm check:audio` to validate JSON + audio paths, and `pnpm smoke:picture` for an end-to-end API smoke test.
+
+### What is Real vs. Draft vs. Mocked
+
+- **Real / Verified Static Guidance:** Verified Ethiopian emergency numbers (`7711` National GBV Helpline, EWLA `+251 11 550 8394`, Police `991`), PBKDF2 dual-PIN hashing, Fastify API routes (`/api/v1/picture-options`, `/api/v1/cards`, `/api/v1/audio/...`), and offline Service Worker caching (`public/sw.js`).
+- **Draft Content:** Non-English (`am`, `om`, `ti`) translations and audio manifest transcripts are seeded as `"draft"` placeholders pending native-speaker review and recording.
+- **Simulated / Placeholder Audio:** `pnpm audio:placeholders` generates tiny silent valid MP3 frames so audio controls and caching work end-to-end before studio recordings arrive.

@@ -2,6 +2,7 @@ export * from './error.js';
 export * from './health.js';
 export * from './service.js';
 export * from './passport.js';
+export * from './pictureAudio.js';
 export * from './auth.js';
 export * from './staff.js';
 export * from './ai.js';
