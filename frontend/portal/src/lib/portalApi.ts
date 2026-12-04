@@ -33,6 +33,8 @@ import {
   type StaffIntakeResponse,
 } from '@safe-path/shared';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? API_BASE_PATH).replace(/\/$/, '');
+
 export class PortalApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -55,7 +57,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...((init.headers as Record<string, string> | undefined) ?? {}),
   };
 
-  const response = await fetch(`${API_BASE_PATH}${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     method,
     credentials: 'include',
