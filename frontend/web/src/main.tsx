@@ -125,8 +125,10 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
         <div className="cycle-setup-box">
           <div className="cycle-setup-header">
             <div className="cycle-brand" style={{ padding: 0 }}>
-              <KokebLogo size={32} />
-              <h1 className="cycle-brand-name">{am ? 'ኮከብ (Kokeb)' : 'Kokeb (ኮከብ)'}</h1>
+              <KokebLogo size={42} />
+              <h1 className="cycle-brand-name" style={{ fontSize: '1.65rem' }}>
+                {am ? 'ኮከብ (Kokeb)' : 'Kokeb (ኮከብ)'}
+              </h1>
             </div>
             <button type="button" className="cycle-org-entry-btn" onClick={handleOpenOrganization}>
               Partner Portal

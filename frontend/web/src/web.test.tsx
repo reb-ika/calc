@@ -444,11 +444,16 @@ describe('@safe-path/web', () => {
     restoredSession.unmount();
   }, 20000);
 
-  it('provides a realistic personal Diary web app that creates, edits, searches & saves entries locally', () => {
+  it('provides a realistic personal Diary web app that creates, searches, toggles Night/Light mode & saves entries locally', () => {
     localStorage.clear();
     const { unmount } = render(<DiaryDecoy onBack={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'My Diary' })).toBeTruthy();
+    const mainEl = screen.getByRole('main', { name: 'Personal diary' });
+    expect(mainEl.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+    expect(mainEl.getAttribute('data-theme')).toBe('night');
+
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: 'Study session at library' },
     });
@@ -456,11 +461,15 @@ describe('@safe-path/web', () => {
       target: { value: 'Finished biology chapter and drank macchiato with friends.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
-    expect(screen.getByText(/Journal entry saved/i)).toBeTruthy();
+    expect(screen.getByText(/Entry saved to your personal diary/i)).toBeTruthy();
     unmount();
 
-    // Reopen diary and confirm entry persisted & is searchable
+    // Reopen diary, switch to Saved entries tab, and confirm entry persisted & is searchable
     render(<DiaryDecoy onBack={vi.fn()} />);
+    expect(screen.getByRole('main', { name: 'Personal diary' }).getAttribute('data-theme')).toBe(
+      'night',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Saved entries/i }));
     expect(screen.getByText('Study session at library')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search diary entries'), {
       target: { value: 'macchiato' },

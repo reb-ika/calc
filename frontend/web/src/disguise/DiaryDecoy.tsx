@@ -16,10 +16,9 @@ const DIARY_KEY = 'cycle_diary_entries_v1';
 const MOOD_OPTIONS = ['Peaceful', 'Happy', 'Reflective', 'Grateful', 'Busy', 'Tired'] as const;
 
 const WRITING_PROMPTS = [
-  'What brought a small smile or calm moment today?',
-  'Three quiet things I am grateful for this week',
-  'Goals and plans I want to keep in mind for tomorrow',
-  'A favorite book line, song, or coffee conversation',
+  'What brought a small calm moment today?',
+  'Three things I am grateful for this week',
+  'Plans I want to remember for tomorrow',
 ] as const;
 
 const DEFAULT_ENTRIES: DiaryEntry[] = [
@@ -64,6 +63,14 @@ function saveEntriesToStorage(entries: DiaryEntry[]): void {
   }
 }
 
+function getInitialTheme(): 'light' | 'night' {
+  try {
+    return localStorage.getItem('cycle_theme') === 'night' ? 'night' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
 function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
@@ -71,13 +78,13 @@ function countWords(text: string): number {
 }
 
 export function DiaryDecoy({ onBack }: { onBack: () => void }) {
+  const [theme, setTheme] = useState<'light' | 'night'>(getInitialTheme);
   const [entries, setEntries] = useState<DiaryEntry[]>(loadEntries);
+  const [activeTab, setActiveTab] = useState<'write' | 'entries' | 'read'>('write');
   const [searchQuery, setSearchQuery] = useState('');
   const [moodFilter, setMoodFilter] = useState<string>('ALL');
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(() => loadEntries()[0]?.id ?? null);
-  const [mode, setMode] = useState<'compose' | 'view'>('compose');
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -88,12 +95,21 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
   const [body, setBody] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
 
+  const toggleTheme = () => {
+    const next = theme === 'night' ? 'light' : 'night';
+    setTheme(next);
+    try {
+      localStorage.setItem('cycle_theme', next);
+    } catch {
+      // Ignore storage access errors cleanly.
+    }
+  };
+
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [...entries]
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
       .filter((entry) => {
-        if (favoritesOnly && !entry.favorite) return false;
         if (moodFilter !== 'ALL' && entry.mood !== moodFilter) return false;
         if (!q) return true;
         return (
@@ -103,27 +119,22 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
           (entry.tags ?? []).some((t) => t.toLowerCase().includes(q))
         );
       });
-  }, [entries, searchQuery, moodFilter, favoritesOnly]);
-
-  const totalWords = useMemo(
-    () => entries.reduce((sum, entry) => sum + countWords(entry.body), 0),
-    [entries],
-  );
+  }, [entries, searchQuery, moodFilter]);
 
   const selectedEntry = useMemo(
     () => entries.find((entry) => entry.id === selectedId) ?? null,
     [entries, selectedId],
   );
 
-  const resetComposer = () => {
+  const startNewEntry = () => {
     setEditingId(null);
     setEntryDate(todayIso);
     setTitle('');
     setMood('Peaceful');
     setTagsInput('');
     setBody('');
-    setMode('compose');
     setStatusNotice('');
+    setActiveTab('write');
   };
 
   const startEditEntry = (entry: DiaryEntry) => {
@@ -133,21 +144,15 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
     setMood(entry.mood);
     setTagsInput((entry.tags ?? []).join(', '));
     setBody(entry.body);
-    setMode('compose');
     setStatusNotice('');
-  };
-
-  const openReadView = (entry: DiaryEntry) => {
-    setSelectedId(entry.id);
-    setMode('view');
-    setStatusNotice('');
+    setActiveTab('write');
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const cleanBody = body.trim();
     if (!cleanBody) return;
-    const cleanTitle = title.trim() || 'Untitled reflection';
+    const cleanTitle = title.trim() || 'Daily reflection';
     const parsedTags = tagsInput
       .split(',')
       .map((t) => t.trim())
@@ -173,7 +178,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
             }
           : entry,
       );
-      setStatusNotice('Journal entry updated on this device.');
+      setStatusNotice('Entry updated and saved on this browser.');
     } else {
       nextSelectedId = `diary-${Date.now()}`;
       const newEntry: DiaryEntry = {
@@ -187,7 +192,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
         body: cleanBody,
       };
       nextEntries = [newEntry, ...entries];
-      setStatusNotice('Journal entry saved to your personal notebook.');
+      setStatusNotice('Entry saved to your personal diary.');
     }
 
     setEntries(nextEntries);
@@ -197,7 +202,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
     setTitle('');
     setTagsInput('');
     setBody('');
-    setMode('view');
+    setActiveTab('entries');
   };
 
   const toggleFavorite = (id: string) => {
@@ -210,203 +215,87 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
 
   const deleteEntry = (id: string) => {
     const next = entries.filter((entry) => entry.id !== id);
-    const finalEntries = next.length > 0 ? next : [];
-    setEntries(finalEntries);
-    saveEntriesToStorage(finalEntries);
+    setEntries(next);
+    saveEntriesToStorage(next);
     if (selectedId === id) {
-      setSelectedId(finalEntries[0]?.id ?? null);
-      setMode(finalEntries.length > 0 ? 'view' : 'compose');
+      setSelectedId(next[0]?.id ?? null);
+      if (activeTab === 'read') setActiveTab('entries');
     }
-    setStatusNotice('Entry removed from notebook.');
+    setStatusNotice('Entry removed.');
   };
 
-  const wordCount = countWords(body);
-
   return (
-    <main className="diary-shell" aria-label="Personal diary">
-      <div className="diary-layout">
-        <aside className="diary-sidebar">
-          <div className="diary-brand-row">
-            <div>
-              <p className="cycle-eyebrow" style={{ marginBottom: '2px' }}>
-                PERSONAL NOTEBOOK
-              </p>
-              <h1 style={{ margin: 0, fontSize: '1.35rem' }}>My Diary</h1>
-            </div>
-            <button type="button" className="cycle-btn-primary" onClick={resetComposer}>
-              + New entry
+    <main className="diary-shell" data-theme={theme} aria-label="Personal diary">
+      <div className="diary-container">
+        <header className="diary-header">
+          <div>
+            <p className="cycle-eyebrow" style={{ marginBottom: '2px' }}>
+              PERSONAL NOTEBOOK
+            </p>
+            <h1 style={{ margin: 0, fontSize: '1.6rem' }}>My Diary</h1>
+          </div>
+
+          <div className="diary-header-actions">
+            <button
+              type="button"
+              className={activeTab === 'write' ? 'diary-pill active' : 'diary-pill'}
+              onClick={startNewEntry}
+            >
+              Write note
+            </button>
+            <button
+              type="button"
+              className={activeTab !== 'write' ? 'diary-pill active' : 'diary-pill'}
+              onClick={() => setActiveTab('entries')}
+            >
+              Saved entries ({entries.length})
+            </button>
+            <button
+              type="button"
+              className="cycle-btn-outline"
+              aria-label={theme === 'night' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+            >
+              {theme === 'night' ? 'Light' : 'Night'}
+            </button>
+            <button type="button" className="cycle-btn-outline" onClick={onBack}>
+              Back to calendar
             </button>
           </div>
+        </header>
 
-          <div className="diary-stats-strip" aria-label="Journal statistics">
-            <div>
-              <strong>{entries.length}</strong>
-              <span>Entries</span>
-            </div>
-            <div>
-              <strong>{totalWords}</strong>
-              <span>Words</span>
-            </div>
-            <div>
-              <strong>{entries.filter((e) => e.favorite).length}</strong>
-              <span>Favorites</span>
-            </div>
-          </div>
+        {statusNotice && (
+          <p className="cycle-save-note" role="status" style={{ margin: 0 }}>
+            {statusNotice}
+          </p>
+        )}
 
-          <div className="diary-filter-box">
-            <input
-              type="search"
-              aria-label="Search diary entries"
-              placeholder="Search titles, notes, or tags…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <div className="diary-filter-pills">
-              <button
-                type="button"
-                className={`diary-pill${moodFilter === 'ALL' && !favoritesOnly ? ' active' : ''}`}
-                onClick={() => {
-                  setMoodFilter('ALL');
-                  setFavoritesOnly(false);
-                }}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                className={`diary-pill${favoritesOnly ? ' active' : ''}`}
-                onClick={() => setFavoritesOnly((prev) => !prev)}
-              >
-                ★ Favorites
-              </button>
-              {MOOD_OPTIONS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`diary-pill${moodFilter === m ? ' active' : ''}`}
-                  onClick={() => setMoodFilter((prev) => (prev === m ? 'ALL' : m))}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="diary-list" aria-label="Saved journal entries">
-            {filteredEntries.length === 0 ? (
-              <p className="cycle-eth-sub" style={{ padding: '12px 4px' }}>
-                No matching entries yet. Write your first reflection on the right.
+        {activeTab === 'write' && (
+          <>
+            <section className="diary-guide-box" aria-label="Simple writing guide">
+              <p>
+                <strong>Simple writing guide:</strong> Take two quiet minutes to capture how today
+                went. Everything is saved only on this browser.
               </p>
-            ) : (
-              filteredEntries.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={`diary-list-item${selectedId === entry.id && mode === 'view' ? ' active' : ''}`}
-                  onClick={() => openReadView(entry)}
-                >
-                  <div className="diary-list-top">
-                    <span className="diary-list-date">{entry.date}</span>
-                    <span className="cycle-tag">
-                      {entry.favorite ? '★ ' : ''}
-                      {entry.mood}
-                    </span>
-                  </div>
-                  <strong>{entry.title}</strong>
-                  <p>
-                    {entry.body.slice(0, 88)}
-                    {entry.body.length > 88 ? '…' : ''}
-                  </p>
-                </button>
-              ))
-            )}
-          </div>
-        </aside>
-
-        <section className="diary-main">
-          <header className="diary-topbar">
-            <div>
-              <p className="cycle-eyebrow" style={{ marginBottom: '2px' }}>
-                {mode === 'compose'
-                  ? editingId
-                    ? 'EDIT ENTRY'
-                    : 'WRITE TODAY’S REFLECTION'
-                  : 'READING ENTRY'}
-              </p>
-              <p className="cycle-eth-sub" style={{ margin: 0 }}>
-                Saved privately on this browser · Daily reflections &amp; personal notes
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {mode === 'view' && (
-                <button type="button" className="cycle-btn-outline" onClick={resetComposer}>
-                  Write new entry
-                </button>
-              )}
-              <button type="button" className="cycle-btn-outline" onClick={onBack}>
-                Back to calendar
-              </button>
-            </div>
-          </header>
-
-          {statusNotice && (
-            <p className="cycle-save-note" role="status" style={{ margin: '0 0 12px' }}>
-              {statusNotice}
-            </p>
-          )}
-
-          {mode === 'view' && selectedEntry ? (
-            <article className="cycle-card diary-reader-card">
-              <div className="diary-reader-head">
-                <div>
-                  <span className="cycle-eyebrow">{selectedEntry.date}</span>
-                  <h2 style={{ margin: '4px 0 6px', fontSize: '1.5rem' }}>{selectedEntry.title}</h2>
-                  <div
-                    style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}
-                  >
-                    <span className="cycle-tag">{selectedEntry.mood}</span>
-                    {(selectedEntry.tags ?? []).map((tag) => (
-                      <span key={tag} className="diary-tag-chip">
-                        #{tag}
-                      </span>
-                    ))}
-                    <span className="cycle-eth-sub">· {countWords(selectedEntry.body)} words</span>
-                  </div>
+              <div className="diary-guide-steps">
+                <div className="diary-guide-step">
+                  <strong>1. Pick date &amp; mood</strong>
+                  Choose the date and how you feel right now.
                 </div>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="cycle-btn-outline"
-                    onClick={() => toggleFavorite(selectedEntry.id)}
-                  >
-                    {selectedEntry.favorite ? '★ Favorited' : '☆ Favorite'}
-                  </button>
-                  <button
-                    type="button"
-                    className="cycle-btn-outline"
-                    onClick={() => startEditEntry(selectedEntry)}
-                  >
-                    Edit entry
-                  </button>
-                  <button
-                    type="button"
-                    className="cycle-btn-outline"
-                    onClick={() => deleteEntry(selectedEntry.id)}
-                  >
-                    Delete
-                  </button>
+                <div className="diary-guide-step">
+                  <strong>2. Use an idea or write</strong>
+                  Tap any prompt pill below or add your own title.
+                </div>
+                <div className="diary-guide-step">
+                  <strong>3. Save your note</strong>
+                  Press Save entry to view, edit, or search anytime.
                 </div>
               </div>
-              <div className="diary-reader-body">
-                {selectedEntry.body.split('\n').map((paragraph, index) => (
-                  <p key={`${selectedEntry.id}-p-${index}`}>{paragraph}</p>
-                ))}
-              </div>
-            </article>
-          ) : (
+            </section>
+
             <form className="cycle-card diary-editor-card" onSubmit={handleSubmit}>
               <div className="diary-prompt-bar">
-                <span>Prompt ideas:</span>
+                <span>Need an idea? Tap one:</span>
                 {WRITING_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
@@ -431,53 +320,60 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
                     onChange={(e) => setEntryDate(e.target.value)}
                   />
                 </div>
-                <div className="diary-field" style={{ flex: 2 }}>
+                <div className="diary-field">
                   <label htmlFor="diary-title">Title</label>
                   <input
                     id="diary-title"
                     type="text"
-                    placeholder="Today’s note title…"
+                    placeholder="Give today a short title…"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                   />
                 </div>
-                <div className="diary-field">
-                  <label htmlFor="diary-mood">Mood</label>
-                  <select id="diary-mood" value={mood} onChange={(e) => setMood(e.target.value)}>
-                    {MOOD_OPTIONS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
+              </div>
+
+              <div className="diary-field" style={{ marginTop: '14px' }}>
+                <label>How are you feeling?</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {MOOD_OPTIONS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={mood === m ? 'diary-pill active' : 'diary-pill'}
+                      onClick={() => setMood(m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="diary-field" style={{ marginTop: '10px' }}>
-                <label htmlFor="diary-tags">Tags (comma separated, optional)</label>
+              <div className="diary-field" style={{ marginTop: '14px' }}>
+                <label htmlFor="diary-tags">Tags (optional, comma separated)</label>
                 <input
                   id="diary-tags"
                   type="text"
-                  placeholder="morning, reading, gratitude"
+                  placeholder="coffee, reading, family"
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                 />
               </div>
 
-              <div className="diary-field" style={{ marginTop: '10px' }}>
+              <div className="diary-field" style={{ marginTop: '14px' }}>
                 <label htmlFor="diary-body">Your diary note</label>
                 <textarea
                   id="diary-body"
                   rows={8}
-                  placeholder="Write freely about your day, reflections, or plans…"
+                  placeholder="Write freely about your day, thoughts, or simple plans…"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                 />
               </div>
 
               <div className="diary-editor-footer">
-                <span className="cycle-eth-sub">
-                  {wordCount} {wordCount === 1 ? 'word' : 'words'} · {body.length} characters
+                <span className="cycle-eth-sub" style={{ margin: 0 }}>
+                  {countWords(body)} {countWords(body) === 1 ? 'word' : 'words'} · {body.length}{' '}
+                  characters
                 </span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {editingId && (
@@ -486,10 +382,10 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
                       className="cycle-btn-outline"
                       onClick={() => {
                         setEditingId(null);
-                        setMode('view');
+                        setActiveTab('entries');
                       }}
                     >
-                      Cancel edit
+                      Cancel
                     </button>
                   )}
                   <button type="submit" className="cycle-btn-primary" disabled={!body.trim()}>
@@ -498,8 +394,155 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
             </form>
-          )}
-        </section>
+          </>
+        )}
+
+        {activeTab === 'entries' && (
+          <section style={{ display: 'grid', gap: '14px' }} aria-label="Saved diary entries">
+            <div className="diary-filter-bar">
+              <input
+                type="search"
+                aria-label="Search diary entries"
+                placeholder="Search saved notes by title, text, or date…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                <button
+                  type="button"
+                  className={moodFilter === 'ALL' ? 'diary-pill active' : 'diary-pill'}
+                  onClick={() => setMoodFilter('ALL')}
+                >
+                  All moods
+                </button>
+                {MOOD_OPTIONS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={moodFilter === m ? 'diary-pill active' : 'diary-pill'}
+                    onClick={() => setMoodFilter((prev) => (prev === m ? 'ALL' : m))}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredEntries.length === 0 ? (
+              <div className="cycle-card" style={{ padding: '20px' }}>
+                <p className="cycle-eth-sub" style={{ margin: '0 0 10px' }}>
+                  No diary entries match your search yet.
+                </p>
+                <button type="button" className="cycle-btn-primary" onClick={startNewEntry}>
+                  Write a new note
+                </button>
+              </div>
+            ) : (
+              <div className="diary-entries-stack">
+                {filteredEntries.map((entry) => (
+                  <article key={entry.id} className="diary-entry-item">
+                    <div className="diary-entry-item-head">
+                      <div>
+                        <span className="cycle-eyebrow">{entry.date}</span>
+                        <h2 style={{ margin: '2px 0 4px', fontSize: '1.15rem' }}>{entry.title}</h2>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className="cycle-tag">{entry.mood}</span>
+                          {(entry.tags ?? []).map((tag) => (
+                            <span key={tag} className="diary-tag-chip">
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="cycle-btn-outline"
+                          onClick={() => {
+                            setSelectedId(entry.id);
+                            setActiveTab('read');
+                          }}
+                        >
+                          Read
+                        </button>
+                        <button
+                          type="button"
+                          className="cycle-btn-outline"
+                          onClick={() => startEditEntry(entry)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="cycle-btn-outline"
+                          onClick={() => toggleFavorite(entry.id)}
+                        >
+                          {entry.favorite ? '★' : '☆'}
+                        </button>
+                        <button
+                          type="button"
+                          className="cycle-btn-outline"
+                          onClick={() => deleteEntry(entry.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                    <p className="cycle-eth-sub" style={{ margin: 0, lineHeight: 1.5 }}>
+                      {entry.body.slice(0, 180)}
+                      {entry.body.length > 180 ? '…' : ''}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'read' && selectedEntry && (
+          <article className="cycle-card diary-reader-card">
+            <div className="diary-header" style={{ marginBottom: '14px' }}>
+              <div>
+                <span className="cycle-eyebrow">{selectedEntry.date}</span>
+                <h2 style={{ margin: '4px 0 6px', fontSize: '1.45rem' }}>{selectedEntry.title}</h2>
+                <div
+                  style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}
+                >
+                  <span className="cycle-tag">{selectedEntry.mood}</span>
+                  {(selectedEntry.tags ?? []).map((tag) => (
+                    <span key={tag} className="diary-tag-chip">
+                      #{tag}
+                    </span>
+                  ))}
+                  <span className="cycle-eth-sub" style={{ margin: 0 }}>
+                    · {countWords(selectedEntry.body)} words
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="cycle-btn-outline"
+                  onClick={() => setActiveTab('entries')}
+                >
+                  All entries
+                </button>
+                <button
+                  type="button"
+                  className="cycle-btn-outline"
+                  onClick={() => startEditEntry(selectedEntry)}
+                >
+                  Edit
+                </button>
+              </div>
+            </div>
+            <div className="diary-reader-body">
+              {selectedEntry.body.split('\n').map((paragraph, idx) => (
+                <p key={`${selectedEntry.id}-p-${idx}`}>{paragraph}</p>
+              ))}
+            </div>
+          </article>
+        )}
       </div>
     </main>
   );

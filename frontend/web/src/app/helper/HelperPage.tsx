@@ -1012,8 +1012,10 @@ export function HelperPage({
                   <span className="sp-card-icon">
                     <CardIcon icon={card.icon} />
                   </span>
-                  <strong>{tUi(language, card.titleKey, card.title)}</strong>
-                  <span>{tUi(language, card.summaryKey, card.summary)}</span>
+                  <div className="sp-card-copy">
+                    <strong>{tUi(language, card.titleKey, card.title)}</strong>
+                    <span>{tUi(language, card.summaryKey, card.summary)}</span>
+                  </div>
                 </button>
               ))}
             </div>
