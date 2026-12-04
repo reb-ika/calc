@@ -19,14 +19,16 @@ function getStoredPin() { try { return localStorage.getItem(PIN_KEY) || '2580'; 
 type CalendarLabels = { appTitle: string; subtitle: string; today: string; previous: string; next: string; options: string; close: string; unlockTitle: string; unlockPrompt: string; unlock: string; cancel: string; wrongPin: string; legend: string; weekdays: string[]; selected: string; };
 const labels: Record<'en' | 'am', CalendarLabels> = {
   en: { appTitle: 'Calendar', subtitle: 'Keep track of your days', today: 'Today', previous: 'Previous month', next: 'Next month', options: 'Calendar options', close: 'Close', unlockTitle: 'Calendar options', unlockPrompt: 'Enter your passcode to open options.', unlock: 'Open', cancel: 'Cancel', wrongPin: 'That passcode was not accepted.', legend: 'Standard numerals: 1, 2, 3', weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], selected: 'selected' },
-  am: { appTitle: 'የቀን መቁጠሪያ', subtitle: 'የቀን እቅድዎን ይከታተሉ', today: 'ዛሬ', previous: 'ያለፈው ወር', next: 'የሚቀጥለው ወር', options: 'የቀን መቁጠሪያ አማራጮች', close: 'ዝጋ', unlockTitle: 'የቀን መቁጠሪያ አማራጮች', unlockPrompt: 'አማራጮችን ለመክፈት የይለፍ ቃልዎን ያስገቡ።', unlock: 'ክፈት', cancel: 'ሰርዝ', wrongPin: 'የይለፍ ቃሉ አልተቀበለም።', legend: '፪ = ሁለት', weekdays: ['እሑድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'], selected: 'ተመርጧል' },
+  am: { appTitle: 'የቀን መቁጠሪያ', subtitle: 'የቀን እቅድዎን ይከታተሉ', today: 'ዛሬ', previous: 'ያለፈው ወር', next: 'የሚቀጥለው ወር', options: 'የቀን መቁጠሪያ አማራጮች', close: 'ዝጋ', unlockTitle: 'የቀን መቁጠሪያ አማራጮች', unlockPrompt: 'አማራጮችን ለመክፈት የይለፍ ቃልዎን ያስገቡ።', unlock: 'ክፈት', cancel: 'ሰርዝ', wrongPin: 'የይለፍ ቃሉ አልተቀበለም።', legend: '፩ = አንድ · ፪ = ሁለት · ፫ = ሦስት', weekdays: ['እሑድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'], selected: 'ተመርጧል' },
 };
 
 function LocalizedCalendar({ language, pin, onUnlock }: { language: CalcLang; pin: string; onUnlock: () => void }) {
   const isAmharic = language === 'am';
   const copy = isAmharic ? labels.am : labels.en;
   const [displayDate, setDisplayDate] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const today = new Date();
+  const todayEthiopicDay = Number(new Intl.DateTimeFormat('en-US-u-ca-ethiopic', { day: 'numeric' }).format(today));
+  const [selectedDay, setSelectedDay] = useState(() => isAmharic ? todayEthiopicDay : today.getDate());
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [unlockCode, setUnlockCode] = useState('');
   const [unlockError, setUnlockError] = useState('');
@@ -34,14 +36,14 @@ function LocalizedCalendar({ language, pin, onUnlock }: { language: CalcLang; pi
   const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
   const firstDay = isAmharic ? 0 : new Date(displayDate.getFullYear(), displayDate.getMonth(), 1).getDay();
   const days = Array.from({ length: isAmharic ? 30 : daysInMonth }, (_, index) => index + 1);
-  const today = new Date();
-  const isSameDay = (day: number) => selectedDate.getFullYear() === displayDate.getFullYear() && selectedDate.getMonth() === displayDate.getMonth() && selectedDate.getDate() === day;
-  const isToday = (day: number) => today.getFullYear() === displayDate.getFullYear() && today.getMonth() === displayDate.getMonth() && today.getDate() === day;
+  const isCurrentMonth = today.getFullYear() === displayDate.getFullYear() && today.getMonth() === displayDate.getMonth();
+  const isSameDay = (day: number) => selectedDay === day;
+  const isToday = (day: number) => isCurrentMonth && (isAmharic ? day === todayEthiopicDay : day === today.getDate());
   const shiftMonth = (amount: number) => setDisplayDate(new Date(displayDate.getFullYear(), displayDate.getMonth() + amount, 1));
-  const chooseDay = (day: number) => setSelectedDate(new Date(displayDate.getFullYear(), displayDate.getMonth(), Math.min(day, daysInMonth)));
+  const chooseDay = (day: number) => setSelectedDay(Math.min(day, isAmharic ? 30 : daysInMonth));
   const submitUnlock = () => { if (unlockCode === pin) { setUnlockOpen(false); onUnlock(); } else setUnlockError(copy.wrongPin); };
   return <main className="calendar-screen" aria-label={copy.appTitle} lang={isAmharic ? 'am' : 'en'}>
-    <header className="calendar-appbar"><div className="calendar-brand"><span className="calendar-brand-mark">4</span><strong>{copy.appTitle}</strong></div><div className="calendar-app-actions"><button className="calendar-today-button" type="button" onClick={() => { setDisplayDate(new Date()); setSelectedDate(new Date()); }}>{copy.today}</button><button className="calendar-options" type="button" aria-label={copy.options} onClick={() => { setUnlockCode(''); setUnlockError(''); setUnlockOpen(true); }}>⋮</button></div></header>
+    <header className="calendar-appbar"><div className="calendar-brand"><span className="calendar-brand-mark">4</span><strong>{copy.appTitle}</strong></div><div className="calendar-app-actions"><button className="calendar-today-button" type="button" onClick={() => { setDisplayDate(new Date()); setSelectedDay(isAmharic ? todayEthiopicDay : today.getDate()); }}>{copy.today}</button><button className="calendar-options" type="button" aria-label={copy.options} onClick={() => { setUnlockCode(''); setUnlockError(''); setUnlockOpen(true); }}>⋮</button></div></header>
     <p className="calendar-subtitle">{copy.subtitle}</p>
     <section className="calendar-card" aria-label={monthLabel}><div className="calendar-toolbar"><button type="button" aria-label={copy.previous} onClick={() => shiftMonth(-1)}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label={copy.next} onClick={() => shiftMonth(1)}>›</button></div><div className="calendar-weekdays">{copy.weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}</div><div className="calendar-grid">{Array.from({ length: firstDay }, (_, index) => <span className="calendar-empty" key={`empty-${index}`} />)}{days.map((day) => <button type="button" className={`calendar-day${isToday(day) ? ' today' : ''}${isSameDay(day) ? ' selected' : ''}`} key={day} aria-pressed={isSameDay(day)} aria-label={`${isAmharic ? toEthiopicNumerals(day) : day}${isToday(day) ? `, ${copy.today}` : ''}${isSameDay(day) ? `, ${copy.selected}` : ''}`} onClick={() => chooseDay(day)}><span>{isAmharic ? toEthiopicNumerals(day) : day}</span></button>)}</div><div className="calendar-legend"><span className="today-dot" />{copy.today}<span className="amharic-number">{copy.legend}</span></div></section>
     {unlockOpen && <div className="calendar-unlock-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setUnlockOpen(false); }}><section className="calendar-unlock-dialog" role="dialog" aria-modal="true" aria-labelledby="unlock-title"><button className="calendar-unlock-close" type="button" aria-label={copy.close} onClick={() => setUnlockOpen(false)}>×</button><h2 id="unlock-title">{copy.unlockTitle}</h2><p>{copy.unlockPrompt}</p><input autoFocus type="password" inputMode="numeric" maxLength={4} value={unlockCode} onChange={(event) => { setUnlockCode(event.target.value.replace(/\D/g, '').slice(0, 4)); setUnlockError(''); }} onKeyDown={(event) => { if (event.key === 'Enter') submitUnlock(); }} /><div className="calendar-unlock-actions"><button type="button" onClick={() => setUnlockOpen(false)}>{copy.cancel}</button><button type="button" className="calendar-unlock-submit" onClick={submitUnlock}>{copy.unlock}</button></div>{unlockError && <p className="setup-error" role="alert">{unlockError}</p>}</section></div>}
