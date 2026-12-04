@@ -67,6 +67,7 @@ export function Login({
   const [staffRole, setStaffRole] = useState<SelfRegisterStaffRole>('nurse');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [workforceSize, setWorkforceSize] = useState('500');
   const [registeredNotice, setRegisteredNotice] = useState<{
     serviceId: string;
     email: string;
@@ -182,6 +183,8 @@ export function Login({
     }
   }
 
+  const annualEstimate = Math.max(0, Number(workforceSize) || 0) * 120;
+
   return (
     <main className="org-portal-shell px-4 py-6">
       {onBackToCalendar ? (
@@ -211,6 +214,21 @@ export function Login({
             and Psychosocial teams. Register a new support organization or sign in to an existing
             desk.
           </p>
+          <section className="annual-plan-card" aria-labelledby="annual-plan-title">
+            <div className="flex items-center justify-between gap-3">
+              <span className="annual-plan-kicker">YEARLY ONLY</span>
+              <span className="annual-plan-badge">Safe Workplace</span>
+            </div>
+            <h2 id="annual-plan-title">Annual employer reporting channel</h2>
+            <p>One private reporting portal, staff dashboard, training, and annual participation badge for a factory, campus, or large employer.</p>
+            <label className="grid gap-1 text-sm font-medium" htmlFor="annual-workforce">
+              Workforce size
+              <input id="annual-workforce" type="number" min="1" step="1" value={workforceSize} onChange={(event) => setWorkforceSize(event.target.value)} />
+            </label>
+            <div className="annual-plan-price"><strong>{annualEstimate.toLocaleString()} ETB</strong><span>illustrative annual estimate · 120 ETB per worker/year</span></div>
+            <button type="button" className="annual-plan-cta" onClick={() => { setMode('register'); setError(''); }}>Start annual organization setup</button>
+            <small>Pricing is a pilot assumption, not an official quote. No monthly plan.</small>
+          </section>
         </div>
 
         <Card className="org-portal-card bg-white">

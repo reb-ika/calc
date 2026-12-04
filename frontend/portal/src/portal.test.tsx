@@ -66,6 +66,9 @@ describe('@safe-path/portal', () => {
 
     render(<PortalApp skipSessionCheck />);
     expect(screen.getByText('Institution Portal (SYNTHETIC DEMO)')).toBeTruthy();
+    expect(screen.getByText('Annual employer reporting channel')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Workforce size'), { target: { value: '5000' } });
+    expect(screen.getByText('600,000 ETB')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Staff email'), {
       target: { value: 'nurse@synthetic.local' },

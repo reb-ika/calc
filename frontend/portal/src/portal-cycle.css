@@ -175,6 +175,30 @@
   cursor: pointer;
 }
 
+.annual-plan-card {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+  padding: 1rem;
+  border: 1px solid #b8d8cc;
+  border-top: 4px solid #1b4332;
+  border-radius: 14px;
+  background: #f5fbf7;
+  color: #1c261e;
+}
+.annual-plan-card h2 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 1.3rem; }
+.annual-plan-card p { margin: 0; color: #44574a; font-size: .9rem; line-height: 1.5; }
+.annual-plan-card small { color: #6c7268; font-size: .72rem; }
+.annual-plan-kicker { color: #1b4332; font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
+.annual-plan-badge { border-radius: 999px; background: #dcefe5; color: #1b4332; padding: .25rem .55rem; font-size: .7rem; font-weight: 700; }
+.annual-plan-card label { color: #44574a; }
+.annual-plan-card input { min-height: 42px; border: 1px solid #b8d8cc; border-radius: 8px; background: #fff; padding: 0 .7rem; color: #1c261e; }
+.annual-plan-price { display: grid; gap: .15rem; border-radius: 10px; background: #1b4332; padding: .7rem; color: #fff; }
+.annual-plan-price strong { font-size: 1.25rem; }
+.annual-plan-price span { color: #dcefe5; font-size: .72rem; }
+.annual-plan-cta { min-height: 44px; border: 1px solid #1b4332; border-radius: 8px; background: #fff; color: #1b4332; font-weight: 700; }
+.annual-plan-cta:hover { background: #eaf4f0; }
+
 .org-btn-primary:hover:not(:disabled) {
   background: var(--c-primary-hover);
 }
