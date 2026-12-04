@@ -8,6 +8,7 @@ import {
   PlanStepSchema,
   RightsCardSchema,
   ScenarioSchema,
+  ServiceSchema,
   TechAbuseItemSchema,
 } from '@safe-path/shared';
 import { describe, expect, it } from 'vitest';
@@ -56,6 +57,20 @@ describe('@safe-path/content', () => {
           expect(record.reviewed_at ?? null).toBeNull();
         }
       }
+    }
+  });
+
+  it('validates all synthetic directory entries in services-synthetic.json', () => {
+    const raw = readFileSync(join(root, 'services-synthetic.json'), 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    expect(Array.isArray(parsed)).toBe(true);
+    const services = parsed as unknown[];
+    expect(services.length).toBeGreaterThanOrEqual(6);
+    expect(services.length).toBeLessThanOrEqual(8);
+
+    for (const svc of services) {
+      const result = ServiceSchema.safeParse(svc);
+      expect(result.success).toBe(true);
     }
   });
 });

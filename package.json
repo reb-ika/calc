@@ -21,6 +21,7 @@
     "e2e": "playwright test",
     "check:palette": "tsx scripts/check-palette.ts",
     "check:disguise": "tsx scripts/check-disguise-bundle.ts",
+    "check:content": "tsx scripts/check-content.ts",
     "seed": "tsx scripts/seed.ts",
     "eval": "tsx packages/nlp/evals/run.ts",
     "audit": "pnpm audit --audit-level high",
