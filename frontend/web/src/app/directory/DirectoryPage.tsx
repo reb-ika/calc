@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { ETHIOPIA_SUPPORT_RESOURCES, type SupportCategory } from '../data/ethiopiaSupport.js';
+import { useEffect, useState } from 'react';
+import {
+  detectTimezoneLocation,
+  ETHIOPIA_SUPPORT_RESOURCES,
+  findNearestSupportResource,
+  type GeoCoords,
+  type SupportCategory,
+} from '../data/ethiopiaSupport.js';
 
 type FilterTab = 'all' | SupportCategory;
 
@@ -7,12 +13,33 @@ export function DirectoryPage() {
   const [category, setCategory] = useState<FilterTab>('all');
   const [region, setRegion] = useState('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [coords, setCoords] = useState<GeoCoords | null>(null);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => undefined,
+      { timeout: 4000, maximumAge: 600000 },
+    );
+  }, []);
+
+  const nearestMatch = findNearestSupportResource({
+    coords,
+    locationText: detectTimezoneLocation(),
+    category: 'one_stop_center',
+  });
 
   const regions = ['all', ...Array.from(new Set(ETHIOPIA_SUPPORT_RESOURCES.map((r) => r.region)))];
-  const visible = ETHIOPIA_SUPPORT_RESOURCES.filter(
+  const filtered = ETHIOPIA_SUPPORT_RESOURCES.filter(
     (r) =>
       (category === 'all' || r.category === category) && (region === 'all' || r.region === region),
   );
+  const visible = [...filtered].sort((a, b) => {
+    if (a.id === nearestMatch.resource.id) return -1;
+    if (b.id === nearestMatch.resource.id) return 1;
+    return 0;
+  });
 
   const tabs: Array<[FilterTab, string]> = [
     ['all', 'All in Ethiopia'],
@@ -72,6 +99,9 @@ export function DirectoryPage() {
                   {' · '}
                   {item.region.toUpperCase()}
                 </span>
+                {item.id === nearestMatch.resource.id && (
+                  <span className="sp-nearest-pill">Nearest to {nearestMatch.cityLabel}</span>
+                )}
                 <h2>{item.name}</h2>
                 <p>{item.services}</p>
                 {isExpanded && (

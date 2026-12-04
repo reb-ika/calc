@@ -16,6 +16,7 @@ import { registerGapsRoutes } from './modules/gaps/routes.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerIntakeRoutes } from './modules/intake/routes.js';
 import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
+import { registerPictureAudioRoutes } from './modules/pictureAudio/routes.js';
 import { registerReceiptsRoutes } from './modules/receipts/routes.js';
 import { registerReferralsRoutes } from './modules/referrals/routes.js';
 import { registerServicesRoutes } from './modules/services/routes.js';
@@ -85,6 +86,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await app.register(
     async (scopedApp) => {
       await registerHealthRoutes(scopedApp);
+      await registerPictureAudioRoutes(scopedApp);
       await registerReceiptsRoutes(scopedApp, env);
       await registerUssdRoutes(scopedApp);
       await registerSmsRoutes(scopedApp);

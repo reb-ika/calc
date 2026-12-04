@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedApp from './app/index.js';
+import { AudioPlayer } from './app/components/AudioPlayer.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
 import { hashPin, loadDualPinStore } from './lib/pinCrypto.js';
@@ -106,6 +107,12 @@ describe('@safe-path/web', () => {
     fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
     expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
 
+    // Sidebar dynamically suggests Hawassa One-Stop Center as nearest instead of Gandhi for everyone
+    expect(screen.getByText('Nearest')).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Hawassa University Hospital One-Stop Center' }),
+    ).toBeTruthy();
+
     fireEvent.change(screen.getByLabelText('Message AI helper'), {
       target: { value: 'I feel unsafe at home' },
     });
@@ -129,5 +136,69 @@ describe('@safe-path/web', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save passcode' }));
     await waitFor(() => expect(screen.getByText('Protected passcode updated.')).toBeTruthy());
+  });
+
+  it('toggles Picture Mode with 6 options, keeps language in memory only, and shows draft badges', async () => {
+    localStorage.setItem('calc_plus_lang', 'en');
+    render(<ProtectedApp />);
+
+    // Dismiss 72h prompt
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+
+    // Toggle Picture Mode via eye button
+    fireEvent.click(screen.getByRole('button', { name: 'Picture mode' }));
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(6));
+
+    // Switch picture language to Afaan Oromoo (om) in React memory only
+    fireEvent.click(screen.getByRole('button', { name: /Afaan Oromoo/i }));
+    await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeLessThanOrEqual(6));
+    expect(localStorage.getItem('calc_plus_lang')).toBe('en');
+
+    // Open a card -> draft translation badge + AudioPlayer shown
+    fireEvent.click(screen.getAllByRole('listitem')[1]!);
+    await waitFor(() => expect(screen.getByText('draft translation')).toBeTruthy());
+    expect(screen.getByText(/Keep volume low/i)).toBeTruthy();
+  });
+
+  it('never autoplays audio, stops playback on unmount, and shows transcript fallback on missing audio', async () => {
+    const playSpy = vi
+      .spyOn(window.HTMLMediaElement.prototype, 'play')
+      .mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi
+      .spyOn(window.HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => undefined);
+
+    const { container, unmount } = render(
+      <AudioPlayer
+        src="/api/v1/audio/en/card-need-doctor_en.mp3"
+        transcript="Visit a hospital One-Stop Center for free care."
+        reviewStatus="draft"
+      />,
+    );
+
+    const audioEl = container.querySelector('audio');
+    expect(audioEl).not.toBeNull();
+    expect(audioEl?.hasAttribute('autoplay')).toBe(false);
+    expect(playSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+
+    unmount();
+    expect(pauseSpy).toHaveBeenCalled();
+
+    playSpy.mockRestore();
+    pauseSpy.mockRestore();
+
+    // Missing audio falls back immediately to transcript
+    render(
+      <AudioPlayer
+        src={null}
+        transcript="Call 7711 toll-free for legal aid."
+        reviewStatus="reviewed"
+      />,
+    );
+    expect(screen.getByText(/Audio unavailable/i)).toBeTruthy();
+    expect(screen.getByText('Call 7711 toll-free for legal aid.')).toBeTruthy();
   });
 });

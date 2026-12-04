@@ -1074,6 +1074,30 @@ output {
   font-weight: 600;
   text-decoration: none;
 }
+.sp-aside-nearest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sp-aside-center-name {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--sp-text);
+}
+.sp-nearest-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--sp-sage-bg);
+  color: var(--sp-sage-text);
+}
 .sp-chat-card {
   background: var(--sp-card);
   border: 1px solid var(--sp-border);
@@ -1522,6 +1546,137 @@ output {
   background: #ffffff;
   border-radius: 999px;
   transition: width 0.2s ease;
+}
+/* Picture Mode & Voice AudioPlayer styles */
+.sp-pic-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-pic-toggle.active {
+  background: var(--sp-primary) !important;
+  border-color: var(--sp-primary-border) !important;
+  color: var(--sp-primary-text) !important;
+}
+.sp-pic-lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.sp-pic-wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.sp-pic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+.sp-pic-option {
+  min-height: 120px;
+  padding: 20px 16px;
+  border-radius: 20px !important;
+  border: 1.5px solid var(--sp-border) !important;
+  background: var(--sp-card) !important;
+  color: var(--sp-text) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.sp-pic-option:hover {
+  border-color: var(--sp-primary-border) !important;
+  background: var(--sp-surface) !important;
+}
+.sp-pic-icon-badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--sp-sage-bg, var(--sp-surface));
+  color: var(--sp-accent);
+}
+.sp-pic-label {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sp-pic-card-view {
+  background: var(--sp-card);
+  border: 1px solid var(--sp-border);
+  border-radius: 22px;
+  padding: 26px;
+  display: grid;
+  gap: 16px;
+}
+.sp-pic-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sp-pic-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: var(--sp-sage-bg, var(--sp-surface));
+  color: var(--sp-accent);
+}
+.sp-pic-title-lg {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+}
+.sp-pic-body-lg {
+  font-size: 1.18rem;
+  line-height: 1.55;
+  color: var(--sp-text);
+  margin: 0;
+}
+.sp-audio-box {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--sp-border);
+  background: var(--sp-surface);
+}
+.sp-audio-caution {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sp-warn);
+}
+.sp-audio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sp-audio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-audio-transcript {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--sp-border);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--sp-text);
+}
+@media (max-width: 420px) {
+  .sp-pic-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 860px) {
   .sp-chat-grid {

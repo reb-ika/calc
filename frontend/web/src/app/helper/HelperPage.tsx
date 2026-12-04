@@ -1,7 +1,13 @@
 import { analyzeMessage } from '@safe-path/nlp';
 import type { Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
-import { ETHIOPIA_SUPPORT_RESOURCES } from '../data/ethiopiaSupport.js';
+import {
+  detectTimezoneLocation,
+  ETHIOPIA_SUPPORT_RESOURCES,
+  findNearestSupportResource,
+  nearestEthiopianCityName,
+  type GeoCoords,
+} from '../data/ethiopiaSupport.js';
 
 export type TimingStatus = 'within72' | 'past72' | null;
 
@@ -35,17 +41,6 @@ const STARTER_CHIPS = {
   am: ['ሰላም፣ ማውራት እፈልጋለሁ', 'ቤት ውስጥ ደህንነት አይሰማኝም', 'የ72 ሰዓት ህክምና እፈልጋለሁ', 'ሪፖርት አዘጋጅልኝ'],
 };
 
-const ETHIOPIAN_CITIES = [
-  { name: 'Addis Ababa', lat: 9.03, lon: 38.74 },
-  { name: 'Adama', lat: 8.54, lon: 39.27 },
-  { name: 'Hawassa', lat: 7.05, lon: 38.48 },
-  { name: 'Bahir Dar', lat: 11.59, lon: 37.39 },
-  { name: 'Mekelle', lat: 13.5, lon: 39.47 },
-  { name: 'Dire Dawa', lat: 9.6, lon: 41.85 },
-  { name: 'Gondar', lat: 12.6, lon: 37.47 },
-  { name: 'Jimma', lat: 7.67, lon: 36.83 },
-];
-
 const ETHIOPIAN_PLACES = [
   'addis ababa',
   'addis',
@@ -58,6 +53,7 @@ const ETHIOPIAN_PLACES = [
   'dire dawa',
   'gondar',
   'jimma',
+  'durame',
   'oromia',
   'amhara',
   'sidama',
@@ -68,31 +64,6 @@ const ETHIOPIAN_PLACES = [
   'ባህር ዳር',
   'መቐለ',
 ];
-
-function nearestEthiopianCity(lat: number, lon: number): string {
-  let closest = ETHIOPIAN_CITIES[0]!;
-  let minDist = Infinity;
-  for (const city of ETHIOPIAN_CITIES) {
-    const d = Math.hypot(lat - city.lat, lon - city.lon);
-    if (d < minDist) {
-      minDist = d;
-      closest = city;
-    }
-  }
-  return `${closest.name}, Ethiopia (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
-}
-
-function detectInitialLocation(): string {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz === 'Africa/Addis_Ababa') {
-      return 'Addis Ababa, Ethiopia';
-    }
-  } catch {
-    // Ignore Intl errors
-  }
-  return 'Ethiopia';
-}
 
 function detectPlaceInText(text: string): string | null {
   const lower = text.toLowerCase();
@@ -112,6 +83,7 @@ function buildStructuredReport(
   language: Language,
   timingStatus: TimingStatus,
   detectedLocation: string,
+  coords: GeoCoords | null,
 ): StructuredReport {
   const combined = userHistory.join(' | ');
   const analysis = analyzeMessage(combined || 'Support request', { languageHint: language });
@@ -146,21 +118,27 @@ function buildStructuredReport(
     needs.push('Confidential Counseling, Medical Check, and Safe Referral');
   }
 
-  const locLower = finalLocation.toLowerCase();
-  const matchedPlaces = ETHIOPIA_SUPPORT_RESOURCES.filter((item) => {
-    if (
-      item.city.toLowerCase().split(',')[0] &&
-      locLower.includes(item.city.toLowerCase().split(',')[0]!)
-    ) {
-      return true;
-    }
-    return (
-      item.id === 'ewla-7711' ||
-      item.id === 'gandhi-osc' ||
-      item.id === 'awsad-shelter' ||
-      item.id === 'oprifs-girls'
-    );
-  }).slice(0, 4);
+  const nearestCenter = findNearestSupportResource({
+    coords: textPlace ? null : coords,
+    locationText: finalLocation,
+  });
+  const nearestCallable = findNearestSupportResource({
+    coords: textPlace ? null : coords,
+    locationText: finalLocation,
+    requirePhone: true,
+  });
+  const matchedPlaces = Array.from(
+    new Map(
+      [
+        nearestCenter.resource,
+        nearestCallable.resource,
+        ...ETHIOPIA_SUPPORT_RESOURCES.filter(
+          (item) =>
+            item.id === 'ewla-7711' || item.id === 'awsad-shelter' || item.id === 'oprifs-girls',
+        ),
+      ].map((r) => [r.id, r]),
+    ).values(),
+  ).slice(0, 4);
 
   const recommendedContacts = matchedPlaces.map((m) => ({
     name: m.name,
@@ -211,14 +189,19 @@ export function HelperPage({
   const [userHistory, setUserHistory] = useState<string[]>([]);
   const [reportOffered, setReportOffered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [detectedLocation, setDetectedLocation] = useState<string>(detectInitialLocation);
+  const [detectedCoords, setDetectedCoords] = useState<GeoCoords | null>(null);
+  const [detectedLocation, setDetectedLocation] = useState<string>(detectTimezoneLocation);
 
   // Silently detect approximate location without asking the user in chat
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setDetectedLocation(nearestEthiopianCity(pos.coords.latitude, pos.coords.longitude));
+        const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setDetectedCoords(coords);
+        setDetectedLocation(
+          `${nearestEthiopianCityName(coords)}, Ethiopia (${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)})`,
+        );
       },
       () => {
         // Keep timezone / default Ethiopia location silently
@@ -226,6 +209,17 @@ export function HelperPage({
       { timeout: 4000, maximumAge: 600000 },
     );
   }, []);
+
+  const nearestOneStop = findNearestSupportResource({
+    coords: detectedCoords,
+    locationText: detectedLocation,
+    category: 'one_stop_center',
+  });
+  const nearestCallable = findNearestSupportResource({
+    coords: detectedCoords,
+    locationText: detectedLocation,
+    requirePhone: true,
+  });
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
@@ -238,6 +232,7 @@ export function HelperPage({
   ]);
 
   useEffect(() => {
+    const nearestLabel = `${nearestOneStop.resource.name} (${nearestOneStop.cityLabel})`;
     if (timingStatus === 'within72') {
       setMessages((prev) => {
         if (prev.some((m) => m.id === 'timing-72h')) return prev;
@@ -247,8 +242,8 @@ export function HelperPage({
             id: 'timing-72h',
             role: 'assistant',
             text: isAm
-              ? 'በ72 ሰዓት ውስጥ ስለሆነ በኢትዮጵያ የአንድ መስኮት ማዕከላት (እንደ ጋንዲ ሆስፒታል፣ አዳማ ወይም ሀዋሳ ሆስፒታል) ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?'
-              : 'Since it has been within 72 hours, free confidential care is available at Ethiopian hospital One-Stop Centers (like Gandhi Memorial in Addis, Adama, or Hawassa). Would you like to talk here first or check the 72h care guide?',
+              ? `በ72 ሰዓት ውስጥ ስለሆነ በአቅራቢያዎ ባለው የአንድ መስኮት ማዕከል (${nearestOneStop.resource.nameAm}) ወይም በሌሎች የኢትዮጵያ ማዕከላት ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?`
+              : `Since it has been within 72 hours, free confidential care is available at your nearest center — ${nearestLabel} — as well as One-Stop Centers across Ethiopia. Would you like to talk here first or check the 72h care guide?`,
             actions: ['care', 'support'],
           },
         ];
@@ -269,10 +264,22 @@ export function HelperPage({
         ];
       });
     }
-  }, [isAm, timingStatus]);
+  }, [
+    isAm,
+    nearestOneStop.cityLabel,
+    nearestOneStop.resource.name,
+    nearestOneStop.resource.nameAm,
+    timingStatus,
+  ]);
 
   const appendReportCard = (history: string[], replyAm: boolean) => {
-    const report = buildStructuredReport(history, language, timingStatus, detectedLocation);
+    const report = buildStructuredReport(
+      history,
+      language,
+      timingStatus,
+      detectedLocation,
+      detectedCoords,
+    );
     setMessages((prev) => [
       ...prev,
       {
@@ -370,8 +377,8 @@ export function HelperPage({
       /unsafe|hurt|hit|beat|kill|threat|danger|scared|afraid|አደጋ|መታኝ|ፈራሁ/.test(lower)
     ) {
       replyText = replyAm
-        ? 'ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ታማኝ ሰው፣ አቅራቢያ አንድ መስኮት ማዕከል (ጋንዲ ሆስፒታል +251 91 972 1145) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለአንድ መስኮት ማዕከል ወይም ለድጋፍ ድርጅት ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'I am really sorry you are going through that, and your safety matters most. In Ethiopia, you can call EWLA toll-free at 7711, AWSAD (+251 11 667 2290), or visit a One-Stop Center like Gandhi Memorial Hospital (+251 91 972 1145). Would you like to report this—I can prepare a structured message for you right now?';
+        ? `ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ታማኝ ሰው፣ በአቅራቢያዎ ወዳለው ${nearestOneStop.resource.nameAm}፣ ወደ ${nearestCallable.resource.nameAm} (${nearestCallable.resource.phone ?? '7711'}) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለድጋፍ ማዕከል ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?`
+        : `I am really sorry you are going through that, and your safety matters most. Your nearest support center is ${nearestOneStop.resource.name} (${nearestOneStop.cityLabel}), and you can also call ${nearestCallable.resource.name} at ${nearestCallable.resource.phone ?? '7711'} or EWLA toll-free 7711. Would you like to report this—I can prepare a structured message for you right now?`;
       actions.push('confirm_report', 'decline_report', 'support');
       setReportOffered(true);
     } else if (
@@ -379,8 +386,8 @@ export function HelperPage({
       /72|care|medical|doctor|clinic|hospital|pill|pregnant|bleed|ህክምና|ሆስፒታል/.test(lower)
     ) {
       replyText = replyAm
-        ? 'በኢትዮጵያ ውስጥ በጋንዲ ሆስፒታል፣ ምኒልክ II፣ ጥሩነሽ ቤጂንግ፣ አዳማ፣ ሀዋሳ እና ባህር ዳር ሆስፒታሎች የአንድ መስኮት ማዕከላት (One-Stop Centers) እና FGAE (+251 11 467 2300) ነፃና ሚስጥራዊ ህክምና ይሰጣሉ። ወደ እነሱ ለመላክ ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'Free, confidential medical care (including 72h PEP & emergency care) is available at Ethiopian One-Stop Centers (Gandhi Memorial, Menelik II, Tirunesh Beijing, Adama, Hawassa, Bahir Dar) and FGAE clinics (+251 11 467 2300). Would you like me to prepare a structured report or message you can take or send there?';
+        ? `በኢትዮጵያ ውስጥ በአቅራቢያዎ ባለው ${nearestOneStop.resource.nameAm} እና በሌሎች የአንድ መስኮት ማዕከላት (ጋንዲ፣ ምኒልክ II፣ አዳማ፣ ሀዋሳ፣ ባህር ዳር) እንዲሁም FGAE (+251 11 467 2300) ነፃና ሚስጥራዊ ህክምና ይገኛል። ወደ እነሱ ለመላክ ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?`
+        : `Free, confidential medical care (including 72h PEP & emergency care) is available at your nearest One-Stop Center (${nearestOneStop.resource.name}, ${nearestOneStop.cityLabel}) and FGAE clinics (+251 11 467 2300). Would you like me to prepare a structured report or message you can take or send there?`;
       actions.push('confirm_report', 'care', 'support');
       setReportOffered(true);
     } else if (
@@ -464,6 +471,47 @@ export function HelperPage({
           <button type="button" className="sp-aside-hero-btn" onClick={onOpenCare}>
             {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
           </button>
+        </div>
+
+        <div className="sp-aside-card" aria-label="Nearest support center">
+          <div className="sp-aside-nearest-row">
+            <p className="sp-aside-eyebrow">
+              {isAm
+                ? `በአቅራቢያዎ ያለ ማዕከል · ${nearestOneStop.cityLabel}`
+                : `NEAREST TO YOU · ${nearestOneStop.cityLabel.toUpperCase()}`}
+            </p>
+            <span className="sp-nearest-pill">{isAm ? 'በጣም ቅርብ' : 'Nearest'}</span>
+          </div>
+          <h3 className="sp-aside-center-name">
+            {isAm ? nearestOneStop.resource.nameAm : nearestOneStop.resource.name}
+          </h3>
+          <p className="sp-aside-desc">
+            {nearestOneStop.distanceKm !== null
+              ? isAm
+                ? `ከአካባቢዎ (~${nearestOneStop.distanceKm} ኪ.ሜ) በጣም ቅርብ የሆነ ማዕከል።`
+                : `Suggested as the nearest One-Stop Center to your location (~${nearestOneStop.distanceKm} km).`
+              : isAm
+                ? `${nearestOneStop.cityLabel} አካባቢ በጣም ቅርብ የሆነ ማዕከል።`
+                : `Suggested as your nearest center in ${nearestOneStop.cityLabel}.`}
+          </p>
+          {nearestCallable.resource.phone && (
+            <>
+              {nearestCallable.resource.id !== nearestOneStop.resource.id && (
+                <p className="sp-aside-desc">
+                  <strong>{isAm ? 'የቅርብ የስልክ መስመር፡' : 'Nearest call line:'}</strong>{' '}
+                  {isAm ? nearestCallable.resource.nameAm : nearestCallable.resource.name}
+                </p>
+              )}
+              <a
+                className="sp-aside-call"
+                href={`tel:${nearestCallable.resource.phone.replace(/\s+/g, '')}`}
+              >
+                {isAm
+                  ? `ይደውሉ ${nearestCallable.resource.phone}`
+                  : `Call ${nearestCallable.resource.phone}`}
+              </a>
+            </>
+          )}
         </div>
 
         <div className="sp-aside-card">

@@ -16,6 +16,7 @@
     "@fastify/cors": "11.4.3",
     "@fastify/helmet": "13.2.0",
     "@fastify/rate-limit": "11.3.0",
+    "@safe-path/content": "workspace:*",
     "@safe-path/nlp": "workspace:*",
     "@safe-path/shared": "workspace:*",
     "argon2": "0.45.2",

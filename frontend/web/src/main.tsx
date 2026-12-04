@@ -234,3 +234,9 @@ if (rootEl)
       <CalcRoot />
     </StrictMode>,
   );
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
