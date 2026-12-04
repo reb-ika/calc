@@ -13,20 +13,15 @@ export function DirectoryPage() {
 
   return (
     <section aria-label="Support directory">
-      <div className="banner-row">
-        <span className="badge warn">SYNTHETIC DEMO</span>
-        <span className="badge warn">Draft, not reviewed</span>
-      </div>
-      <h1>Support directory &amp; helplines</h1>
+      <h1>Support &amp; helplines</h1>
       <p className="notice">
-        All listings below are fictional synthetic demo records (0900000000, Sample Zone). Real
-        services must be verified before launch.
+        Demo contacts (0900000000, Sample Zone). Reach out to a service or helpline whenever you
+        feel ready.
       </p>
 
       <div className="grid-2">
         {helplines.map((h) => (
           <article key={h.id} className="panel">
-            <span className="badge warn">SYNTHETIC HELPLINE · {h.status}</span>
             <h2>{h.title}</h2>
             <p>{h.body}</p>
             <p>

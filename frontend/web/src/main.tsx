@@ -1,6 +1,5 @@
 import { StrictMode, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { loadSecondaryModule } from './boot.js';
+import { getAppRoot, loadSecondaryModule } from './boot.js';
 import { CrescentMark, MeskeremApp } from './disguise/EthCalendar/MeskeremApp.js';
 import './disguise/EthCalendar/meskerem.css';
 import './index.css';
@@ -137,7 +136,7 @@ export function CalcRoot() {
 
 const rootEl = document.getElementById('root');
 if (rootEl)
-  createRoot(rootEl).render(
+  getAppRoot(rootEl).render(
     <StrictMode>
       <CalcRoot />
     </StrictMode>,

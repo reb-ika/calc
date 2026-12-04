@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import ProtectedApp from './app/index.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
+import { MeskeremApp } from './disguise/EthCalendar/MeskeremApp.js';
 import { CalcRoot } from './main.js';
 
 describe('@safe-path/web', () => {
@@ -30,7 +32,19 @@ describe('@safe-path/web', () => {
     expect(localStorage.getItem('calc_plus_pin')).toBe('1234');
   });
 
-  it('switches calendar modes, logs a cycle entry, and unlocks with the configured passcode', () => {
+  it('unlocks immediately when typing the 4-digit passcode on the keyboard', () => {
+    const onUnlock = vi.fn();
+    render(<MeskeremApp initialLanguage="en" pin="2580" onUnlock={onUnlock} />);
+
+    fireEvent.keyDown(window, { key: '2' });
+    fireEvent.keyDown(window, { key: '5' });
+    fireEvent.keyDown(window, { key: '8' });
+    fireEvent.keyDown(window, { key: '0' });
+
+    expect(onUnlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches calendar modes, logs a cycle entry, and unlocks via dialog keypad', () => {
     localStorage.setItem('meskerem_configured', '1');
     localStorage.setItem('calc_plus_pin', '1234');
     localStorage.setItem('calc_plus_lang', 'en');
@@ -48,10 +62,33 @@ describe('@safe-path/web', () => {
     expect(screen.getByText('Cycle insights')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Calendar options' }));
-    fireEvent.change(screen.getByRole('dialog').querySelector('input')!, {
-      target: { value: '1234' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const keypad = screen.getByRole('group', { name: 'Passcode keypad' });
+    fireEvent.click(keypad.querySelectorAll('button')[0]!); // 1
+    fireEvent.click(keypad.querySelectorAll('button')[1]!); // 2
+    fireEvent.click(keypad.querySelectorAll('button')[2]!); // 3
+    fireEvent.click(keypad.querySelectorAll('button')[3]!); // 4 -> auto-unlocks
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens ProtectedApp with 72h popup, Help Chat first, AI replies, and working light mode', () => {
+    localStorage.setItem('meskerem_theme', 'light');
+    render(<ProtectedApp />);
+
+    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('light');
+    expect(screen.getByRole('heading', { name: 'Has 72 hours passed?' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
+    expect(screen.getByText(/Within 72-hour care window/i)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Message AI helper'), {
+      target: { value: 'I just want to talk' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByText(/You do not have to carry everything at once/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to night mode' }));
+    expect(document.querySelector('.protected')?.getAttribute('data-theme')).toBe('night');
   });
 });
