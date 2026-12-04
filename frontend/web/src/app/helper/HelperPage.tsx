@@ -1,7 +1,23 @@
+import { AI_CARD_BY_ID, type AiCatalogCard } from '@safe-path/content';
 import { analyzeMessage } from '@safe-path/nlp';
-import type { Language } from '@safe-path/shared';
-import { useEffect, useState } from 'react';
-import { ETHIOPIA_SUPPORT_RESOURCES } from '../data/ethiopiaSupport.js';
+import { API_BASE_PATH, API_ROUTES, type Category, type Language } from '@safe-path/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getLocaleUi, tUi } from '../../lib/i18n.js';
+import { createAsrProvider } from '../../lib/voice/asr.js';
+import { createTtsProvider } from '../../lib/voice/tts.js';
+import {
+  ETHIOPIA_SUPPORT_RESOURCES,
+  type EthiopiaSupportResource,
+} from '../data/ethiopiaSupport.js';
+import { CardIcon } from './CardIcon.js';
+import {
+  findMatchingSupportCard,
+  getCardLocalizedContent,
+  SUPPORT_WELCOME_CARDS,
+  WELCOME_MESSAGE,
+  type SupportCardNavTarget,
+  type SupportWelcomeCard,
+} from './cards.js';
 
 export type TimingStatus = 'within72' | 'past72' | null;
 
@@ -17,22 +33,50 @@ type StructuredReport = {
   plainText: string;
 };
 
+interface BackendAiResponse {
+  mode: 'disabled' | 'rules' | 'llm';
+  message: string;
+  status: 'ok' | 'unavailable';
+  source: 'llm' | 'rules' | 'fallback';
+  ai_label: 'AI';
+  talk_to_person: true;
+  category: Category;
+  intent:
+    | 'triage'
+    | 'barrier'
+    | 'time_box'
+    | 'script'
+    | 'glossary'
+    | 'reporting_path'
+    | 'time_window'
+    | 'off_topic'
+    | 'danger';
+  support_card_id?: SupportWelcomeCard['id'];
+  understood: string;
+  open_clock: boolean;
+  show_picture_cards: boolean;
+  danger: boolean;
+  confidence: number;
+  content_ids: string[];
+  routing_mode: 'proceed' | 'confirm' | 'picture_cards';
+}
+
 type ChatMessage = {
   id: string;
   role: 'assistant' | 'user';
   text: string;
+  aiBadge?: string;
+  cards?: AiCatalogCard[];
+  nextSteps?: string[];
+  navTarget?: SupportCardNavTarget;
+  navLabel?: string;
+  secondaryNavTarget?: SupportCardNavTarget;
+  secondaryNavLabel?: string;
+  showPictureCards?: boolean;
+  openClock?: boolean;
+  suggestedCenters?: EthiopiaSupportResource[];
   actions?: ChatAction[];
   report?: StructuredReport;
-};
-
-const STARTER_CHIPS = {
-  en: [
-    'Selam, I need someone to talk to',
-    'I feel unsafe at home',
-    'Need medical care (72h)',
-    'Prepare a report',
-  ],
-  am: ['ሰላም፣ ማውራት እፈልጋለሁ', 'ቤት ውስጥ ደህንነት አይሰማኝም', 'የ72 ሰዓት ህክምና እፈልጋለሁ', 'ሪፖርት አዘጋጅልኝ'],
 };
 
 const ETHIOPIAN_CITIES = [
@@ -79,7 +123,7 @@ function nearestEthiopianCity(lat: number, lon: number): string {
       closest = city;
     }
   }
-  return `${closest.name}, Ethiopia (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+  return `${closest.name}, Ethiopia`;
 }
 
 function detectInitialLocation(): string {
@@ -105,6 +149,58 @@ function detectPlaceInText(text: string): string | null {
     }
   }
   return null;
+}
+
+function resolveCatalogCards(ids: string[]): AiCatalogCard[] {
+  const seen = new Set<string>();
+  const cards: AiCatalogCard[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    const card = AI_CARD_BY_ID.get(id);
+    if (card) {
+      seen.add(id);
+      cards.push(card);
+    }
+  }
+  return cards;
+}
+
+const AMHARIC_CENTER_LABELS: Record<string, { name: string; city: string }> = {
+  'ewla-7711': { name: 'የEWLA ነጻ የእርዳታ መስመር (7711)', city: 'አዲስ አበባ እና በመላው ኢትዮጵያ' },
+  'mowsa-helpline': {
+    name: 'የሴቶች እና ማህበራዊ ጉዳይ ሚኒስቴር የእርዳታ መስመር',
+    city: 'አዲስ አበባ እና የክልል ቢሮዎች',
+  },
+  'gandhi-osc': { name: 'ጋንዲ መታሰቢያ ሆስፒታል One-Stop ማዕከል', city: 'አዲስ አበባ' },
+  'awsad-shelter': {
+    name: 'AWSAD (የሴቶች መጠለያ እና ልማት ማህበር)',
+    city: 'አዲስ አበባ፣ አዳማ፣ ሀዋሳ እና ክልሎች',
+  },
+  'st-paul-osc': { name: 'ቅዱስ ጳውሎስ ሆስፒታል One-Stop ማዕከል', city: 'አዲስ አበባ' },
+  'black-lion-osc': { name: 'ጥቁር አንበሳ ሆስፒታል One-Stop ማዕከል', city: 'አዲስ አበባ' },
+  'jimma-osc': { name: 'ጅማ ዩኒቨርሲቲ ሆስፒታል One-Stop ማዕከል', city: 'ጅማ' },
+  'hawassa-osc': { name: 'ሀዋሳ ዩኒቨርሲቲ ሆስፒታል One-Stop ማዕከል', city: 'ሀዋሳ' },
+};
+
+function pickSuggestedCenters(category: Category, danger: boolean): EthiopiaSupportResource[] {
+  if (danger || category === 'physical' || category === 'child_safety') {
+    return ETHIOPIA_SUPPORT_RESOURCES.filter((r) =>
+      ['ewla-7711', 'awsad-shelter', 'gandhi-osc', 'mowsa-helpline'].includes(r.id),
+    );
+  }
+  if (category === 'sexual') {
+    return ETHIOPIA_SUPPORT_RESOURCES.filter((r) =>
+      ['gandhi-osc', 'menelik-osc', 'ewla-7711', 'awsad-shelter'].includes(r.id),
+    );
+  }
+  if (category === 'tech_facilitated') {
+    return ETHIOPIA_SUPPORT_RESOURCES.filter((r) =>
+      ['ewla-7711', 'setaweet', 'mowsa-helpline'].includes(r.id),
+    );
+  }
+  return ETHIOPIA_SUPPORT_RESOURCES.filter((r) =>
+    ['ewla-7711', 'mowsa-helpline', 'gandhi-osc', 'awsad-shelter'].includes(r.id),
+  );
 }
 
 function buildStructuredReport(
@@ -175,7 +271,7 @@ function buildStructuredReport(
     'CONFIDENTIAL SUPPORT REQUEST (ETHIOPIA)',
     `Date: ${date}`,
     `Timing: ${timing}`,
-    `Detected Location: ${finalLocation}`,
+    `Location: ${finalLocation}`,
     `Summary: ${concernSummary}`,
     `Support Requested: ${needs.join(', ')}`,
     'Recommended Local Centers:',
@@ -196,44 +292,78 @@ function buildStructuredReport(
 export function HelperPage({
   language,
   timingStatus,
+  onNavigate,
   onTalkToPerson,
   onOpenCare,
   onOpenMore,
 }: {
   language: Language;
   timingStatus: TimingStatus;
+  onNavigate?: (target: SupportCardNavTarget) => void;
   onTalkToPerson: () => void;
   onOpenCare: () => void;
   onOpenMore: () => void;
 }) {
-  const isAm = language === 'am';
   const [input, setInput] = useState('');
   const [userHistory, setUserHistory] = useState<string[]>([]);
   const [reportOffered, setReportOffered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [detectedLocation, setDetectedLocation] = useState<string>(detectInitialLocation);
+  const [showCardsGrid, setShowCardsGrid] = useState(true);
+  const enUi = useMemo(() => getLocaleUi(language), [language]);
+  const [sessionId] = useState(() => `web-${crypto.randomUUID()}`);
 
-  // Silently detect approximate location without asking the user in chat
+  // Voice Input (ASR) & Voice Output (TTS) behind provider abstractions
+  const asr = useMemo(() => createAsrProvider(), []);
+  const tts = useMemo(() => createTtsProvider(), []);
+  const [isRecording, setIsRecording] = useState(false);
+  const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const voiceDraftRef = useRef('');
+
   useEffect(() => {
+    return () => {
+      asr.stop();
+      tts.stop();
+    };
+  }, [asr, tts]);
+
+  const navigateTarget = (target: SupportCardNavTarget) => {
+    if (onNavigate) {
+      onNavigate(target);
+      return;
+    }
+    if (target === 'care') onOpenCare();
+    else if (target === 'directory') onTalkToPerson();
+    else onOpenMore();
+  };
+
+  // Explicit-consent-only location helper (never called silently on mount)
+  const requestCityWithConsent = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setDetectedLocation(nearestEthiopianCity(pos.coords.latitude, pos.coords.longitude));
+        const city = nearestEthiopianCity(pos.coords.latitude, pos.coords.longitude);
+        setDetectedLocation(city);
+        setMessages((prev) =>
+          prev.map((m) => (m.report ? { ...m, report: { ...m.report, location: city } } : m)),
+        );
       },
       () => {
-        // Keep timezone / default Ethiopia location silently
+        // Keep timezone / default Ethiopia location silently if denied
       },
       { timeout: 4000, maximumAge: 600000 },
     );
-  }, []);
+  };
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       role: 'assistant',
-      text: isAm
-        ? 'ሰላም እህቴ፣ እዚህ ከእርስዎ ጋር ነኝ። በራስዎ ቃል እና ፍጥነት ማውራት ይችላሉ — ሁሉም ነገር በዚህ ስልክ ላይ በሚስጥር ይቆያል።'
-        : 'Selam sister, I am right here with you. You can talk with me normally at your own pace—everything stays private on this device.',
+      aiBadge: enUi.helper.safety_notice,
+      text: WELCOME_MESSAGE,
     },
   ]);
 
@@ -246,9 +376,7 @@ export function HelperPage({
           {
             id: 'timing-72h',
             role: 'assistant',
-            text: isAm
-              ? 'በ72 ሰዓት ውስጥ ስለሆነ በኢትዮጵያ የአንድ መስኮት ማዕከላት (እንደ ጋንዲ ሆስፒታል፣ አዳማ ወይም ሀዋሳ ሆስፒታል) ነፃ እና ሚስጥራዊ ህክምና ማግኘት ይችላሉ። መጀመሪያ እዚህ እንነጋገር ወይስ የ72 ሰዓት መመሪያውን እንክፈት?'
-              : 'Since it has been within 72 hours, free confidential care is available at Ethiopian hospital One-Stop Centers (like Gandhi Memorial in Addis, Adama, or Hawassa). Would you like to talk here first or check the 72h care guide?',
+            text: 'Since you mentioned it has been within 72 hours, you may want to look at the 72-hour Care guide or One-Stop Centers in the Support directory. Care is always available.',
             actions: ['care', 'support'],
           },
         ];
@@ -261,26 +389,48 @@ export function HelperPage({
           {
             id: 'timing-past72',
             role: 'assistant',
-            text: isAm
-              ? 'ከ72 ሰዓት በላይ ቢያልፍም በ7711 (EWLA)፣ በአውሳድ (AWSAD) እና በአንድ መስኮት ማዕከላት ሙሉ እርዳታ አሁንም ይገኛል። ስለ ምን መነጋገር ይፈልጋሉ?'
-              : 'Even after 72 hours, full support is still available through EWLA (7711), AWSAD safe houses, OPRIFS, and One-Stop Centers across Ethiopia. What is on your mind today?',
+            text: 'Medical, emotional, and legal support are still available after 72 hours through One-Stop Centers, EWLA (7711), and shelters.',
             actions: ['support'],
           },
         ];
       });
     }
-  }, [isAm, timingStatus]);
+  }, [timingStatus]);
 
-  const appendReportCard = (history: string[], replyAm: boolean) => {
+  const handleCardSelect = (card: SupportWelcomeCard) => {
+    const localizedTitle = tUi(language, card.titleKey, card.title);
+    const body = getCardLocalizedContent(card, language);
+    const userMsg: ChatMessage = {
+      id: `u-card-${Date.now()}`,
+      role: 'user',
+      text: localizedTitle,
+    };
+    const replyMsg: ChatMessage = {
+      id: `a-card-${Date.now() + 1}`,
+      role: 'assistant',
+      aiBadge: language === 'am' ? 'Safe Path መመሪያ' : 'Safe Path Guide',
+      text: body.responseParagraphs.join('\n\n'),
+      nextSteps: body.nextSteps,
+      ...(card.navTarget ? { navTarget: card.navTarget, navLabel: body.navLabel ?? 'Open' } : {}),
+      ...(card.secondaryNavTarget
+        ? {
+            secondaryNavTarget: card.secondaryNavTarget,
+            secondaryNavLabel: body.secondaryNavLabel ?? 'Open',
+          }
+        : {}),
+      actions: card.id === 'feel_safe' ? ['support'] : [],
+    };
+    setMessages((prev) => [...prev, userMsg, replyMsg]);
+  };
+
+  const appendReportCard = (history: string[]) => {
     const report = buildStructuredReport(history, language, timingStatus, detectedLocation);
     setMessages((prev) => [
       ...prev,
       {
         id: `a-report-${Date.now()}`,
         role: 'assistant',
-        text: replyAm
-          ? 'የተዘጋጀውን ሚስጥራዊ ሪፖርት ከታች አዘጋጅቼልዎታለሁ። ኮፒ በማድረግ ወደ EWLA (7711)፣ AWSAD ወይም አንድ መስኮት ማዕከል መላክ ወይም ማሳየት ይችላሉ።'
-          : 'I have prepared a structured, confidential report below with your detected location included. You can copy or download it to share with EWLA (7711), AWSAD, or a nearby One-Stop Center.',
+        text: 'I have prepared a structured summary below. It stays on your device unless you choose to copy, download, or share it.',
         report,
         actions: ['support'],
       },
@@ -291,10 +441,10 @@ export function HelperPage({
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
-      text: isAm ? 'አዎ፣ ሪፖርት አዘጋጅልኝ' : 'Yes, please prepare a report',
+      text: 'Yes, please prepare a report',
     };
     setMessages((prev) => [...prev, userMsg]);
-    appendReportCard(userHistory, isAm);
+    appendReportCard(userHistory);
   };
 
   const handleDeclineReport = () => {
@@ -303,19 +453,33 @@ export function HelperPage({
       {
         id: `u-${Date.now()}`,
         role: 'user',
-        text: isAm ? 'አሁን አይደለም፣ መነጋገር እንቀጥል' : 'Not right now, let us keep talking',
+        text: 'Not right now, let us keep talking',
       },
       {
         id: `a-${Date.now() + 1}`,
         role: 'assistant',
-        text: isAm
-          ? 'እሺ፣ ምንም ችግር የለም። በፈለጉት ሰዓት ብቻ መነጋገር እንችላለን። አሁን በጣም የሚያስጨንቅዎት ነገር ምንድን ነው?'
-          : 'Of course, there is zero pressure. Take all the time you need—I am here to listen. What would help you feel a little steadier right now?',
+        text: 'Of course, there is no rush at all. Take your time—you can tap any card or tell me what would help right now.',
+        showPictureCards: true,
       },
     ]);
   };
 
-  const sendMessage = (rawText: string) => {
+  const showPictureCardsFallback = (msgId: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === msgId
+          ? {
+              ...m,
+              text: 'That is completely okay—please tap any picture card below whenever it feels right, or talk with a person anytime.',
+              showPictureCards: true,
+              cards: [],
+            }
+          : m,
+      ),
+    );
+  };
+
+  const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed) return;
 
@@ -330,7 +494,6 @@ export function HelperPage({
 
     const analysis = analyzeMessage(trimmed, { languageHint: language });
     const lower = trimmed.toLowerCase();
-    const replyAm = isAm || analysis.script === 'geez';
 
     if (
       /report|document|prepare|message to send|ሪፖርት/.test(lower) ||
@@ -338,7 +501,7 @@ export function HelperPage({
     ) {
       setMessages((prev) => [...prev, userMsg]);
       setInput('');
-      appendReportCard(nextHistory, replyAm);
+      appendReportCard(nextHistory);
       return;
     }
 
@@ -350,71 +513,266 @@ export function HelperPage({
         {
           id: `a-${Date.now() + 1}`,
           role: 'assistant',
-          text: replyAm
-            ? 'እሺ፣ ምንም ችግር የለም። ዝግጁ ሲሆኑ ብቻ ይንገሩኝ። አሁን ስለ ሁኔታው በነፃነት መናገር ይችላሉ።'
-            : 'That is completely okay. Whenever you are ready, just tell me. We can simply keep talking here.',
+          text: 'Of course, there is no rush at all. You can tap any topic or talk to a person whenever you wish.',
+          showPictureCards: true,
         },
       ]);
       return;
     }
 
-    let replyText = '';
-    const actions: ChatAction[] = [];
+    const replyId = `a-${Date.now() + 1}`;
 
-    if (/^(hi|hello|hey|selam|salam|good morning|good evening|ሰላም|ታዲያስ)[!.\s]*$/i.test(trimmed)) {
-      replyText = replyAm
-        ? 'ሰላም እህቴ! እንዴት ነሽ? ዛሬ ምን እየሆነ ነው — የሚሰማሽን በነፃነት ልትነግሪኝ ትችያለሽ።'
-        : 'Selam! How are you holding up right now? You can tell me whatever is happening—whether you need someone to listen, a safe place in Ethiopia, or medical advice.';
-    } else if (
-      analysis.danger ||
-      /unsafe|hurt|hit|beat|kill|threat|danger|scared|afraid|አደጋ|መታኝ|ፈራሁ/.test(lower)
-    ) {
-      replyText = replyAm
-        ? 'ይህን ስሰማ በጣም አዝናለሁ። ደህንነትሽ ከሁሉም በላይ ነው። አሁን አደጋ ላይ ከሆንሽ ወደ ታማኝ ሰው፣ አቅራቢያ አንድ መስኮት ማዕከል (ጋንዲ ሆስፒታል +251 91 972 1145) ወይም EWLA 7711 መደወል ትችያለሽ። ይህን ሁኔታ ለአንድ መስኮት ማዕከል ወይም ለድጋፍ ድርጅት ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'I am really sorry you are going through that, and your safety matters most. In Ethiopia, you can call EWLA toll-free at 7711, AWSAD (+251 11 667 2290), or visit a One-Stop Center like Gandhi Memorial Hospital (+251 91 972 1145). Would you like to report this—I can prepare a structured message for you right now?';
-      actions.push('confirm_report', 'decline_report', 'support');
+    // Danger triggers fixed emergency card + hotline numbers immediately (never from AI).
+    if (analysis.danger) {
+      const emergencyCards = resolveCatalogCards([
+        'emergency-helpline-card',
+        'plan-step-safe-space-01',
+      ]);
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: replyId,
+          role: 'assistant',
+          aiBadge: 'AI · Immediate Safety (Helplines First)',
+          text: 'Is it safe for you to continue chatting right now? Your safety comes first—the emergency card and confidential helplines are below, and you can press Esc anytime.',
+          cards: emergencyCards,
+          suggestedCenters: pickSuggestedCenters(analysis.category, true),
+          actions: ['confirm_report', 'decline_report', 'support'],
+        },
+      ]);
       setReportOffered(true);
-    } else if (
-      analysis.category === 'sexual' ||
-      /72|care|medical|doctor|clinic|hospital|pill|pregnant|bleed|ህክምና|ሆስፒታል/.test(lower)
-    ) {
-      replyText = replyAm
-        ? 'በኢትዮጵያ ውስጥ በጋንዲ ሆስፒታል፣ ምኒልክ II፣ ጥሩነሽ ቤጂንግ፣ አዳማ፣ ሀዋሳ እና ባህር ዳር ሆስፒታሎች የአንድ መስኮት ማዕከላት (One-Stop Centers) እና FGAE (+251 11 467 2300) ነፃና ሚስጥራዊ ህክምና ይሰጣሉ። ወደ እነሱ ለመላክ ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'Free, confidential medical care (including 72h PEP & emergency care) is available at Ethiopian One-Stop Centers (Gandhi Memorial, Menelik II, Tirunesh Beijing, Adama, Hawassa, Bahir Dar) and FGAE clinics (+251 11 467 2300). Would you like me to prepare a structured report or message you can take or send there?';
-      actions.push('confirm_report', 'care', 'support');
-      setReportOffered(true);
-    } else if (
-      analysis.category === 'tech_facilitated' ||
-      /phone|track|spy|password|account|telegram|facebook|tiktok|ስልክ|ፓስወርድ/.test(lower)
-    ) {
-      replyText = replyAm
-        ? 'ስልክሽ ወይም ማኅበራዊ ሚዲያሽ ክትትል ላይ ከሆነ በተቻለ መጠን የይለፍ ቃል መቀየር እና የአካባቢ መጋራትን ማጥፋት ይረዳል። እርዳታ ለማግኘት ወደ EWLA 7711 ሪፖርት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'If someone is monitoring your phone or social accounts, tightening privacy and passwords helps. EWLA (7711) and Setaweet also support women facing online or phone harassment in Ethiopia. Would you like to prepare a short report about what is happening?';
-      actions.push('confirm_report', 'more', 'support');
-      setReportOffered(true);
-    } else if (nextHistory.length >= 2) {
-      replyText = replyAm
-        ? 'ስላካፈልሽኝ አመሰግናለሁ። ብቻሽን አይደለሽም — በ7711 (EWLA)፣ AWSAD ወይም OPRIFS የሴቶች እና ልጃገረዶች ድጋፍ ማግኘት ትችያለሽ። አሁን ሪፖርት ወይም የሚላክ መልዕክት እንዳዘጋጅልሽ ትፈልጊያለሽ?'
-        : 'Thank you for trusting me with this. You do not have to carry it alone—local Ethiopian teams at EWLA (7711), AWSAD, OPRIFS, and hospital One-Stop Centers are there for you. Do you want to report this or have me prepare a structured message to send?';
-      actions.push('confirm_report', 'decline_report', 'support');
-      setReportOffered(true);
-    } else {
-      replyText = replyAm
-        ? 'እየሰማሁሽ ነው እህቴ። በራስሽ ጊዜ የሆነውን ነገር ንገሪኝ — ቀጣይ ምን እንደሚረዳሽ አብረን እንመለከታለን።'
-        : 'I hear you, and I am listening carefully. Take your time and tell me a bit more about what happened so we can look at the safest next step together.';
+      setInput('');
+      return;
     }
+
+    const isAmharicQuery = language === 'am' || /[\u1200-\u137F]/.test(trimmed);
+    const replyLang = isAmharicQuery ? 'am' : language;
+    const initialCards = resolveCatalogCards(analysis.content_ids);
+    const initialMatchedCard = findMatchingSupportCard(trimmed, analysis.content_ids);
+    const initialCardBody = initialMatchedCard
+      ? getCardLocalizedContent(initialMatchedCard, replyLang)
+      : undefined;
+    const isUnknown = analysis.category === 'unknown' && !initialMatchedCard;
+
+    const amharicOffTopicMsg =
+      'ስለጻፉልኝ አመሰግናለሁ። እኔ የSafe Path ድጋፍ መመሪያ ነኝ—ስለ አስቸኳይ ደህንነት፣ የ72 ሰዓት የህክምና እንክብካቤ፣ የስልክ ደህንነት፣ መብቶችዎ እና በኢትዮጵያ ስላሉ የድጋፍ ማዕከላት (7711) መረጃ እሰጣለሁ። ከታች ካሉት ካርዶች አንዱን መምረጥ ይችላሉ።';
+    const englishOffTopicMsg =
+      'Thank you for reaching out. I am the Safe Path support guide—I can help with immediate safety, 72-hour medical care, digital safety, your rights, or finding Ethiopian support centers and helplines (7711). Please tap a topic card below if you would like to explore any of these.';
 
     setMessages((prev) => [
       ...prev,
       userMsg,
       {
-        id: `a-${Date.now() + 1}`,
+        id: replyId,
         role: 'assistant',
-        text: replyText,
-        actions,
+        aiBadge: isAmharicQuery ? 'AI · ወደ ካርዶች በመምራት ላይ' : 'AI · Routing to cards',
+        text: initialCardBody
+          ? initialCardBody.responseParagraphs.join('\n\n')
+          : isUnknown
+            ? isAmharicQuery
+              ? amharicOffTopicMsg
+              : englishOffTopicMsg
+            : isAmharicQuery
+              ? 'ስለዚህ ጉዳይ በትክክል እንደተረዳሁት እርግጠኛ ነኝ? ከታች ያሉትን አማራጮች ይመልከቱ።'
+              : `It sounds like this relates to ${analysis.category.replace('_', ' ')}—did I understand that right?`,
+        ...(initialCardBody ? { nextSteps: initialCardBody.nextSteps } : {}),
+        ...(initialMatchedCard?.navTarget && initialCardBody
+          ? {
+              navTarget: initialMatchedCard.navTarget,
+              navLabel: initialCardBody.navLabel ?? 'Open',
+            }
+          : {}),
+        ...(initialMatchedCard?.secondaryNavTarget && initialCardBody
+          ? {
+              secondaryNavTarget: initialMatchedCard.secondaryNavTarget,
+              secondaryNavLabel: initialCardBody.secondaryNavLabel ?? 'Open',
+            }
+          : {}),
+        cards: isUnknown ? [] : initialCards,
+        showPictureCards: isUnknown,
+        ...(isUnknown ? {} : { suggestedCenters: pickSuggestedCenters(analysis.category, false) }),
+        actions: isUnknown ? [] : ['confirm_report', 'decline_report', 'support'],
       },
     ]);
+    if (!isUnknown) setReportOffered(true);
     setInput('');
+
+    try {
+      const res = await fetch(`${API_BASE_PATH}${API_ROUTES.AI_CLASSIFY}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scrubbed_text: analysis.redactedText,
+          smart_assist_enabled: true,
+          user_previewed_scrubbed: true,
+          rules_confidence: analysis.confidence,
+          language_hint: replyLang,
+          session_id: sessionId,
+        }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as BackendAiResponse;
+
+      if (data.danger) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === replyId
+              ? {
+                  ...m,
+                  aiBadge: isAmharicQuery
+                    ? 'AI · አስቸኳይ ደህንነት (እርዳታ መስመር ቅድሚያ)'
+                    : 'AI · Immediate Safety (Helplines First)',
+                  text: data.understood,
+                  cards: resolveCatalogCards(['emergency-helpline-card', ...data.content_ids]),
+                  showPictureCards: false,
+                  openClock: data.open_clock,
+                  suggestedCenters: pickSuggestedCenters(data.category, true),
+                  actions: ['confirm_report', 'decline_report', 'support'],
+                }
+              : m,
+          ),
+        );
+        setReportOffered(true);
+        return;
+      }
+
+      const selectedCards = resolveCatalogCards(data.content_ids);
+      const matchedCard =
+        (data.support_card_id
+          ? SUPPORT_WELCOME_CARDS.find((c) => c.id === data.support_card_id)
+          : undefined) ??
+        findMatchingSupportCard(
+          trimmed,
+          data.content_ids,
+          data.intent === 'off_topic' ? undefined : data.category,
+        );
+      const matchedBody = matchedCard ? getCardLocalizedContent(matchedCard, replyLang) : undefined;
+      const isOffTopic = data.intent === 'off_topic' && selectedCards.length === 0 && !matchedCard;
+      const isGuideOverview = matchedCard?.id === 'how_it_works';
+      const updatedActions: ChatAction[] = isOffTopic
+        ? []
+        : isGuideOverview
+          ? ['support']
+          : ['confirm_report', 'decline_report', 'support'];
+      if (!isOffTopic && data.category === 'sexual') updatedActions.push('care');
+      if (!isOffTopic && data.category === 'tech_facilitated') updatedActions.push('more');
+      if (!isOffTopic && !isGuideOverview) setReportOffered(true);
+
+      const combinedText = isOffTopic
+        ? isAmharicQuery
+          ? amharicOffTopicMsg
+          : englishOffTopicMsg
+        : matchedBody
+          ? `${data.understood}\n\n${matchedBody.responseParagraphs.join('\n\n')}`
+          : data.understood;
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === replyId
+            ? {
+                ...m,
+                aiBadge: data.mode === 'llm' ? 'AI · Routed' : 'AI · On-device rules',
+                text: combinedText,
+                ...(matchedBody ? { nextSteps: matchedBody.nextSteps } : {}),
+                ...(matchedCard?.navTarget && matchedBody
+                  ? { navTarget: matchedCard.navTarget, navLabel: matchedBody.navLabel ?? 'Open' }
+                  : {}),
+                ...(matchedCard?.secondaryNavTarget && matchedBody
+                  ? {
+                      secondaryNavTarget: matchedCard.secondaryNavTarget,
+                      secondaryNavLabel: matchedBody.secondaryNavLabel ?? 'Open',
+                    }
+                  : {}),
+                cards: matchedCard ? [] : selectedCards,
+                showPictureCards: (data.show_picture_cards && !matchedCard) || isOffTopic,
+                openClock: data.open_clock,
+                suggestedCenters:
+                  isOffTopic || isGuideOverview ? [] : pickSuggestedCenters(data.category, false),
+                actions: updatedActions,
+              }
+            : m,
+        ),
+      );
+    } catch {
+      // Offline / backend unavailable: keep the on-device fallback response.
+    }
+  };
+
+  // Voice Input handlers (intentional start/stop, editable preview before sending)
+  const startVoiceRecording = () => {
+    setVoiceError(null);
+    voiceDraftRef.current = '';
+    setVoiceDraft('');
+    setIsRecording(true);
+    asr.start(language, {
+      onResult: ({ transcript }) => {
+        voiceDraftRef.current = transcript;
+        setVoiceDraft(transcript);
+      },
+      onError: (message) => {
+        setVoiceError(message);
+        setIsRecording(false);
+      },
+      onEnd: () => {
+        setIsRecording(false);
+      },
+    });
+  };
+
+  const stopVoiceRecording = () => {
+    asr.stop();
+    setIsRecording(false);
+  };
+
+  const confirmVoiceDraft = () => {
+    const text = (voiceDraft ?? '').trim();
+    setVoiceDraft(null);
+    setVoiceError(null);
+    if (text) {
+      void sendMessage(text);
+    }
+  };
+
+  const cancelVoiceDraft = () => {
+    asr.stop();
+    setIsRecording(false);
+    setVoiceDraft(null);
+    setVoiceError(null);
+  };
+
+  // Voice Output handlers (explicit user trigger only; never auto-plays)
+  const playMessageAudio = (msg: ChatMessage) => {
+    setVoiceError(null);
+    setSpeakingMsgId(msg.id);
+    setIsPaused(false);
+    tts.speak(msg.text, language, {
+      onEnd: () => {
+        setSpeakingMsgId(null);
+        setIsPaused(false);
+      },
+      onError: (errMsg) => {
+        setVoiceError(errMsg);
+        setSpeakingMsgId(null);
+        setIsPaused(false);
+      },
+    });
+  };
+
+  const togglePauseAudio = () => {
+    if (isPaused) {
+      tts.resume();
+      setIsPaused(false);
+    } else {
+      tts.pause();
+      setIsPaused(true);
+    }
+  };
+
+  const stopMessageAudio = () => {
+    tts.stop();
+    setSpeakingMsgId(null);
+    setIsPaused(false);
   };
 
   const copyReport = async (id: string, text: string) => {
@@ -437,52 +795,84 @@ export function HelperPage({
     URL.revokeObjectURL(url);
   };
 
-  const chips = isAm ? STARTER_CHIPS.am : STARTER_CHIPS.en;
-
   return (
     <section className="sp-chat-grid" aria-label="Help chat">
       <aside className="sp-chat-aside">
-        <span className="sp-chat-privacy">
-          {isAm ? 'ሚስጥራዊ · ኢትዮጵያ' : 'PRIVATE · ETHIOPIA LOCAL'}
-        </span>
+        <span className="sp-chat-privacy">{enUi.helper.safety_notice}</span>
 
         <div className="sp-aside-hero">
           <h2>
-            {timingStatus === 'within72'
-              ? isAm
+            {language === 'am'
+              ? timingStatus === 'within72'
                 ? 'በ72 ሰዓት ውስጥ'
-                : 'Within 72 hours'
-              : isAm
-                ? 'እንክብካቤ እና ድጋፍ'
+                : 'እንክብካቤ እና መመሪያ'
+              : timingStatus === 'within72'
+                ? 'Within 72 hours'
                 : 'Care & Guidance'}
           </h2>
           <p>
-            {isAm
-              ? 'በኢትዮጵያ የአንድ መስኮት ማዕከላት ነፃ ህክምና ይገኛል።'
-              : 'Free medical care is available at Ethiopia One-Stop Centers.'}
+            {language === 'am'
+              ? 'በኢትዮጵያ One-Stop ማዕከላት ነጻ እና ሚስጥራዊ የህክምና እንክብካቤ ይገኛል።'
+              : 'Free confidential medical care is available at Ethiopian One-Stop Centers.'}
           </p>
           <button type="button" className="sp-aside-hero-btn" onClick={onOpenCare}>
-            {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
+            {language === 'am' ? 'የ72 ሰዓት እንክብካቤ ክፈት' : 'Open 72h Care'}
           </button>
         </div>
 
         <div className="sp-aside-card">
-          <p className="sp-aside-eyebrow">{isAm ? 'ሀገር አቀፍ ነፃ መስመር' : 'NATIONAL HELPLINE'}</p>
+          <p className="sp-aside-eyebrow">
+            {language === 'am' ? 'ብሔራዊ የእርዳታ መስመር' : 'NATIONAL HELPLINE'}
+          </p>
           <p className="sp-helpline-num">7711</p>
           <p className="sp-aside-desc">
-            {isAm
-              ? 'ነፃ የሕግ ምክር፣ የስነ-ልቦና ድጋፍ እና ወደ አገልግሎቶች መምራት።'
+            {language === 'am'
+              ? 'ነጻ የህግ ምክር፣ የአስቸኳይ ጊዜ የምክር አገልግሎት እና ሪፈራል።'
               : 'Free legal advice, crisis counseling, and referral.'}
           </p>
           <a className="sp-aside-call" href="tel:7711">
-            {isAm ? '7711 ይደውሉ' : 'Call 7711'}
+            {language === 'am' ? '7711 ይደውሉ' : 'Call 7711'}
           </a>
         </div>
       </aside>
 
       <div className="sp-chat-card">
         <div>
-          <h1>{isAm ? 'የእርዳታ ውይይት' : 'Help Chat'}</h1>
+          <div className="sp-chat-top">
+            <h1>{enUi.helper.title}</h1>
+            <button
+              type="button"
+              className="sp-chip-btn"
+              onClick={() => setShowCardsGrid((v) => !v)}
+            >
+              {language === 'am'
+                ? showCardsGrid
+                  ? 'የድጋፍ ካርዶችን ደብቅ'
+                  : '8ቱን የድጋፍ ካርዶች አሳይ'
+                : showCardsGrid
+                  ? 'Hide support cards'
+                  : 'Show 8 support cards'}
+            </button>
+          </div>
+
+          {showCardsGrid && (
+            <div className="sp-welcome-cards" aria-label="Survivor support cards">
+              {SUPPORT_WELCOME_CARDS.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  className="sp-support-welcome-card"
+                  onClick={() => handleCardSelect(card)}
+                >
+                  <span className="sp-card-icon">
+                    <CardIcon icon={card.icon} />
+                  </span>
+                  <strong>{tUi(language, card.titleKey, card.title)}</strong>
+                  <span>{tUi(language, card.summaryKey, card.summary)}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="sp-chat-log" aria-live="polite">
             {messages.map((msg) => (
@@ -490,7 +880,125 @@ export function HelperPage({
                 key={msg.id}
                 className={`sp-msg ${msg.role === 'user' ? 'sp-msg-user' : 'sp-msg-ai'}`}
               >
-                <p>{msg.text}</p>
+                {msg.aiBadge && (
+                  <span className="badge ai">
+                    {msg.id === 'welcome' ? enUi.helper.safety_notice : msg.aiBadge}
+                  </span>
+                )}
+                {(msg.id === 'welcome' ? enUi.helper.welcome : msg.text)
+                  .split('\n\n')
+                  .map((para, idx) => (
+                    <p key={`${msg.id}-p-${idx}`}>{para}</p>
+                  ))}
+
+                {msg.nextSteps && msg.nextSteps.length > 0 && (
+                  <ul className="sp-report-list">
+                    {msg.nextSteps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ul>
+                )}
+
+                {(msg.navTarget || msg.secondaryNavTarget) && (
+                  <div className="sp-msg-actions">
+                    {msg.navTarget && (
+                      <button
+                        type="button"
+                        className="sp-chat-send"
+                        onClick={() => navigateTarget(msg.navTarget!)}
+                      >
+                        {msg.navLabel}
+                      </button>
+                    )}
+                    {msg.secondaryNavTarget && (
+                      <button type="button" onClick={() => navigateTarget(msg.secondaryNavTarget!)}>
+                        {msg.secondaryNavLabel}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {msg.openClock && (
+                  <div className="sp-msg-actions">
+                    <button type="button" className="sp-chat-send" onClick={onOpenCare}>
+                      Open 72-hour clock
+                    </button>
+                  </div>
+                )}
+
+                {msg.cards && msg.cards.length > 0 && (
+                  <div className="sp-report-card">
+                    {msg.cards.map((card) => (
+                      <div key={card.id} style={{ marginBottom: '10px' }}>
+                        <strong>
+                          {card.title}{' '}
+                          <span className="badge warn">
+                            {card.status === 'draft' ? enUi.badges.draft_not_reviewed : 'Reviewed'}
+                          </span>
+                        </strong>
+                        <p>{card.body}</p>
+                        {card.originalScript && <p className="hint">{card.originalScript}</p>}
+                      </div>
+                    ))}
+                    <button type="button" onClick={() => showPictureCardsFallback(msg.id)}>
+                      {language === 'am'
+                        ? 'ትክክል አይደለም — የምስል ካርዶችን አሳይ'
+                        : 'Not quite — show picture cards'}
+                    </button>
+                  </div>
+                )}
+
+                {msg.showPictureCards && (
+                  <div className="sp-report-card" aria-label="Picture cards fallback">
+                    <strong>
+                      {language === 'am' ? 'የምስል ካርዶች (ርዕስ ይምረጡ)' : 'Picture cards (tap a topic)'}
+                    </strong>
+                    <div className="sp-msg-actions">
+                      <button type="button" onClick={onOpenCare}>
+                        {language === 'am' ? '⏱️ የ72 ሰዓት ህክምና' : '⏱️ 72h Medical Care'}
+                      </button>
+                      <button type="button" className="sp-btn-sage" onClick={onTalkToPerson}>
+                        {language === 'am'
+                          ? '📞 ከሰው ጋር ተነጋገር (7711)'
+                          : '📞 Talk to a person (7711)'}
+                      </button>
+                      <button type="button" onClick={() => navigateTarget('rights')}>
+                        {language === 'am' ? '🛡️ የስልክ ደህንነት እና መብቶች' : '🛡️ Digital Safety & Rights'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {msg.suggestedCenters && msg.suggestedCenters.length > 0 && (
+                  <div className="sp-report-card">
+                    <strong>
+                      {language === 'am'
+                        ? 'የሚመከሩ የድጋፍ ማዕከላት እና አማካሪዎች'
+                        : 'Suggested support centers & counsellors'}
+                    </strong>
+                    <ul className="sp-report-list">
+                      {msg.suggestedCenters.map((center) => {
+                        const amCenter =
+                          language === 'am' ? AMHARIC_CENTER_LABELS[center.id] : undefined;
+                        return (
+                          <li key={center.id}>
+                            {amCenter
+                              ? `${amCenter.name} (${amCenter.city})`
+                              : `${center.name} (${center.city})`}{' '}
+                            {center.phone && (
+                              <a
+                                className="sp-link-pill"
+                                href={`tel:${center.phone.replace(/\s+/g, '')}`}
+                              >
+                                {language === 'am' ? `ደውል ${center.phone}` : `Call ${center.phone}`}
+                              </a>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
 
                 {msg.report && (
                   <div className="sp-report-card">
@@ -499,7 +1007,14 @@ export function HelperPage({
                       <b>Date:</b> {msg.report.date} · <b>Timing:</b> {msg.report.timing}
                     </p>
                     <p>
-                      <b>Location:</b> {msg.report.location}
+                      <b>Location:</b> {msg.report.location}{' '}
+                      <button
+                        type="button"
+                        className="sp-chip-btn"
+                        onClick={requestCityWithConsent}
+                      >
+                        Use approximate city (optional)
+                      </button>
                     </p>
                     <p>
                       <b>Summary:</b> {msg.report.concernSummary}
@@ -536,27 +1051,51 @@ export function HelperPage({
                   <div className="sp-msg-actions">
                     {msg.actions.includes('confirm_report') && (
                       <button type="button" className="sp-chat-send" onClick={handleConfirmReport}>
-                        {isAm ? 'አዎ፣ ሪፖርት አዘጋጅ' : 'Yes, prepare report'}
+                        {language === 'am' ? 'አዎ፣ ሪፖርት አዘጋጅ' : 'Yes, prepare report'}
                       </button>
                     )}
                     {msg.actions.includes('decline_report') && (
                       <button type="button" onClick={handleDeclineReport}>
-                        {isAm ? 'በኋላ' : 'Keep talking'}
+                        {language === 'am' ? 'ውይይቱን ቀጥል' : 'Keep talking'}
                       </button>
                     )}
                     {msg.actions.includes('care') && (
                       <button type="button" onClick={onOpenCare}>
-                        {isAm ? 'የ72 ሰዓት እንክብካቤ' : 'Open 72h Care'}
+                        {language === 'am' ? 'የ72 ሰዓት እንክብካቤ ክፈት' : 'Open 72h Care'}
                       </button>
                     )}
                     {msg.actions.includes('support') && (
                       <button type="button" className="sp-btn-sage" onClick={onTalkToPerson}>
-                        {isAm ? 'የኢትዮጵያ ማዕከላት (7711)' : 'Ethiopia Centers & 7711'}
+                        {language === 'am' ? 'የኢትዮጵያ ማዕከላት እና 7711' : 'Ethiopia Centers & 7711'}
                       </button>
                     )}
                     {msg.actions.includes('more') && (
                       <button type="button" onClick={onOpenMore}>
-                        {isAm ? 'የደህንነት መሳሪያዎች' : 'Safety tools'}
+                        {language === 'am' ? 'የደህንነት መሳሪያዎች' : 'Safety tools'}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {msg.role === 'assistant' && (
+                  <div className="sp-msg-actions" aria-label="Voice playback controls">
+                    {speakingMsgId === msg.id ? (
+                      <>
+                        <button type="button" className="sp-chip-btn" onClick={togglePauseAudio}>
+                          {isPaused ? enUi.helper.voice.resume : enUi.helper.voice.pause}
+                        </button>
+                        <button type="button" className="sp-chip-btn" onClick={stopMessageAudio}>
+                          {enUi.helper.voice.stop_audio}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sp-chip-btn"
+                        aria-label={`Listen to message ${msg.id}`}
+                        onClick={() => playMessageAudio(msg)}
+                      >
+                        🔊 {enUi.helper.voice.listen}
                       </button>
                     )}
                   </div>
@@ -567,39 +1106,69 @@ export function HelperPage({
         </div>
 
         <div className="sp-chat-bottom">
-          <div className="sp-chat-chips" aria-label="Quick topics">
-            {chips.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                className="sp-chip-btn"
-                onClick={() => sendMessage(chip)}
-              >
-                {chip}
+          {voiceError && (
+            <p className="setup-error" role="status">
+              {voiceError}
+            </p>
+          )}
+
+          {isRecording && (
+            <div className="sp-report-card" role="status">
+              <strong>{enUi.helper.voice.recording}</strong>
+              <button type="button" onClick={stopVoiceRecording}>
+                {enUi.helper.voice.stop}
               </button>
-            ))}
-          </div>
+            </div>
+          )}
+
+          {voiceDraft !== null && !isRecording && (
+            <div className="sp-report-card">
+              <label htmlFor="voice-transcript-edit">{enUi.helper.voice.preview_label}</label>
+              <textarea
+                id="voice-transcript-edit"
+                rows={2}
+                value={voiceDraft}
+                onChange={(e) => setVoiceDraft(e.target.value)}
+              />
+              <div className="sp-msg-actions">
+                <button type="button" className="sp-chat-send" onClick={confirmVoiceDraft}>
+                  {enUi.helper.voice.confirm_send}
+                </button>
+                <button type="button" onClick={cancelVoiceDraft}>
+                  {enUi.helper.voice.cancel}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <p className="hint" style={{ margin: '4px 0', fontSize: '0.78rem' }}>
+            {enUi.helper.voice.privacy_note}
+          </p>
 
           <form
             className="sp-chat-composer"
             onSubmit={(event) => {
               event.preventDefault();
-              sendMessage(input);
+              void sendMessage(input);
             }}
           >
             <input
               type="text"
-              aria-label={isAm ? 'መልዕክትዎን ይጻፉ' : 'Message AI helper'}
-              placeholder={
-                isAm
-                  ? 'ሰላም፣ የሆነውን ነገር በራስሽ ቃል ጻፊ…'
-                  : 'Talk freely about what is happening, or ask for a report…'
-              }
+              aria-label="Message AI helper"
+              placeholder="Ask about safety, 72h care, PEP, scripts, or barriers…"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
+            <button
+              type="button"
+              className="sp-chip-btn"
+              aria-label={isRecording ? enUi.helper.voice.stop : enUi.helper.voice.start}
+              onClick={isRecording ? stopVoiceRecording : startVoiceRecording}
+            >
+              {isRecording ? '⏹ Stop' : '🎙️ Speak'}
+            </button>
             <button type="submit" className="sp-chat-send">
-              {isAm ? 'ላክ' : 'Send'}
+              Send
             </button>
           </form>
         </div>

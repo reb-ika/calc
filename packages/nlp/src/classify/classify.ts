@@ -61,7 +61,7 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     category: 'physical',
-    keywords: ['hit', 'hitting', 'beat', 'beating', 'slap', 'choke', 'hurt me', 'bruise'],
+    keywords: ['hit', 'hitting', 'beat', 'beating', 'slap', 'choke', 'hurt me', 'bruise', 'unsafe'],
     content_ids: ['plan-step-safe-space-01', 'plan-step-bag-02', 'helpline-placeholder-01'],
   },
   {

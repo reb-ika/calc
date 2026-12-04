@@ -1,5 +1,6 @@
 import { CategorySchema, LanguageSchema, ScriptSchema } from '@safe-path/shared';
 import { z } from 'zod';
+import { AiIntentSchema, SupportCardIdSchema } from '../../lib/llm/outputFilter.js';
 
 export const AiClassifyRequestSchema = z.union([
   z.object({
@@ -27,6 +28,11 @@ export const AiClassifyResponseSchema = z.object({
   ai_label: z.literal('AI'),
   talk_to_person: z.literal(true),
   category: CategorySchema,
+  intent: AiIntentSchema.default('triage'),
+  support_card_id: SupportCardIdSchema.optional(),
+  understood: z.string().min(1),
+  open_clock: z.boolean().default(false),
+  show_picture_cards: z.boolean().default(false),
   tfgbv_subtype: z.string().optional(),
   danger: z.boolean(),
   danger_signals: z.array(z.string()),

@@ -21,7 +21,7 @@ describe('@safe-path/content i18n & CSV workflow', () => {
   });
 
   it('falls back to English for draft locales and marks translation as pending', async () => {
-    for (const locale of ['am', 'om', 'ti'] as const) {
+    for (const locale of ['om', 'ti'] as const) {
       const i18n = await createI18n({ initialLocale: locale });
       expect(i18n.t('actions.exit')).toBe('Exit');
       expect(i18n.t('badges.translation_pending')).toBe('Translation pending, showing English');
@@ -33,6 +33,12 @@ describe('@safe-path/content i18n & CSV workflow', () => {
         noticeKey: 'badges.translation_pending',
       });
     }
+  });
+
+  it('loads Amharic prototype strings without pending notice', async () => {
+    const i18n = await createI18n({ initialLocale: 'am' });
+    expect(isTranslationPending('am')).toBe(false);
+    expect(i18n.t('actions.exit')).toBe('ውጣ');
   });
 
   it('does not show pending notice for a reviewed locale and falls back only for missing keys', async () => {

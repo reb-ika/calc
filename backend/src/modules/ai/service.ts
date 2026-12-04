@@ -4,7 +4,7 @@ import {
   AI_CONFIDENCE_PROCEED_THRESHOLD,
   type Language,
 } from '@safe-path/shared';
-import { filterLlmOutput } from '../../lib/llm/outputFilter.js';
+import { filterLlmOutput, type AiIntent } from '../../lib/llm/outputFilter.js';
 import {
   CLASSIFICATION_SYSTEM_PROMPT,
   looksLikePromptInjection,
@@ -15,7 +15,7 @@ import type { AiClassifyRequest, AiClassifyResponse } from './schema.js';
 
 const DANGER_HELPLINE_IDS = ['helpline-placeholder-01', 'helpline-placeholder-02'];
 const MAX_INJECTION_ATTEMPTS = 3;
-const DEFAULT_TIMEOUT_MS = 4000;
+const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_PER_IP = 20;
 const DEFAULT_MAX_PER_SESSION = 10;
 const RATE_WINDOW_MS = 60_000;
@@ -67,24 +67,147 @@ function normalizeRequest(req: AiClassifyRequest, clientIp: string): NormalizedR
   return out;
 }
 
+function inferRulesRoutingExtras(
+  text: string,
+  rulesResult: AnalyzeMessageResult,
+): {
+  intent: AiIntent;
+  understood: string;
+  open_clock: boolean;
+  extraIds: string[];
+} {
+  const lower = text.toLowerCase();
+  const openClock = /\b(yesterday|last night|hours ago|two days ago|2 days ago|within 72)\b/.test(
+    lower,
+  );
+
+  if (rulesResult.danger) {
+    return {
+      intent: 'danger',
+      understood:
+        'It sounds like you may be in immediate danger—did I understand that right? Your safety comes first.',
+      open_clock: openClock,
+      extraIds: ['emergency-helpline-card'],
+    };
+  }
+  if (/\b(one minute|only have a minute|1 minute|in a hurry|quick)\b/.test(lower)) {
+    return {
+      intent: 'time_box',
+      understood: 'It sounds like you only have a minute right now—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ['timebox-one-minute-01'],
+    };
+  }
+  if (/\bwhat is pep\b|\bpep\b/.test(lower)) {
+    return {
+      intent: 'glossary',
+      understood: 'It sounds like you are asking what PEP means—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ['glossary-pep-01'],
+    };
+  }
+  if (/\bwhat is (a )?one[- ]stop\b/.test(lower)) {
+    return {
+      intent: 'glossary',
+      understood:
+        'It sounds like you are asking what a One-Stop Center is—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ['glossary-osc-01'],
+    };
+  }
+  if (/\b(what to say|what do i say|script)\b/.test(lower)) {
+    const ids: string[] = [];
+    if (/clinic|hospital|doctor|nurse/.test(lower)) ids.push('script-clinic-01');
+    if (/police|officer/.test(lower)) ids.push('script-police-01');
+    if (/friend|sister|family/.test(lower)) ids.push('script-friend-01');
+    if (ids.length === 0) ids.push('script-hotline-01');
+    return {
+      intent: 'script',
+      understood:
+        'It sounds like you would like a gentle script for what to say—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ids,
+    };
+  }
+  if (/\b(no money|money|transport|bus|far|scared|privacy|stigma)\b/.test(lower)) {
+    const ids: string[] = [];
+    if (/no money|money|transport|bus|far/.test(lower)) ids.push('friction-cost-transport-01');
+    if (/scared|privacy|stigma|afraid/.test(lower)) ids.push('friction-privacy-02');
+    return {
+      intent: 'barrier',
+      understood:
+        'It sounds like you are facing a practical or privacy concern—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ids,
+    };
+  }
+  if (/\b(reporting path|how do i report|police or clinic|report)\b/.test(lower)) {
+    return {
+      intent: 'reporting_path',
+      understood:
+        'It sounds like you would like to explore your reporting options—did I understand that right?',
+      open_clock: openClock,
+      extraIds: ['path-health-first-01', 'path-legal-aid-01', 'rights-reporting-01'],
+    };
+  }
+  if (openClock) {
+    return {
+      intent: 'time_window',
+      understood:
+        'It sounds like this happened recently and the 72-hour clock may help—did I understand that right?',
+      open_clock: true,
+      extraIds: ['care-sv-window-01'],
+    };
+  }
+  if (rulesResult.category === 'unknown') {
+    return {
+      intent: 'off_topic',
+      understood:
+        'Thank you for reaching out. Whenever you are ready, I am here to help you explore safety, 72-hour care, scripts, or support options.',
+      open_clock: false,
+      extraIds: [],
+    };
+  }
+  return {
+    intent: 'triage',
+    understood: `It sounds like this relates to ${rulesResult.category.replace('_', ' ')} support—did I understand that right?`,
+    open_clock: openClock,
+    extraIds: [],
+  };
+}
+
 function buildFallbackResponse(
   rulesResult: AnalyzeMessageResult,
+  rawText: string,
   status: 'ok' | 'unavailable',
   source: 'rules' | 'fallback',
   mode: 'disabled' | 'rules',
   message: string,
+  languageHint?: Language,
 ): AiClassifyResponse {
+  const extras = inferRulesRoutingExtras(rawText, rulesResult);
+  const isAmharic = languageHint === 'am' || rulesResult.language === 'am';
+  const amharicUnderstood = rulesResult.danger
+    ? 'አሁን ውይይቱን መቀጠል ለእርስዎ ደህና ነው? ደህንነትዎ ቅድሚያ ይሰጠዋል—ከታች የእርዳታ መስመሮች እና የአስቸኳይ ደህንነት መረጃ አሉ።'
+    : rulesResult.category === 'unknown' && extras.extraIds.length === 0
+      ? 'ስለጻፉልኝ አመሰግናለሁ። ስለ ደህንነት፣ የ72 ሰዓት ህክምና፣ የስልክ ደህንነት፣ መብቶችዎ ወይም የድጋፍ ማዕከላት (7711) መረጃ ከፈለጉ ከታች ያሉትን ካርዶች መምረጥ ይችላሉ።'
+      : 'የጠየቁትን የድጋፍ ርዕስ በትክክል እንደተረዳሁት እርግጠኛ ነኝ? ከታች ያሉትን ዝርዝር ካርዶች ይመልከቱ።';
+  const boostedConfidence =
+    extras.extraIds.length > 0 ? Math.max(rulesResult.confidence, 0.78) : rulesResult.confidence;
+
   const routingMode = rulesResult.danger
     ? 'proceed'
-    : rulesResult.confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD
+    : boostedConfidence >= AI_CONFIDENCE_PROCEED_THRESHOLD
       ? 'proceed'
-      : rulesResult.confidence >= AI_CONFIDENCE_CONFIRM_THRESHOLD
+      : boostedConfidence >= AI_CONFIDENCE_CONFIRM_THRESHOLD
         ? 'confirm'
         : 'picture_cards';
 
   const contentIds = rulesResult.danger
-    ? Array.from(new Set([...DANGER_HELPLINE_IDS, ...rulesResult.content_ids]))
-    : rulesResult.content_ids;
+    ? Array.from(new Set([...DANGER_HELPLINE_IDS, ...extras.extraIds, ...rulesResult.content_ids]))
+    : extras.extraIds.length > 0
+      ? extras.extraIds
+      : rulesResult.content_ids;
 
   const response: AiClassifyResponse = {
     mode,
@@ -94,9 +217,13 @@ function buildFallbackResponse(
     ai_label: 'AI',
     talk_to_person: true,
     category: rulesResult.category,
+    intent: extras.intent,
+    understood: isAmharic ? amharicUnderstood : extras.understood,
+    open_clock: extras.open_clock,
+    show_picture_cards: !rulesResult.danger && routingMode === 'picture_cards',
     danger: rulesResult.danger,
     danger_signals: rulesResult.danger_signals,
-    confidence: rulesResult.confidence,
+    confidence: boostedConfidence,
     content_ids: contentIds,
     contentIds,
     needs_clarification: rulesResult.danger ? false : routingMode !== 'proceed',
@@ -160,6 +287,7 @@ export class AiClassificationService {
     if (rulesResult.danger) {
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'ok',
         'rules',
         'rules',
@@ -175,6 +303,7 @@ export class AiClassificationService {
       if (next >= MAX_INJECTION_ATTEMPTS) {
         return buildFallbackResponse(
           rulesResult,
+          req.scrubbed_text,
           'unavailable',
           'fallback',
           'rules',
@@ -183,6 +312,7 @@ export class AiClassificationService {
       }
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'ok',
         'fallback',
         'rules',
@@ -192,6 +322,7 @@ export class AiClassificationService {
     if ((this.injectionCounters.get(req.session_id) ?? 0) >= MAX_INJECTION_ATTEMPTS) {
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'unavailable',
         'fallback',
         'rules',
@@ -203,19 +334,27 @@ export class AiClassificationService {
     if (!this.aiEnabled || !req.smart_assist_enabled) {
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'ok',
         'rules',
         'disabled',
         'Server AI classification is disabled; use on-device rules engine.',
       );
     }
-    if (!req.user_previewed_scrubbed || req.rules_confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD) {
+    const wantsNonEnglishAi =
+      (req.language_hint && req.language_hint !== 'en') || rulesResult.language !== 'en';
+    if (
+      !req.user_previewed_scrubbed ||
+      (req.rules_confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD && !wantsNonEnglishAi)
+    ) {
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'ok',
         'rules',
         'rules',
         'Classified with on-device rules.',
+        req.language_hint,
       );
     }
 
@@ -223,7 +362,10 @@ export class AiClassificationService {
     try {
       const llmRes = await this.provider.classify({
         systemPrompt: CLASSIFICATION_SYSTEM_PROMPT,
-        userPrompt: wrapUserDataForClassification(req.scrubbed_text),
+        userPrompt: wrapUserDataForClassification(
+          req.scrubbed_text,
+          req.language_hint ?? rulesResult.language,
+        ),
         timeoutMs: this.timeoutMs,
       });
 
@@ -231,12 +373,16 @@ export class AiClassificationService {
       if (!filtered) {
         return buildFallbackResponse(
           rulesResult,
+          req.scrubbed_text,
           'unavailable',
           'fallback',
           'rules',
           'LLM output invalid; using on-device rules fallback.',
+          req.language_hint,
         );
       }
+
+      const rulesExtras = inferRulesRoutingExtras(req.scrubbed_text, rulesResult);
 
       // If LLM flags danger, helplines must come first.
       if (filtered.danger) {
@@ -249,6 +395,11 @@ export class AiClassificationService {
           ai_label: 'AI',
           talk_to_person: true,
           category: filtered.category,
+          intent: 'danger',
+          understood:
+            filtered.understood ?? 'I understood you may be in immediate danger. Is that right?',
+          open_clock: filtered.open_clock ?? rulesExtras.open_clock,
+          show_picture_cards: false,
           danger: true,
           danger_signals: filtered.danger_signals,
           confidence: filtered.confidence,
@@ -265,16 +416,21 @@ export class AiClassificationService {
         return dangerResponse;
       }
 
-      // If LLM returns low confidence (< 0.5), fall back to rules + picture cards.
+      // If LLM returns low confidence (< 0.5), fall back to picture cards.
       if (filtered.confidence < AI_CONFIDENCE_CONFIRM_THRESHOLD) {
         return {
           ...buildFallbackResponse(
             rulesResult,
+            req.scrubbed_text,
             'ok',
             'fallback',
             'rules',
             'Low confidence; showing picture cards.',
           ),
+          understood:
+            filtered.understood ??
+            'I want to make sure I understood you. Would you like to pick a picture card?',
+          show_picture_cards: true,
           routing_mode: 'picture_cards',
           needs_clarification: true,
         };
@@ -291,6 +447,10 @@ export class AiClassificationService {
         ai_label: 'AI',
         talk_to_person: true,
         category: filtered.category,
+        intent: filtered.intent ?? rulesExtras.intent,
+        understood: filtered.understood ?? rulesExtras.understood,
+        open_clock: filtered.open_clock ?? rulesExtras.open_clock,
+        show_picture_cards: false,
         danger: false,
         danger_signals: filtered.danger_signals,
         confidence: filtered.confidence,
@@ -304,10 +464,14 @@ export class AiClassificationService {
       if (filtered.tfgbv_subtype) {
         okResponse.tfgbv_subtype = filtered.tfgbv_subtype;
       }
+      if (filtered.support_card_id) {
+        okResponse.support_card_id = filtered.support_card_id;
+      }
       return okResponse;
     } catch {
       return buildFallbackResponse(
         rulesResult,
+        req.scrubbed_text,
         'unavailable',
         'fallback',
         'rules',

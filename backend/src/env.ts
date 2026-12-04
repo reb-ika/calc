@@ -32,6 +32,7 @@ const EnvSchema = z.object({
     .transform((value) => value === 'true'),
   AI_MODEL: z.string().default(''),
   ANTHROPIC_API_KEY: z.string().default(''),
+  GOOGLE_API_KEY: z.string().default(''),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;
