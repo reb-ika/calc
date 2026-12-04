@@ -2,6 +2,7 @@ import { analyzeMessage, type AnalyzeMessageResult } from '@safe-path/nlp';
 import {
   AI_CONFIDENCE_CONFIRM_THRESHOLD,
   AI_CONFIDENCE_PROCEED_THRESHOLD,
+  type Language,
 } from '@safe-path/shared';
 import { filterLlmOutput } from '../../lib/llm/outputFilter.js';
 import {
@@ -40,10 +41,38 @@ interface RateBucket {
   resetAt: number;
 }
 
+interface NormalizedRequest {
+  scrubbed_text: string;
+  smart_assist_enabled: boolean;
+  user_previewed_scrubbed: boolean;
+  rules_confidence: number;
+  language_hint?: Language | undefined;
+  session_id: string;
+}
+
+function normalizeRequest(req: AiClassifyRequest, clientIp: string): NormalizedRequest {
+  if ('scrubbed_text' in req) {
+    return req;
+  }
+  const out: NormalizedRequest = {
+    scrubbed_text: req.text,
+    smart_assist_enabled: req.smartAssistOptIn,
+    user_previewed_scrubbed: true,
+    rules_confidence: 0,
+    session_id: `ip:${clientIp}`,
+  };
+  if (req.language) {
+    out.language_hint = req.language;
+  }
+  return out;
+}
+
 function buildFallbackResponse(
   rulesResult: AnalyzeMessageResult,
   status: 'ok' | 'unavailable',
   source: 'rules' | 'fallback',
+  mode: 'disabled' | 'rules',
+  message: string,
 ): AiClassifyResponse {
   const routingMode = rulesResult.danger
     ? 'proceed'
@@ -58,6 +87,8 @@ function buildFallbackResponse(
     : rulesResult.content_ids;
 
   const response: AiClassifyResponse = {
+    mode,
+    message,
     status,
     source,
     ai_label: 'AI',
@@ -67,6 +98,7 @@ function buildFallbackResponse(
     danger_signals: rulesResult.danger_signals,
     confidence: rulesResult.confidence,
     content_ids: contentIds,
+    contentIds,
     needs_clarification: rulesResult.danger ? false : routingMode !== 'proceed',
     routing_mode: routingMode,
     script: rulesResult.script,
@@ -113,7 +145,8 @@ export class AiClassificationService {
     existing.count += 1;
   }
 
-  async classify(req: AiClassifyRequest, clientIp: string): Promise<AiClassifyResponse> {
+  async classify(rawReq: AiClassifyRequest, clientIp: string): Promise<AiClassifyResponse> {
+    const req = normalizeRequest(rawReq, clientIp);
     this.checkBucket(this.ipBuckets, clientIp, this.maxPerIp);
     this.checkBucket(this.sessionBuckets, req.session_id, this.maxPerSession);
 
@@ -125,7 +158,13 @@ export class AiClassificationService {
 
     // 2. Danger always wins and routes to helplines FIRST without calling LLM.
     if (rulesResult.danger) {
-      return buildFallbackResponse(rulesResult, 'ok', 'rules');
+      return buildFallbackResponse(
+        rulesResult,
+        'ok',
+        'rules',
+        'rules',
+        'Danger detected; routing to helplines first.',
+      );
     }
 
     // 3. Track injection-looking inputs by counter only (never store text).
@@ -134,22 +173,50 @@ export class AiClassificationService {
       const next = prev + 1;
       this.injectionCounters.set(req.session_id, next);
       if (next >= MAX_INJECTION_ATTEMPTS) {
-        return buildFallbackResponse(rulesResult, 'unavailable', 'fallback');
+        return buildFallbackResponse(
+          rulesResult,
+          'unavailable',
+          'fallback',
+          'rules',
+          'LLM unavailable; using on-device rules fallback.',
+        );
       }
-      return buildFallbackResponse(rulesResult, 'ok', 'fallback');
+      return buildFallbackResponse(
+        rulesResult,
+        'ok',
+        'fallback',
+        'rules',
+        'Using on-device rules fallback.',
+      );
     }
     if ((this.injectionCounters.get(req.session_id) ?? 0) >= MAX_INJECTION_ATTEMPTS) {
-      return buildFallbackResponse(rulesResult, 'unavailable', 'fallback');
+      return buildFallbackResponse(
+        rulesResult,
+        'unavailable',
+        'fallback',
+        'rules',
+        'LLM unavailable; using on-device rules fallback.',
+      );
     }
 
     // 4. Gate LLM: must be enabled globally, smart_assist ON, previewed, and low rules confidence.
-    if (
-      !this.aiEnabled ||
-      !req.smart_assist_enabled ||
-      !req.user_previewed_scrubbed ||
-      req.rules_confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD
-    ) {
-      return buildFallbackResponse(rulesResult, 'ok', 'rules');
+    if (!this.aiEnabled || !req.smart_assist_enabled) {
+      return buildFallbackResponse(
+        rulesResult,
+        'ok',
+        'rules',
+        'disabled',
+        'Server AI classification is disabled; use on-device rules engine.',
+      );
+    }
+    if (!req.user_previewed_scrubbed || req.rules_confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD) {
+      return buildFallbackResponse(
+        rulesResult,
+        'ok',
+        'rules',
+        'rules',
+        'Classified with on-device rules.',
+      );
     }
 
     // 5. Call LLM with strict delimiters, timeout, and output filter.
@@ -162,13 +229,21 @@ export class AiClassificationService {
 
       const filtered = filterLlmOutput(llmRes.rawText, this.reviewedContentIds);
       if (!filtered) {
-        return buildFallbackResponse(rulesResult, 'unavailable', 'fallback');
+        return buildFallbackResponse(
+          rulesResult,
+          'unavailable',
+          'fallback',
+          'rules',
+          'LLM output invalid; using on-device rules fallback.',
+        );
       }
 
       // If LLM flags danger, helplines must come first.
       if (filtered.danger) {
         const mergedIds = Array.from(new Set([...DANGER_HELPLINE_IDS, ...filtered.content_ids]));
         const dangerResponse: AiClassifyResponse = {
+          mode: 'llm',
+          message: 'Danger detected; routing to helplines first.',
           status: 'ok',
           source: 'llm',
           ai_label: 'AI',
@@ -178,6 +253,7 @@ export class AiClassificationService {
           danger_signals: filtered.danger_signals,
           confidence: filtered.confidence,
           content_ids: mergedIds,
+          contentIds: mergedIds,
           needs_clarification: false,
           routing_mode: 'proceed',
           script: filtered.script,
@@ -192,7 +268,13 @@ export class AiClassificationService {
       // If LLM returns low confidence (< 0.5), fall back to rules + picture cards.
       if (filtered.confidence < AI_CONFIDENCE_CONFIRM_THRESHOLD) {
         return {
-          ...buildFallbackResponse(rulesResult, 'ok', 'fallback'),
+          ...buildFallbackResponse(
+            rulesResult,
+            'ok',
+            'fallback',
+            'rules',
+            'Low confidence; showing picture cards.',
+          ),
           routing_mode: 'picture_cards',
           needs_clarification: true,
         };
@@ -202,6 +284,8 @@ export class AiClassificationService {
         filtered.confidence >= AI_CONFIDENCE_PROCEED_THRESHOLD ? 'proceed' : 'confirm';
 
       const okResponse: AiClassifyResponse = {
+        mode: 'llm',
+        message: 'Classified with smart assist.',
         status: 'ok',
         source: 'llm',
         ai_label: 'AI',
@@ -211,6 +295,7 @@ export class AiClassificationService {
         danger_signals: filtered.danger_signals,
         confidence: filtered.confidence,
         content_ids: filtered.content_ids,
+        contentIds: filtered.content_ids,
         needs_clarification: routingMode !== 'proceed',
         routing_mode: routingMode,
         script: filtered.script,
@@ -221,7 +306,13 @@ export class AiClassificationService {
       }
       return okResponse;
     } catch {
-      return buildFallbackResponse(rulesResult, 'unavailable', 'fallback');
+      return buildFallbackResponse(
+        rulesResult,
+        'unavailable',
+        'fallback',
+        'rules',
+        'LLM unavailable; using on-device rules fallback.',
+      );
     }
   }
 }

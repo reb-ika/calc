@@ -1,19 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app.js';
-import { parseEnv } from '../../env.js';
 import {
   LlmTimeoutError,
   type LlmClassificationRequest,
   type LlmProvider,
 } from '../../lib/llm/provider.js';
+import { createTestEnv } from '../../test/pgTestDb.js';
 
 const REVIEWED_IDS = new Set(['care-sv-window-01', 'rights-reporting-01']);
 
 function makeEnv(aiEnabled: 'true' | 'false') {
-  return parseEnv({
-    PORT: '3001',
-    DATABASE_URL: 'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5432/safepath_dev',
-    CORS_ORIGINS: 'http://localhost:5173',
+  return createTestEnv({
     LOG_LEVEL: 'silent',
     AI_ENABLED: aiEnabled,
     AI_MODEL: 'mock-model',
@@ -62,6 +59,7 @@ describe('POST /api/v1/ai/classify (mock provider)', () => {
     expect(res.statusCode).toBe(200);
     expect(called).toBe(false);
     const body = res.json();
+    expect(body.mode).toBe('disabled');
     expect(body.source).toBe('rules');
     expect(body.ai_label).toBe('AI');
     expect(body.talk_to_person).toBe(true);
