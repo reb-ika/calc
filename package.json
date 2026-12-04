@@ -24,6 +24,7 @@
     "check:content": "tsx scripts/check-content.ts",
     "content:export-csv": "tsx scripts/translation-csv.ts export",
     "content:import-csv": "tsx scripts/translation-csv.ts import",
+    "nlp:demo": "tsx scripts/nlp-demo.ts",
     "seed": "tsx scripts/seed.ts",
     "eval": "tsx packages/nlp/evals/run.ts",
     "audit": "pnpm audit --audit-level high",

@@ -150,7 +150,11 @@ importers:
         specifier: 27.2.10
         version: 27.2.10(typescript@5.9.3)
 
-  packages/nlp: {}
+  packages/nlp:
+    dependencies:
+      '@safe-path/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared:
     dependencies:
