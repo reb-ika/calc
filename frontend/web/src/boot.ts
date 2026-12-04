@@ -1,5 +1,9 @@
-// OWNER: Elsa & Sosi | TASK: B2 | STATUS: stub
-// Lazy-loads the secondary view module into a separate neutral chunk (c-[hash].js).
-// MemoryRouter will be used only inside the lazy app chunk, keeping browser history neutral.
+// OWNER: Elsa & Sosi | TASK: B2
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 
-export const loadSecondaryModule = () => import('./app/index.js');
+export async function loadSecondaryModule(): Promise<void> {
+  const { default: App } = await import('./app/index.js');
+  const rootEl = document.getElementById('root');
+  if (rootEl) createRoot(rootEl).render(createElement(App));
+}

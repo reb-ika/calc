@@ -1,3 +1,16 @@
-// OWNER: Jemmy | TASK: A3 | STATUS: stub
-
-export {};
+export {
+  PassportCreateRequestSchema,
+  PassportCreateResponseSchema,
+  PassportStatusRequestSchema,
+  PassportStatusResponseSchema,
+  PassportIdParamsSchema,
+  PassportRevokeRequestSchema,
+  PassportRevokeResponseSchema,
+  type PassportCreateRequest,
+  type PassportCreateResponse,
+  type PassportStatusRequest,
+  type PassportStatusResponse,
+  type PassportIdParams,
+  type PassportRevokeRequest,
+  type PassportRevokeResponse,
+} from '@safe-path/shared';

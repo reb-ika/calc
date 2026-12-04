@@ -18,9 +18,14 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "test": "pnpm -r test",
+    "test:api-golden": "tsx scripts/test-api-golden.ts",
     "e2e": "playwright test",
     "check:palette": "tsx scripts/check-palette.ts",
     "check:disguise": "tsx scripts/check-disguise-bundle.ts",
+    "check:content": "tsx scripts/check-content.ts",
+    "content:export-csv": "tsx scripts/translation-csv.ts export",
+    "content:import-csv": "tsx scripts/translation-csv.ts import",
+    "nlp:demo": "tsx scripts/nlp-demo.ts",
     "seed": "tsx scripts/seed.ts",
     "eval": "tsx packages/nlp/evals/run.ts",
     "audit": "pnpm audit --audit-level high",
@@ -47,7 +52,11 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "argon2",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "esbuild": "0.25.12"
+    }
   }
 }

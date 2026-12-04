@@ -12,7 +12,9 @@ export async function registerCorsPlugin(
         callback(null, true);
         return;
       }
-      callback(new Error('Origin not allowed'), false);
+      const err = new Error('Origin not allowed') as Error & { statusCode?: number };
+      err.statusCode = 403;
+      callback(err, false);
     },
     credentials: true,
   });
