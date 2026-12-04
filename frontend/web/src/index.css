@@ -1427,6 +1427,102 @@ output {
   display: grid;
   gap: 4px;
 }
+/* Guided Care (72h) editorial styles */
+.sp-care-stack {
+  display: grid;
+  gap: 20px;
+}
+.sp-care-block {
+  background: var(--sp-surface);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+}
+.sp-care-block h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.15rem;
+}
+.sp-care-block p {
+  margin: 0;
+  color: var(--sp-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.sp-care-step-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 14px !important;
+  border: 1px solid var(--sp-border) !important;
+  background: var(--sp-card) !important;
+  color: var(--sp-text) !important;
+  font-size: 0.9rem;
+}
+.sp-care-step-btn.done {
+  border-color: var(--sp-primary-border) !important;
+  background: var(--sp-sage-bg, var(--sp-surface)) !important;
+}
+.sp-care-step-badge {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--sp-primary);
+  color: var(--sp-primary-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.sp-care-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.sp-care-mini {
+  background: var(--sp-card);
+  border: 1px solid var(--sp-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+.sp-care-mini strong {
+  font-size: 0.94rem;
+}
+.sp-care-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.sp-care-input {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-border);
+  background: var(--sp-input-bg);
+  color: var(--sp-text);
+  font: inherit;
+  font-size: 0.86rem;
+}
+.sp-care-progress {
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.25);
+}
+.sp-care-progress span {
+  display: block;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
 @media (max-width: 860px) {
   .sp-chat-grid {
     grid-template-columns: 1fr;

@@ -2,6 +2,13 @@
 import type { Language } from '@safe-path/shared';
 import { useEffect, useState } from 'react';
 import { initAutoLock } from '../lib/autoLock.js';
+import {
+  clearDualPinStore,
+  hashPin,
+  loadDualPinStore,
+  saveDualPinStore,
+  validatePinFormat,
+} from '../lib/pinCrypto.js';
 import { initShakeToExit, quickExit } from '../lib/quickExit.js';
 import { wipeLocalData } from '../lib/wipe.js';
 import { CarePage } from './care/CarePage.js';
@@ -141,6 +148,7 @@ export default function ProtectedApp() {
   // Settings inside More Tools (moved out of calendar)
   const [newPin, setNewPin] = useState('');
   const [pinStatus, setPinStatus] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const setLanguage = (next: Language) => {
     setLanguageState(next);
@@ -151,19 +159,41 @@ export default function ProtectedApp() {
     }
   };
 
-  const saveNewPin = () => {
-    if (!/^\d{4}$/.test(newPin)) {
-      setPinStatus('Please enter a 4-digit passcode.');
+  const saveNewPin = async () => {
+    const err = validatePinFormat(newPin);
+    if (err) {
+      setPinStatus(err);
       return;
     }
+    const currentStore = loadDualPinStore();
     try {
-      localStorage.setItem('calc_plus_pin', newPin);
+      const nextSafe = await hashPin(newPin);
+      if (currentStore) {
+        saveDualPinStore({ safe: nextSafe, duress: currentStore.duress });
+      } else {
+        const fallbackDuress = await hashPin('7391');
+        saveDualPinStore({ safe: nextSafe, duress: fallbackDuress });
+      }
       localStorage.setItem('cycle_configured', '1');
+      setNewPin('');
+      setPinStatus('Protected passcode updated.');
+    } catch {
+      setPinStatus('Could not update passcode.');
+    }
+  };
+
+  const resetAllPinsAndSettings = () => {
+    clearDualPinStore();
+    try {
+      localStorage.removeItem('calc_plus_lang');
+      localStorage.removeItem('cycle_theme');
+      localStorage.removeItem('cycle_diary_entries_v1');
+      localStorage.removeItem('cycle_care_reminders_v1');
     } catch {
       // Ignore storage errors.
     }
-    setNewPin('');
-    setPinStatus('Passcode updated.');
+    setConfirmReset(false);
+    quickExit();
   };
 
   const toggleTheme = () => {
@@ -257,22 +287,22 @@ export default function ProtectedApp() {
                 </div>
 
                 <div className="sp-settings-field">
-                  <label htmlFor="sp-new-pin">Change 4-digit passcode</label>
+                  <label htmlFor="sp-new-pin">Change protected passcode (4–6 digits)</label>
                   <input
                     id="sp-new-pin"
                     type="password"
                     inputMode="numeric"
-                    maxLength={4}
-                    placeholder="New 4-digit passcode"
+                    maxLength={6}
+                    placeholder="New 4–6 digit passcode"
                     value={newPin}
                     onChange={(e) => {
-                      setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+                      setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6));
                       setPinStatus('');
                     }}
                   />
                 </div>
 
-                <button type="button" className="sp-chat-send" onClick={saveNewPin}>
+                <button type="button" className="sp-chat-send" onClick={() => void saveNewPin()}>
                   Save passcode
                 </button>
               </div>
@@ -281,6 +311,36 @@ export default function ProtectedApp() {
                   {pinStatus}
                 </p>
               )}
+
+              <div className="sp-msg-actions" style={{ paddingTop: '8px' }}>
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    className="sp-outline-pill"
+                    onClick={() => setConfirmReset(true)}
+                  >
+                    Reset PINs and settings
+                  </button>
+                ) : (
+                  <>
+                    <span className="hint">Clear both PIN hashes and local settings?</span>
+                    <button
+                      type="button"
+                      className="sp-chat-send"
+                      onClick={resetAllPinsAndSettings}
+                    >
+                      Confirm reset
+                    </button>
+                    <button
+                      type="button"
+                      className="sp-outline-pill"
+                      onClick={() => setConfirmReset(false)}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="sp-more-grid">

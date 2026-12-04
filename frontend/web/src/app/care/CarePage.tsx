@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import careItems from '../../../../../packages/content/care-sv.json';
 
 interface DisguisedReminder {
   id: string;
@@ -7,12 +6,27 @@ interface DisguisedReminder {
   label: string;
 }
 
+const REMINDERS_KEY = 'cycle_care_reminders_v1';
+
+const DEFAULT_REMINDERS: DisguisedReminder[] = [
+  { id: 'rem-1', date: '2026-12-07', label: 'Routine wellness check' },
+];
+
+function loadReminders(): DisguisedReminder[] {
+  try {
+    const raw = localStorage.getItem(REMINDERS_KEY);
+    if (!raw) return DEFAULT_REMINDERS;
+    const parsed = JSON.parse(raw) as DisguisedReminder[];
+    return Array.isArray(parsed) ? parsed : DEFAULT_REMINDERS;
+  } catch {
+    return DEFAULT_REMINDERS;
+  }
+}
+
 export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
   const [hoursElapsed, setHoursElapsed] = useState(12);
   const [washChecklist, setWashChecklist] = useState<number[]>([]);
-  const [reminders, setReminders] = useState<DisguisedReminder[]>([
-    { id: 'rem-1', date: '2026-12-07', label: 'Routine wellness check — Sample Clinic B' },
-  ]);
+  const [reminders, setReminders] = useState<DisguisedReminder[]>(loadReminders);
   const [newDate, setNewDate] = useState('2026-12-10');
   const [newLabel, setNewLabel] = useState('General health follow-up');
 
@@ -20,9 +34,9 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
   const percentElapsed = Math.min(100, Math.round((hoursElapsed / 72) * 100));
 
   const beforeWashItems = [
-    'Your comfort and safety come first — you choose what feels right.',
-    'If you are considering a medical exam, try to pause before washing or changing clothes if safe.',
-    'If you change clothes, placing items in a clean paper bag helps preserve them if needed.',
+    'Your comfort and safety come first — you choose every step.',
+    'If considering a hospital check, pause before washing or changing clothes if safe.',
+    'If you already changed, keeping items in a clean paper bag helps preserve them.',
   ];
 
   const toggleWashItem = (idx: number) => {
@@ -33,35 +47,33 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
 
   const addReminder = () => {
     if (!newDate || !newLabel.trim()) return;
-    setReminders((prev) => [
-      ...prev,
-      { id: `rem-${Date.now()}`, date: newDate, label: newLabel.trim() },
-    ]);
+    const next = [...reminders, { id: `rem-${Date.now()}`, date: newDate, label: newLabel.trim() }];
+    setReminders(next);
+    try {
+      localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   return (
-    <section aria-label="Care pathway">
-      <h1>Care &amp; 72-hour guide</h1>
-      <p className="notice">
-        General guidance only. A health worker can walk through these options with you privately.
-      </p>
+    <section className="sp-chat-grid" aria-label="Care pathway">
+      <aside className="sp-chat-aside">
+        <span className="sp-chat-privacy">72-HOUR MEDICAL GUIDE</span>
 
-      <div className="grid-2">
-        <article className="panel">
-          <span className="card-kicker">72-HOUR WINDOW</span>
-          <h2>Medical care timing</h2>
+        <div className="sp-aside-hero">
+          <h2>{hoursRemaining > 0 ? `${hoursRemaining}h left` : 'Past 72h'}</h2>
           <p>
-            Time elapsed: <strong>{hoursElapsed}h</strong> ·{' '}
-            {hoursRemaining > 0 ? (
-              <strong>{hoursRemaining}h left in 72h window</strong>
-            ) : (
-              <strong>Past 72h — care and support are still available</strong>
-            )}
+            {hoursRemaining > 0
+              ? `Time elapsed: ${hoursElapsed}h. Confidential PEP and emergency care are free at Ethiopian One-Stop Centers.`
+              : `Time elapsed: ${hoursElapsed}h. Health checks, counseling, and safe support are still available anytime.`}
           </p>
-          <div className="progress" aria-label="72-hour window progress">
+          <div className="sp-care-progress" aria-label="72-hour window progress">
             <span style={{ width: `${percentElapsed}%` }} />
           </div>
-          <label htmlFor="hours-elapsed">Hours elapsed (0–96h)</label>
+          <label htmlFor="hours-elapsed" style={{ fontSize: '0.78rem', opacity: 0.9 }}>
+            Adjust hours elapsed ({hoursElapsed}h)
+          </label>
           <input
             id="hours-elapsed"
             type="range"
@@ -70,76 +82,111 @@ export function CarePage({ onTalkToPerson }: { onTalkToPerson: () => void }) {
             value={hoursElapsed}
             onChange={(e) => setHoursElapsed(Number(e.target.value))}
           />
-          <button type="button" className="talk-person" onClick={onTalkToPerson}>
-            Talk to a person
+          <button type="button" className="sp-aside-hero-btn" onClick={onTalkToPerson}>
+            Find One-Stop Center
           </button>
-        </article>
+        </div>
 
-        <article className="panel">
-          <span className="card-kicker">YOUR CHOICE</span>
-          <h2>Before you wash</h2>
-          <p>You do not have to decide everything at once. Choose only what feels safe.</p>
-          <ol className="steps">
-            {beforeWashItems.map((item, idx) => (
-              <li key={item}>
-                <button
-                  type="button"
-                  className={washChecklist.includes(idx) ? 'step done' : 'step'}
-                  onClick={() => toggleWashItem(idx)}
-                >
-                  <span>{washChecklist.includes(idx) ? '✓' : idx + 1}</span>
-                  {item}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </article>
-      </div>
-
-      <div className="grid-2">
-        <article className="panel">
-          <span className="card-kicker">DISGUISED FOLLOW-UP CALENDAR</span>
-          <h2>Health-style reminders (local only)</h2>
-          <p className="hint">
-            Labels use neutral health wording so they look like routine appointments on a shared
-            device.
+        <div className="sp-aside-card">
+          <p className="sp-aside-eyebrow">GANDHI MEMORIAL ONE-STOP</p>
+          <p className="sp-helpline-num" style={{ fontSize: '1.35rem' }}>
+            +251 91 972 1145
           </p>
-          <ul className="option-list">
-            {reminders.map((r) => (
-              <li key={r.id}>
-                <strong>{r.date}:</strong> {r.label}
-              </li>
-            ))}
-          </ul>
-          <label htmlFor="rem-date">Date</label>
-          <input
-            id="rem-date"
-            type="date"
-            value={newDate}
-            onChange={(e) => setNewDate(e.target.value)}
-          />
-          <label htmlFor="rem-label">Neutral reminder label</label>
-          <input
-            id="rem-label"
-            type="text"
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-          />
-          <button type="button" onClick={addReminder}>
-            Add disguised reminder
-          </button>
-        </article>
+          <p className="sp-aside-desc">
+            24/7 confidential medical care, counseling, and support in Addis Ababa.
+          </p>
+          <a className="sp-aside-call" href="tel:+251919721145">
+            Call One-Stop Center
+          </a>
+        </div>
+      </aside>
 
-        <article className="panel">
-          <span className="card-kicker">CARE INFORMATION</span>
-          <h2>Helpful notes</h2>
-          {careItems.map((item) => (
-            <div key={item.id} className="detail-card">
-              <h2>{item.title}</h2>
-              <p>{item.body}</p>
+      <div className="sp-chat-card" style={{ minHeight: 'auto', justifyContent: 'flex-start' }}>
+        <div>
+          <h1>Care &amp; 72-Hour Guide</h1>
+          <p className="notice" style={{ marginBottom: '18px' }}>
+            Step-by-step guidance at your own pace. A nurse or doctor at any One-Stop Center can
+            walk through these options privately with you.
+          </p>
+        </div>
+
+        <div className="sp-care-stack">
+          <article className="sp-care-block">
+            <span className="sp-aside-eyebrow">STEP 1 · IMMEDIATE COMFORT</span>
+            <h2>Before you wash</h2>
+            <p>Check off what feels helpful right now. Nothing is required.</p>
+            <ol className="steps" style={{ margin: 0 }}>
+              {beforeWashItems.map((item, idx) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    className={`sp-care-step-btn${washChecklist.includes(idx) ? ' done' : ''}`}
+                    onClick={() => toggleWashItem(idx)}
+                  >
+                    <span className="sp-care-step-badge">
+                      {washChecklist.includes(idx) ? '✓' : idx + 1}
+                    </span>
+                    <span>{item}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </article>
+
+          <article className="sp-care-block">
+            <span className="sp-aside-eyebrow">STEP 2 · MEDICAL OPTIONS IN ETHIOPIA</span>
+            <h2>What a One-Stop Center provides</h2>
+            <div className="sp-care-two">
+              <div className="sp-care-mini">
+                <strong>Within 72 hours</strong>
+                <p>
+                  Free HIV prevention (PEP), emergency contraception, treatment for injuries, and
+                  private nurse care under one roof.
+                </p>
+              </div>
+              <div className="sp-care-mini">
+                <strong>After 72 hours</strong>
+                <p>
+                  Full medical checkups, trauma counseling, safe shelter referrals (AWSAD / OPRIFS),
+                  and free legal advice via 7711.
+                </p>
+              </div>
             </div>
-          ))}
-        </article>
+          </article>
+
+          <article className="sp-care-block">
+            <span className="sp-aside-eyebrow">STEP 3 · QUIET FOLLOW-UP</span>
+            <h2>Health-style reminders (saved locally)</h2>
+            <p>Uses neutral clinic wording for privacy on a shared phone.</p>
+            <ul className="sp-report-list">
+              {reminders.map((r) => (
+                <li key={r.id}>
+                  <strong>{r.date}:</strong> {r.label}
+                </li>
+              ))}
+            </ul>
+            <div className="sp-care-form">
+              <input
+                aria-label="Reminder date"
+                type="date"
+                className="sp-care-input"
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+              />
+              <input
+                aria-label="Neutral reminder label"
+                type="text"
+                className="sp-care-input"
+                style={{ flex: 1, minWidth: '180px' }}
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+              />
+              <button type="button" className="sp-chat-send" onClick={addReminder}>
+                Add reminder
+              </button>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   );
