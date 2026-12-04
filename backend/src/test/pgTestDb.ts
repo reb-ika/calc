@@ -12,7 +12,7 @@ export const TEST_STAFF_ORIGIN = 'http://localhost:5174';
 export function getTestDatabaseUrl(): string {
   return (
     process.env['TEST_DATABASE_URL'] ??
-    'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5434/safepath_test'
+    'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5432/safepath_test'
   );
 }
 

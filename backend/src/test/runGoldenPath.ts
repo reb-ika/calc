@@ -16,7 +16,7 @@ export async function runGoldenPathCli(): Promise<void> {
   const dbUrl =
     process.env['TEST_DATABASE_URL'] ??
     process.env['DATABASE_URL'] ??
-    'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5434/safepath_test';
+    'postgresql://safepath_dev:safepath_dev_local_only@127.0.0.1:5432/safepath_test';
 
   const appKey =
     process.env['APP_ENCRYPTION_KEY'] ?? 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';

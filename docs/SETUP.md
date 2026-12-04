@@ -22,18 +22,24 @@
    ```bash
    docker compose up -d postgres
    ```
-7. Run migrations and seed synthetic demo data (prints one-time dev staff credentials to stdout):
+   If host port `5432` is already in use on your machine, set `POSTGRES_PORT=5434` in `.env` (and update the port in `DATABASE_URL` / `TEST_DATABASE_URL` to `5434`) before running `docker compose up -d postgres`.
+7. Create the separate test database when running integration tests locally:
+   ```bash
+   docker exec safepath-postgres createdb -U safepath_dev safepath_test
+   ```
+8. Run migrations and seed synthetic demo data (prints one-time dev staff credentials to stdout):
    ```bash
    pnpm seed
    ```
-8. Start all apps (`web`, `portal`, `api`) in development mode:
+9. Start all apps (`web`, `portal`, `api`) in development mode:
    ```bash
    pnpm dev
    ```
-9. Verify endpoints:
-   - API health: `GET http://127.0.0.1:3001/api/v1/health` -> `{"status":"ok"}`
-   - Web shell: `http://localhost:5173` (page title: `Calc Plus`)
-   - Portal placeholder: `http://localhost:5174`
+10. Verify endpoints:
+
+- API health: `GET http://127.0.0.1:3001/api/v1/health` -> `{"status":"ok"}`
+- Web shell: `http://localhost:5173` (page title: `Calc Plus`)
+- Portal placeholder: `http://localhost:5174`
 
 ## Environment Variables
 
