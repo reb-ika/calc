@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "friction-card-placeholder-01",
+    "type": "friction_card",
+    "category": "unknown",
+    "title": "TODO_REVIEW: Placeholder Friction Card 01",
+    "body": "TODO_REVIEW: content to be written and reviewed",
+    "status": "draft",
+    "TODO_REVIEW": true,
+    "safety_critical": false,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"]
+  }
+]

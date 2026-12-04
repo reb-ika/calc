@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "helpline-placeholder-01",
+    "type": "helpline",
+    "category": "unknown",
+    "title": "TODO_REVIEW: Placeholder Helpline 01 (SYNTHETIC)",
+    "body": "TODO_REVIEW: content to be written and reviewed",
+    "status": "draft",
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "phone": "0900000000",
+    "hours": "TODO_REVIEW: hours pending",
+    "toll_free": false,
+    "region": "Sample Zone",
+    "synthetic": true
+  }
+]

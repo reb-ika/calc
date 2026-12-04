@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "tech-abuse-placeholder-01",
+    "type": "tech_abuse_item",
+    "category": "tech_facilitated",
+    "title": "TODO_REVIEW: Placeholder Tech Abuse Item 01",
+    "body": "TODO_REVIEW: content to be written and reviewed",
+    "status": "draft",
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"]
+  }
+]

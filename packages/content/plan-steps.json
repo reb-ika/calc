@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "id": "plan-step-placeholder-01",
+    "type": "plan_step",
+    "category": "unknown",
+    "title": "TODO_REVIEW: Placeholder Plan Step 01",
+    "body": "TODO_REVIEW: content to be written and reviewed",
+    "steps": ["TODO_REVIEW: content to be written and reviewed"],
+    "status": "draft",
+    "TODO_REVIEW": true,
+    "safety_critical": true,
+    "source": "TODO_REVIEW: source pending",
+    "locales": ["en"],
+    "drawer": "immediate_safety",
+    "order": 1,
+    "urgent": true
+  }
+]
