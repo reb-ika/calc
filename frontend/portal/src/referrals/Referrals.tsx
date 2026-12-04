@@ -7,7 +7,9 @@ export function Referrals() {
       <header>
         <Eyebrow>Referrals</Eyebrow>
         <h1 className="font-display text-2xl">Desk to desk</h1>
-        <p className="mt-2 text-muted">A referral needs her consent scope. These rows are synthetic.</p>
+        <p className="mt-2 text-muted">
+          A referral needs her consent scope. These rows are synthetic.
+        </p>
       </header>
       <table className="portal-table">
         <thead>

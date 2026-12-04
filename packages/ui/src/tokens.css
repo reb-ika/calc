@@ -65,7 +65,8 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: 'Space Grotesk', 'Segoe UI Semibold', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  font-family:
+    'Space Grotesk', 'Segoe UI Semibold', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;

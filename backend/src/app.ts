@@ -30,31 +30,86 @@ import { registerHelmetPlugin } from './plugins/helmet.js';
 import { buildLoggerOptions } from './plugins/logger.js';
 import { registerRateLimitPlugin } from './plugins/rateLimit.js';
 
-class SilentRequestLogController extends LogController { override isLogDisabled(): boolean { return true; } }
+class SilentRequestLogController extends LogController {
+  override isLogDisabled(): boolean {
+    return true;
+  }
+}
 
 export interface BuildAppOptions {
-  db?: DbClient; streamBus?: StaffStreamBus; llmProvider?: LlmProvider;
-  passportRoutes?: PassportRouteOptions; staffAuthRoutes?: StaffAuthRouteOptions;
-  loggerStream?: pino.DestinationStream; enableRequestLogging?: boolean;
-  reviewedContentIds?: ReadonlySet<string>; aiTimeoutMs?: number; aiMaxPerIpPerMinute?: number; aiMaxPerSessionPerMinute?: number;
+  db?: DbClient;
+  streamBus?: StaffStreamBus;
+  llmProvider?: LlmProvider;
+  passportRoutes?: PassportRouteOptions;
+  staffAuthRoutes?: StaffAuthRouteOptions;
+  loggerStream?: pino.DestinationStream;
+  enableRequestLogging?: boolean;
+  reviewedContentIds?: ReadonlySet<string>;
+  aiTimeoutMs?: number;
+  aiMaxPerIpPerMinute?: number;
+  aiMaxPerSessionPerMinute?: number;
 }
 
 export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   const loggerBase = buildLoggerOptions(env.LOG_LEVEL);
-  const app = Fastify({ logger: options.loggerStream ? { ...loggerBase, stream: options.loggerStream } : loggerBase, ...(options.enableRequestLogging ? {} : { logController: new SilentRequestLogController() }), genReqId: () => randomUUID(), bodyLimit: 64 * 1024 });
+  const app = Fastify({
+    logger: options.loggerStream ? { ...loggerBase, stream: options.loggerStream } : loggerBase,
+    ...(options.enableRequestLogging ? {} : { logController: new SilentRequestLogController() }),
+    genReqId: () => randomUUID(),
+    bodyLimit: 64 * 1024,
+  });
   const streamBus = options.streamBus ?? new StaffStreamBus();
-  app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
-  registerErrorHandlers(app); await registerHelmetPlugin(app); await registerCorsPlugin(app, env.CORS_ORIGINS); await registerRateLimitPlugin(app); await registerCookiePlugin(app);
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandlers(app);
+  await registerHelmetPlugin(app);
+  await registerCorsPlugin(app, env.CORS_ORIGINS);
+  await registerRateLimitPlugin(app);
+  await registerCookiePlugin(app);
 
-  const aiService = new AiClassificationService({ aiEnabled: env.AI_ENABLED, provider: options.llmProvider ?? new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL }), reviewedContentIds: options.reviewedContentIds ?? new Set<string>(), ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}), ...(options.aiMaxPerIpPerMinute !== undefined ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute } : {}), ...(options.aiMaxPerSessionPerMinute !== undefined ? { maxPerSessionPerMinute: options.aiMaxPerSessionPerMinute } : {}) });
+  const aiService = new AiClassificationService({
+    aiEnabled: env.AI_ENABLED,
+    provider:
+      options.llmProvider ??
+      new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL }),
+    reviewedContentIds: options.reviewedContentIds ?? new Set<string>(),
+    ...(options.aiTimeoutMs !== undefined ? { timeoutMs: options.aiTimeoutMs } : {}),
+    ...(options.aiMaxPerIpPerMinute !== undefined
+      ? { maxPerIpPerMinute: options.aiMaxPerIpPerMinute }
+      : {}),
+    ...(options.aiMaxPerSessionPerMinute !== undefined
+      ? { maxPerSessionPerMinute: options.aiMaxPerSessionPerMinute }
+      : {}),
+  });
 
-  await app.register(async (scopedApp) => { await registerHealthRoutes(scopedApp); await registerReceiptsRoutes(scopedApp, env); await registerUssdRoutes(scopedApp); await registerSmsRoutes(scopedApp); registerAiRoutes(scopedApp, aiService); }, { prefix: '/api/v1' });
+  await app.register(
+    async (scopedApp) => {
+      await registerHealthRoutes(scopedApp);
+      await registerReceiptsRoutes(scopedApp, env);
+      await registerUssdRoutes(scopedApp);
+      await registerSmsRoutes(scopedApp);
+      registerAiRoutes(scopedApp, aiService);
+    },
+    { prefix: '/api/v1' },
+  );
 
   if (options.db) {
     const db = options.db;
-    await app.register(async (scopedApp) => {
-      await registerServicesRoutes(scopedApp, db); await registerPassportsRoutes(scopedApp, db, options.passportRoutes); await registerAlertsRoutes(scopedApp, db, streamBus); await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes); await registerIntakeRoutes(scopedApp, db, env, streamBus); await registerReferralsRoutes(scopedApp, db, env, streamBus); await registerCapacityRoutes(scopedApp, db, env); await registerGapsRoutes(scopedApp, db, env); await registerAuditRoutes(scopedApp, db, env); await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
-    }, { prefix: '/api/v1' });
+    await app.register(
+      async (scopedApp) => {
+        await registerServicesRoutes(scopedApp, db);
+        await registerPassportsRoutes(scopedApp, db, options.passportRoutes);
+        await registerAlertsRoutes(scopedApp, db, streamBus);
+        await registerStaffAuthRoutes(scopedApp, db, env, options.staffAuthRoutes);
+        await registerIntakeRoutes(scopedApp, db, env, streamBus);
+        await registerReferralsRoutes(scopedApp, db, env, streamBus);
+        await registerCapacityRoutes(scopedApp, db, env);
+        await registerGapsRoutes(scopedApp, db, env);
+        await registerAuditRoutes(scopedApp, db, env);
+        await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
+      },
+      { prefix: '/api/v1' },
+    );
   }
   return app;
 }

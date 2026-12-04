@@ -7,7 +7,9 @@ export function Gaps() {
       <header>
         <Eyebrow>Gaps</Eyebrow>
         <h1 className="font-display text-2xl">Missing coverage</h1>
-        <p className="mt-2 text-muted">Coarse region only. No GPS. Synthetic flags for partners to confirm.</p>
+        <p className="mt-2 text-muted">
+          Coarse region only. No GPS. Synthetic flags for partners to confirm.
+        </p>
       </header>
       <table className="portal-table">
         <thead>

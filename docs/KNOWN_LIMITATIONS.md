@@ -11,9 +11,9 @@
 
 ## Elsa workstream status
 
- - Calculator disguise, lazy protected shell, quick exit, inactivity lock, lockout, local wipe, privacy notices, QR payload validation and WebCrypto vault primitives are implemented.
- - The vault and QR helpers are not yet connected to a complete user-facing save/share flow.
- - The complete support journey, production authentication, verified services, and the other members' backend/content work remain outside Elsa's client-core scope.
+- Calculator disguise, lazy protected shell, quick exit, inactivity lock, lockout, local wipe, privacy notices, QR payload validation and WebCrypto vault primitives are implemented.
+- The vault and QR helpers are not yet connected to a complete user-facing save/share flow.
+- The complete support journey, production authentication, verified services, and the other members' backend/content work remain outside Elsa's client-core scope.
 
 ## Backend & Infrastructure Limits (Added by Jemmy)
 

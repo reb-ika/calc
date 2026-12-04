@@ -29,7 +29,9 @@ describe('@safe-path/ui', () => {
     expect((container.firstElementChild as HTMLElement).getAttribute('data-theme')).toBe('dark');
     fireEvent.click(screen.getByRole('button', { name: 'Larger' }));
     expect(document.documentElement.getAttribute('data-large-text')).toBe('true');
-    expect((container.firstElementChild as HTMLElement).getAttribute('data-large-text')).toBe('true');
+    expect((container.firstElementChild as HTMLElement).getAttribute('data-large-text')).toBe(
+      'true',
+    );
     expect(setItem).not.toHaveBeenCalled();
     setItem.mockRestore();
   });
@@ -51,7 +53,9 @@ describe('@safe-path/ui', () => {
     );
     expect(screen.getByText('If you are in danger')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Helplines' })).toBeTruthy();
-    expect((container.querySelector('section') as HTMLElement).style.borderTopColor).toBe('var(--danger)');
+    expect((container.querySelector('section') as HTMLElement).style.borderTopColor).toBe(
+      'var(--danger)',
+    );
     expect((container.querySelector('section') as HTMLElement).style.borderTopWidth).toBe('3px');
   });
 

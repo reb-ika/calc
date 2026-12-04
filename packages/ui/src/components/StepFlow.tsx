@@ -34,7 +34,9 @@ export function StepFlow({
             >
               {index + 1}
             </span>
-            <span className={cn('text-[1rem]', current ? 'font-medium text-ink' : 'text-muted')}>{step}</span>
+            <span className={cn('text-[1rem]', current ? 'font-medium text-ink' : 'text-muted')}>
+              {step}
+            </span>
           </li>
         );
       })}

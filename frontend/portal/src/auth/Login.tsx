@@ -22,7 +22,8 @@ export function Login({ onEnter }: { onEnter: () => void }) {
           <SyntheticBadge />
           <h1 className="font-display text-3xl">Institution Portal (SYNTHETIC DEMO)</h1>
           <p className="mt-3 max-w-md text-[#44574a]">
-            Desk tools for intake, referrals, capacity, gaps and an event-only audit log. No real cases. No names.
+            Desk tools for intake, referrals, capacity, gaps and an event-only audit log. No real
+            cases. No names.
           </p>
         </div>
         <Card className="bg-white">
@@ -48,7 +49,9 @@ export function Login({ onEnter }: { onEnter: () => void }) {
             </label>
             {error ? <p className="text-[#c0392b]">{error}</p> : null}
             <Button type="submit">Enter desk</Button>
-            <p className="text-[0.9rem] text-[#44574a]">Demo: staff.demo@synthetic.local / demo2026</p>
+            <p className="text-[0.9rem] text-[#44574a]">
+              Demo: staff.demo@synthetic.local / demo2026
+            </p>
           </form>
         </Card>
       </div>

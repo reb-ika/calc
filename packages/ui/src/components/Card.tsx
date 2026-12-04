@@ -40,7 +40,9 @@ export function Card({
       {...props}
     >
       {eyebrow ? (
-        <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">{eyebrow}</p>
+        <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
+          {eyebrow}
+        </p>
       ) : null}
       {title ? <h2 className="font-display text-[1.15rem] text-ink">{title}</h2> : null}
       {children}

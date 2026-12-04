@@ -7,7 +7,9 @@ export function Audit() {
       <header>
         <Eyebrow>Audit</Eyebrow>
         <h1 className="font-display text-2xl">Events, not people</h1>
-        <p className="mt-2 text-muted">No payloads. Retention target: 7 days. Demo rows never expire on screen.</p>
+        <p className="mt-2 text-muted">
+          No payloads. Retention target: 7 days. Demo rows never expire on screen.
+        </p>
       </header>
       <table className="portal-table">
         <thead>

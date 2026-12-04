@@ -2,8 +2,19 @@ import { CategorySchema, LanguageSchema, ScriptSchema } from '@safe-path/shared'
 import { z } from 'zod';
 
 export const AiClassifyRequestSchema = z.union([
-  z.object({ text: z.string().trim().min(1).max(2000), language: LanguageSchema.optional(), smartAssistOptIn: z.boolean().default(false) }),
-  z.object({ scrubbed_text: z.string().min(1).max(1000), smart_assist_enabled: z.boolean(), user_previewed_scrubbed: z.boolean(), rules_confidence: z.number().min(0).max(1), language_hint: LanguageSchema.optional(), session_id: z.string().min(1).max(128) }),
+  z.object({
+    text: z.string().trim().min(1).max(2000),
+    language: LanguageSchema.optional(),
+    smartAssistOptIn: z.boolean().default(false),
+  }),
+  z.object({
+    scrubbed_text: z.string().min(1).max(1000),
+    smart_assist_enabled: z.boolean(),
+    user_previewed_scrubbed: z.boolean(),
+    rules_confidence: z.number().min(0).max(1),
+    language_hint: LanguageSchema.optional(),
+    session_id: z.string().min(1).max(128),
+  }),
 ]);
 
 export type AiClassifyRequest = z.infer<typeof AiClassifyRequestSchema>;

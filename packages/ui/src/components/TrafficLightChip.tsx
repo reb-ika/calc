@@ -3,10 +3,7 @@ import { cn } from '../cn.js';
 
 export type TrafficLightState = 'local' | 'consent' | 'public';
 
-const states: Record<
-  TrafficLightState,
-  { label: string; Icon: LucideIcon; tone: string }
-> = {
+const states: Record<TrafficLightState, { label: string; Icon: LucideIcon; tone: string }> = {
   local: {
     label: 'Never leaves this phone',
     Icon: Lock,

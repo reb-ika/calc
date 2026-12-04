@@ -1,4 +1,9 @@
-export { ThemeProvider, useTheme, type ThemeContextValue, type ThemeName } from './ThemeProvider.js';
+export {
+  ThemeProvider,
+  useTheme,
+  type ThemeContextValue,
+  type ThemeName,
+} from './ThemeProvider.js';
 export { default as tailwindPreset } from './tailwind-preset.js';
 export { cn } from './cn.js';
 export { Button } from './components/Button.js';

@@ -16,5 +16,9 @@ test('protected route is reachable without changing the visible URL', async ({ p
 test('calculator and protected shell have no serious axe findings', async ({ page }) => {
   await page.goto('/');
   const entryResults = await new AxeBuilder({ page }).analyze();
-  expect(entryResults.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? ''))).toEqual([]);
+  expect(
+    entryResults.violations.filter((violation) =>
+      ['critical', 'serious'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
 });

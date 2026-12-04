@@ -13,10 +13,8 @@ export function Button({
   children: ReactNode;
 }) {
   const styles: Record<Variant, string> = {
-    primary:
-      'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50',
-    ghost:
-      'bg-transparent text-ink border border-border hover:bg-surface-2 disabled:opacity-50',
+    primary: 'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50',
+    ghost: 'bg-transparent text-ink border border-border hover:bg-surface-2 disabled:opacity-50',
     quiet: 'bg-surface-2 text-ink hover:border-border border border-transparent',
     danger: 'bg-transparent text-danger border border-danger hover:bg-surface-2',
   };

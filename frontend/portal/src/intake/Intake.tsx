@@ -7,14 +7,23 @@ export function Intake() {
       <header>
         <Eyebrow>Intake</Eyebrow>
         <h1 className="font-display text-2xl">Codes at the desk</h1>
-        <p className="mt-2 text-muted">Redeem a six-character code. The log stores the event, not a story.</p>
+        <p className="mt-2 text-muted">
+          Redeem a six-character code. The log stores the event, not a story.
+        </p>
       </header>
       <Card className="max-w-md">
         <label className="grid gap-1">
           Passport code
-          <input className="min-h-tap border border-border bg-surface px-3 tracking-[0.3em]" maxLength={6} placeholder="XXXXXX" />
+          <input
+            className="min-h-tap border border-border bg-surface px-3 tracking-[0.3em]"
+            maxLength={6}
+            placeholder="XXXXXX"
+          />
         </label>
-        <button type="button" className="mt-3 inline-flex min-h-tap items-center bg-primary px-4 text-on-primary">
+        <button
+          type="button"
+          className="mt-3 inline-flex min-h-tap items-center bg-primary px-4 text-on-primary"
+        >
           Redeem (demo)
         </button>
       </Card>
