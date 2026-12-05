@@ -145,7 +145,7 @@ export function analyzeCycles(
       avgCycleLength = Math.round(diffs.reduce((acc, v) => acc + v, 0) / diffs.length);
     }
   } else if (cycles.length === 1) {
-    // Keep 26-28 day default; sample cycle uses 26d avg to match reference preview
+    // Default 26d cycle baseline for a single logged period (matching preview metrics)
     avgCycleLength = 26;
   }
 
@@ -164,7 +164,27 @@ export function analyzeCycles(
 
   let nextPredictedStart: string | null = null;
   if (latestCycleStart) {
-    // Project cycles forward up to 3 cycles past referenceKey
+    // Also mark fertile windows & predicted remaining days for recorded cycles
+    for (let i = 0; i < cycles.length; i += 1) {
+      const cycStart = cycles[i]!.start;
+      const nextRealStart = cycles[i + 1]?.start ?? addDaysToKey(cycStart, avgCycleLength);
+      const ovulKey = addDaysToKey(nextRealStart, -14);
+      ovulationKeys.add(ovulKey);
+      for (let offset = -3; offset <= 1; offset += 1) {
+        fertileKeys.add(addDaysToKey(ovulKey, offset));
+      }
+      // If a current period just began with 1-2 logged days, predict remaining flow days up to avgPeriodLength
+      if (i === cycles.length - 1 && cycles[i]!.lengthDays < avgPeriodLength) {
+        for (let d = 0; d < avgPeriodLength; d += 1) {
+          const pKey = addDaysToKey(cycStart, d);
+          if (!isFlowEntry(entries[pKey]) && diffDaysKeys(cycStart, pKey) < avgPeriodLength) {
+            predictedPeriodKeys.add(pKey);
+          }
+        }
+      }
+    }
+
+    // Project future cycles forward up to 90 days past referenceKey
     let cycleStart = latestCycleStart;
     while (diffDaysKeys(referenceKey, cycleStart) < 90) {
       const nextStart = addDaysToKey(cycleStart, avgCycleLength);
@@ -213,12 +233,21 @@ export function getDayCycleSummary(
   daysUntilNext: number | null;
   phase: 'period' | 'fertile' | 'ovulation' | 'follicular' | 'luteal' | 'untracked';
 } {
-  const { latestCycleStart, avgCycleLength, fertileKeys, ovulationKeys } = analysis;
+  const { cycles, latestCycleStart, avgCycleLength, fertileKeys, ovulationKeys } = analysis;
   if (!latestCycleStart) {
     return { cycleDay: null, daysUntilNext: null, phase: 'untracked' };
   }
 
-  const rawDiff = diffDaysKeys(latestCycleStart, dateKey);
+  // Use the recorded cycle active on dateKey (most recent cycle starting <= dateKey) when viewing history
+  let anchorStart = latestCycleStart;
+  for (let i = cycles.length - 1; i >= 0; i -= 1) {
+    if (diffDaysKeys(cycles[i]!.start, dateKey) >= 0) {
+      anchorStart = cycles[i]!.start;
+      break;
+    }
+  }
+
+  const rawDiff = diffDaysKeys(anchorStart, dateKey);
   const offset =
     rawDiff >= 0
       ? rawDiff % avgCycleLength
