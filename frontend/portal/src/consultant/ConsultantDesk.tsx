@@ -1,6 +1,12 @@
-import type { StaffProfile } from '@safe-path/shared';
+import {
+  addDemoChatMessage,
+  listDemoChatMessages,
+  subscribeToDemoChat,
+  type DemoChatMessage,
+  type StaffProfile,
+} from '@safe-path/shared';
 import { Badge, Button, Card, Eyebrow } from '@safe-path/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   listDemoConsultations,
@@ -16,7 +22,17 @@ export function ConsultantDesk({ staff }: { staff: StaffProfile }) {
   );
   const [selectedId, setSelectedId] = useState<string | null>(cases[0]?.id ?? null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [chatMessages, setChatMessages] = useState<DemoChatMessage[]>(() =>
+    listDemoChatMessages(staff.id),
+  );
+  const [chatDraft, setChatDraft] = useState('');
   const org = listDemoOrganizations().find((o) => o.id === staff.serviceId);
+
+  useEffect(() => {
+    const refreshChat = () => setChatMessages(listDemoChatMessages(staff.id));
+    refreshChat();
+    return subscribeToDemoChat(refreshChat);
+  }, [staff.id]);
 
   const selectedCase = cases.find((c) => c.id === selectedId) ?? cases[0] ?? null;
 
@@ -30,6 +46,13 @@ export function ConsultantDesk({ staff }: { staff: StaffProfile }) {
     const next = updateDemoConsultation(selectedCase.id, { notes: noteDraft.trim() });
     setCases(next.filter((c) => c.serviceId === staff.serviceId || staff.role === 'admin'));
     setNoteDraft('');
+  };
+
+  const sendChatReply = () => {
+    const text = chatDraft.trim();
+    if (!text) return;
+    addDemoChatMessage({ volunteerId: staff.id, sender: 'volunteer', text });
+    setChatDraft('');
   };
 
   return (
@@ -49,6 +72,58 @@ export function ConsultantDesk({ staff }: { staff: StaffProfile }) {
           referrals when requested.
         </p>
       </header>
+
+      <Card className="org-portal-card grid gap-3 bg-white p-5" aria-label="Live volunteer chat">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Eyebrow>Live volunteer chat · demo</Eyebrow>
+            <h2 className="mt-1 font-display text-xl text-[#1c261e]">
+              Messages from people seeking support
+            </h2>
+          </div>
+          <Badge
+            tone={chatMessages.some((message) => message.sender === 'user') ? 'danger' : 'info'}
+          >
+            {`${chatMessages.filter((message) => message.sender === 'user').length} waiting`}
+          </Badge>
+        </div>
+        <div className="org-live-chat-log" aria-live="polite">
+          {chatMessages.length === 0 ? (
+            <p className="text-sm text-[#6c7268]">
+              No live messages yet. New messages will appear here immediately in the demo.
+            </p>
+          ) : (
+            chatMessages.map((message) => (
+              <div
+                key={message.id}
+                className={`org-live-chat-message ${message.sender === 'user' ? 'incoming' : 'outgoing'}`}
+              >
+                <strong>{message.sender === 'user' ? 'Person seeking support' : 'You'}</strong>
+                <p>{message.text}</p>
+                <small>{new Date(message.createdAt).toLocaleString()}</small>
+              </div>
+            ))
+          )}
+        </div>
+        <form
+          className="org-live-chat-compose"
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendChatReply();
+          }}
+        >
+          <input
+            className="org-input"
+            aria-label="Reply to person"
+            placeholder="Write a calm reply…"
+            value={chatDraft}
+            onChange={(event) => setChatDraft(event.target.value)}
+          />
+          <Button type="submit" disabled={!chatDraft.trim()}>
+            Send reply
+          </Button>
+        </form>
+      </Card>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="org-kpi-card">

@@ -16,6 +16,18 @@ export const UssdResponseSchema = z.object({
 });
 export type UssdResponse = z.infer<typeof UssdResponseSchema>;
 
+export const UssdSimulatorRequestSchema = z.object({
+  sessionId: z.string().trim().min(1).max(64),
+  input: z.string().max(160).default(''),
+});
+export type UssdSimulatorRequest = z.infer<typeof UssdSimulatorRequestSchema>;
+
+export const UssdSimulatorResponseSchema = z.object({
+  screen: z.string().min(1).max(160),
+  end: z.boolean(),
+});
+export type UssdSimulatorResponse = z.infer<typeof UssdSimulatorResponseSchema>;
+
 export const SmsInboundRequestSchema = z.object({
   keyword: z.string().trim().min(1).max(64),
   locale: LanguageSchema.optional(),

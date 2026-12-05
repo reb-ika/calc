@@ -32,6 +32,7 @@ export const API_ROUTES = {
   RECEIPTS_SIGN: '/receipts/sign',
   RECEIPTS_PUBLIC_KEY: '/receipts/public-key',
   USSD: '/ussd',
+  USSD_SIMULATOR: '/api/ussd',
   SMS_INBOUND: '/sms/inbound',
   ALERTS: '/alerts',
 
