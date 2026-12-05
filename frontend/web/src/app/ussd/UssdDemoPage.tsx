@@ -54,10 +54,22 @@ export function UssdDemoPage({
   const [screen, setScreen] = useState('Dial *000# and press Call. Browser simulation.');
   const [ended, setEnded] = useState(false);
   const [usingMock, setUsingMock] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const counter = useMemo(() => screen.length, [screen]);
   const pressKey = (key: string) => setDial((current) => `${current}${key}`);
   const clear = () => setDial('');
+
+  const listen = () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(screen);
+    utterance.lang = 'en-US';
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  };
 
   const requestScreen = async (input: string) => {
     const mock = () => {
@@ -106,7 +118,7 @@ export function UssdDemoPage({
           <span className="ussd-demo-banner">SIMULATION · not a real USSD service</span>
           <h1>Feature-phone safety access</h1>
           <p>
-            Try Safe Path without data or a smartphone using the placeholder code{' '}
+            Access reviewed safety information without data or a smartphone using the access code{' '}
             <strong>*000#</strong>.
           </p>
         </div>
@@ -129,6 +141,12 @@ export function UssdDemoPage({
               <small>
                 {counter}/160 characters{usingMock ? ' · offline mock' : ''}
               </small>
+            </div>
+            <div className="ussd-screen-actions">
+              <button type="button" onClick={listen} disabled={isSpeaking}>
+                {isSpeaking ? 'Speaking...' : 'Listen'}
+              </button>
+              <span>Voice guidance for this screen</span>
             </div>
             <label className="ussd-dial-label" htmlFor="ussd-dial">
               Dial or enter a choice
@@ -165,11 +183,11 @@ export function UssdDemoPage({
           </div>
         </div>
         <aside className="ussd-info-card">
-          <span className="sp-eyebrow">HOW IT WORKS</span>
-          <h2>No data. No smartphone.</h2>
+          <span className="sp-eyebrow">SAFE PATH ACCESS</span>
+          <h2>Support on a basic phone</h2>
           <p>
-            Real USSD can work on basic phones. This page only simulates the menu in your browser
-            and never connects to telecom networks.
+            Choose a language, select the support you need, and listen to the current screen when
+            voice guidance is available on this device.
           </p>
           <ul>
             <li>Dial the placeholder *000#</li>
@@ -177,8 +195,8 @@ export function UssdDemoPage({
             <li>Use 9 to go back and 0 to exit</li>
           </ul>
           <p className="hint">
-            Real phone dialling history may still record a call. No automatic calls or messages are
-            made here.
+            This browser preview does not contact telecom networks or send calls and messages. A
+            real phone may still keep dialling history.
           </p>
         </aside>
       </div>
