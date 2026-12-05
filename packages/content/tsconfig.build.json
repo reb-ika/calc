@@ -10,6 +10,7 @@
     "locales/**/*.json",
     "picture-options.json",
     "picture-cards.json",
-    "audio-manifest.json"
+    "audio-manifest.json",
+    "women-rights-ethiopia.json"
   ]
 }

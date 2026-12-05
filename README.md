@@ -20,79 +20,90 @@
 
 ## Every Feature in Detail
 
-### 1. Disguised Entry — Calendar & Dual-PIN Unlock (`frontend/web/src/disguise`)
+### 1. Why Disguised Calendar + Real Functional Diary? (`frontend/web/src/disguise`)
 
-- **Kokeb Constellation Identity & Disguised Calendar (`EthCalendar/CycleApp.tsx`, `components/KokebLogo.tsx`):**
-  - Displays a live **Gregorian + 13-month Ethiopian Calendar** (`ethiopic.ts` conversion), predicted fertile/period windows, and a daily mood/symptom tracker panel.
-  - Features the **Kokeb (ኮከብ)** dark forest-green constellation-star logo (`kokeb-logo.png` & crisp inline SVG), synced Light/Night themes (`cycle_theme`), no exposed language toggle on the top bar, and a prominent green **`Partner Portal`** button at the top-left of the sidebar and setup screen.
-- **Streamlined First-Run Setup (`src/main.tsx`):**
-  - Single-pass setup asking for Language (`en`, `am`, `om`, `ti`), **Protected passcode (4–6 digits)**, and **Diary passcode — face password (4–6 digits)** (confirm-password inputs removed, inline **show/hide eye icon** added on all passcode fields).
-  - Explicitly notes that the Diary passcode acts as a **face password** that opens a harmless personal diary if someone forces you to unlock the app.
-  - Rejects weak sequences (`1234`, `4321`) and repeated digits (`1111`).
-- **Dual Keypad & Keyboard Entry (`src/lib/pinCrypto.ts`):**
-  - Calendar day buttons `1–9` (`day 10 = 0`) OR direct keyboard number entry (`0–9`, `Backspace`, `Enter`) act as the stealth PIN pad.
-  - Both passcodes are hashed locally using Web Crypto **PBKDF2-SHA256** (150,000 iterations, random 16-byte salt per PIN). Plaintext PINs are never saved in `localStorage`.
-  - Every unlock check runs **both comparisons** with constant-time byte comparison (`constantTimeEqual`) and matched timing so timing cannot distinguish Safe vs. Diary entry.
-- **Harmless Decoy Diary (`src/disguise/DiaryDecoy.tsx`):**
-  - Entering the face/diary passcode opens a calm **My Diary** journal page synced with Light/Night theme where personal notes can be written and stored locally.
+Shared devices, abusive monitoring, and coerced inspections are central threats in Ethiopia. Simply locking a support app behind a normal password screen can raise suspicion or escalate danger if a survivor is forced to unlock her phone. Kokeb solves this with **two plausible layers**:
 
-### 2. AI Help Chat, Silent Location & Ethiopian Nearest Center (`frontend/web/src/app/helper/HelperPage.tsx`)
+- **Why the Disguised Period Calendar (`EthCalendar/CycleApp.tsx`):**
+  - The entry screen presents **Cycle Care**, a believable Gregorian + 13-month Ethiopian period & wellness calendar (`ethiopic.ts` conversion), cycle ring insights, and daily mood/symptom logging.
+  - Because `Partner Portal` is **removed from the calendar screen** (available on initial setup or standalone portal deployment), someone glancing at or casually browsing the calendar sees zero trace of a support platform.
+  - Calendar day buttons `1–9` (`day 10 = 0`) OR direct keyboard number entry (`0–9`, `Backspace`) silently collect the 4–6 digit passcode without exposing a suspicious keypad UI.
+- **Why the Functional Personal Diary (`src/disguise/DiaryDecoy.tsx`):**
+  - During setup, the survivor configures a **Diary passcode — face password** alongside her separate **Protected passcode**.
+  - If coerced into unlocking the app, entering her **Diary passcode** opens **My Diary** — a complete, realistic personal journaling web app where she can write, edit, favorite, tag, search, and filter entries by mood (`cycle_diary_entries_v1` in `localStorage`).
+  - Because entries truly persist and behave like a real personal diary, an inspector checking past notes sees authentic everyday reflections—while cryptographically remaining **100% isolated** from encrypted protected records.
+- **Zero-Plaintext Dual-PIN Verification (`src/lib/pinCrypto.ts`):**
+  - Both PINs are hashed with Web Crypto **PBKDF2-SHA256** (150,000 iterations, random 16-byte salt per PIN) and checked in constant time (`constantTimeEqual`) with matched timing.
+
+### 2. Persistent Anonymous Survivor History (`lib/crypto/survivorHistoryStore.ts` & `vault.ts`)
+
+Survivors often need more than one visit to chat, review 72-hour guidance, track reminders, or follow up on a referral—without creating accounts, emails, phone numbers, or cloud profiles:
+
+- **Encrypted IndexedDB Storage (`cycle_local_store`):** When enabled and approved by the survivor (`Save approved chat (encrypted)`), chat messages, generated reports, Private Vault notes (`VaultPage.tsx`), Care 72h progress (`hoursElapsed`, wash checklist, local reminders in `CarePage.tsx`), and created Tell-Once Passports (`PassportPage.tsx`) are encrypted client-side with **AES-256-GCM** using a key derived from her **Protected PIN** (`deriveVaultKey` via PBKDF2-SHA256, 600,000 iterations) and saved in browser IndexedDB under a neutral store name.
+- **Quick Exit Locks Without Deleting History:** Pressing `Exit`, pressing `Esc`, shake-to-exit, or hitting the 5-minute auto-lock immediately wipes the active key & session PIN from memory and returns to the calendar **without erasing IndexedDB records**.
+- **Automatic Restore & Diary PIN Isolation:** Re-entering the **Protected PIN** derives the AES key, decrypts IndexedDB locally, and restores previous chat, notes, care progress, and referrals across Quick Exit and browser reloads. Entering the **Diary PIN** never opens the encrypted store and cannot pass AES-GCM authentication. Changing the Protected PIN in **More tools** automatically re-keys the IndexedDB snapshot.
+- **Zero Cloud Sync of Private History:** Conversation logs, notes, and care checklists never leave the device. Dedicated full-wipe controls (`More -> Privacy & clear data -> Delete local data` or `Reset PINs and settings`) explicitly delete IndexedDB (`cycle_local_store`) and storage when desired.
+
+### 3. AI Help Chat, Location & Ethiopian Nearest Center (`frontend/web/src/app/helper/HelperPage.tsx`)
 
 - **Immediate 72-Hour Timing Gate:** Upon unlocking the protected space, an optional timing modal checks whether an incident occurred within 72 hours (`No — within 72 hours`, `Yes — more than 72 hours`, or `Skip for now`) to prioritize emergency PEP & medical guidance without blocking access.
 - **Ethiopia-Contextual Conversational AI (`@safe-path/nlp`):**
   - Understands both English and Amharic (`Ge'ez` script) locally on-device with natural, calm, non-judgmental responses and quick starter chips.
-  - Recognizes urgent safety risks, 72-hour medical needs, and digital stalking/account compromise.
-- **Silent Approximate Location & Nearest Center Detection (`data/ethiopiaSupport.ts`):**
-  - Silently reads browser geolocation (when permitted, falling back silently to `Africa/Addis_Ababa` timezone detection without nagging or prompting in chat).
-  - Dynamically identifies the user's **nearest Ethiopian One-Stop Center and callable helpline** (e.g., _Hawassa University Hospital One-Stop Center_, _Adama Hospital Medical College One-Stop Center_, _Felege Hiwot & Tibebe Ghion_, _Gandhi Memorial Hospital One-Stop Center_, _KMG Ethiopia_) and highlights it as **"Nearest to you"** right in the sidebar (`~X km`), AI responses, and structured report.
+  - Recognizes urgent safety risks, 72-hour medical needs, and digital stalking/account compromise, plus browser voice input preview/edit/send (`asr.ts`) and explicit-tap TTS playback (`tts.ts`).
+- **Privacy-Preserving Location & Nearest Center Detection (`data/ethiopiaSupport.ts`):**
+  - Uses timezone fallback (`Africa/Addis_Ababa`) by default and explicit opt-in approximate city detection (`Use approximate city (optional)`) on user action to highlight the **nearest Ethiopian One-Stop Center and callable helpline** (e.g., _Hawassa University Hospital_, _Adama Hospital Medical College_, _Felege Hiwot & Tibebe Ghion_, _Gandhi Memorial Hospital_, _KMG Ethiopia_) in the sidebar and structured report.
 - **Confidential Report Preparation & One-Click Passport Handoff:**
-  - After talking, the assistant offers to prepare a structured confidential summary (`date`, `timing`, `detected location`, `needs`, `nearest Ethiopian contacts`) that the user can **Copy**, **Download (.txt)**, or route into an encrypted **Tell-Once Passport**.
+  - Prepares a structured confidential summary (`date`, `timing`, `location`, `needs`, `nearest Ethiopian contacts`) that can be copied, downloaded (`.txt`), or handed off into an encrypted **Tell-Once Passport**.
 
-### 3. Guided Care (72-Hour Emergency Guide) (`frontend/web/src/app/care/CarePage.tsx`)
+### 4. Guided Care (72-Hour Emergency Guide) (`frontend/web/src/app/care/CarePage.tsx`)
 
 - **Action-First 72h Layout:** Presents calm, scannable checklists prioritized by medical urgency:
   1. **Before you wash** (evidence & comfort guidance without pressure)
   2. **Within 72 hours** (HIV PEP window & emergency medical prophylaxis)
   3. **Within 120 hours** (emergency contraception & STI prevention)
   4. **At the One-Stop Center** (what to expect, free confidential exam without police-first mandate)
-- **Interactive Local Checklist & Private Reminders:** Progress checkboxes and optional reminder cards remain strictly local (`cycle_care_reminders_v1`).
+- **Interactive Local Checklist & Encrypted Progress:** Elapsed hours slider, wash checklist progress, and disguised health-style reminders sync automatically into the survivor's encrypted IndexedDB history.
 
-### 4. Ethiopia Support & One-Stop Centers Directory (`frontend/web/src/app/directory/DirectoryPage.tsx`)
+### 5. Ethiopia Support & One-Stop Centers Directory (`frontend/web/src/app/directory/DirectoryPage.tsx`)
 
 - Lists verified national helplines (`7711` EWLA National Toll-Free Helpline, Ministry of Women & Social Affairs `+251 11 552 8394`, Police `991`), hospital One-Stop Centers across Ethiopia (_Gandhi Memorial_, _Menelik II_, _Tirunesh Beijing_, _Adama_, _Hawassa_, _Bahir Dar_), and women/girls support organizations (_AWSAD_, _OPRIFS_, _FGAE_, _KMG Ethiopia_, _EWLA Legal Aid_, _Setaweet_).
 - Automatically sorts the **nearest One-Stop Center** to the top with a **`Nearest to <City>`** badge.
 - Supports category pills (`All in Ethiopia`, `One-Stop Centers`, `Girls & Women Support`, `Toll-Free & Helplines`), regional filter dropdown, live API capacity sync badges (`LIVE CAPACITY SYNCED` / `OFFLINE FALLBACK`), direct `tel:` links, Amharic details expanders, and **`Send encrypted report →`** passport handoff.
 
-### 5. Multilingual Card Content & Voice Audio Tooling (`packages/content`, `scripts/`)
+### 6. Rights of Women in Ethiopia & Digital Safety (`packages/content/women-rights-ethiopia.json`, `rights/RightsPage.tsx`)
+
+- **Situation Finder (`S1–S8`) & Searchable Rights (`R01–R49`):** Browse rights tailored to real situations (physical harm, leaving marriage, money/property/land, pregnancy at work, online abuse, early/forced marriage, legal arrest, basic constitutional rights) or search across all 49 rights across **English (`en`)**, **አማርኛ (`am`)**, **Afaan Oromoo (`om`)**, and **ትግርኛ (`ti`)**.
+- **Cited Ethiopian Laws & Honest Gaps (`G1–G6`):** Links each right to exact statutory sources (FDRE Constitution, Revised Family Code Proc. 213/2000, Criminal Code 2004, Labour Proc. 1156/2019, Rural Land Proclamations, Hate Speech Proc. 1185/2020, Data Protection Proc. 1321/2024, Computer Crime Proc. 958/2016) alongside explicit known legal gaps (`G1–G6`) so the app never over-promises or gives legal rulings.
+- **Myth vs. Fact (`M1–M5`), Safety Tips (`T1–T4`) & Next Steps (`N1–N5`):** Includes shareable Myth/Fact clarify cards, draft-translation disclosures, direct calls (`7711`, `991`), and phone safety cards.
+
+### 7. Multilingual Card Content & Voice Audio Tooling (`packages/content`, `scripts/`)
 
 - **Draft Translations & Pronunciation Map (`packages/content/`):**
-  - Seeded static JSON content (`picture-cards.json`, `picture-options.json`, `audio-manifest.json`, `pronunciation.json`) including Stage 1 plain Amharic drafts for priority cards (`card-danger-now`, `card-need-doctor`, `card-legal-help`, `card-safe-place`) preserving exact numbers (`7711`, `+251 11 550 8394`, `991`).
+  - Seeded static JSON content (`picture-cards.json`, `picture-options.json`, `audio-manifest.json`, `pronunciation.json`, `women-rights-ethiopia.json`) including Stage 1 plain Amharic drafts for priority cards (`card-danger-now`, `card-need-doctor`, `card-legal-help`, `card-safe-place`) preserving exact numbers (`7711`, `+251 11 550 8394`, `991`).
   - Segment voice generator (`scripts/generate-audio.ts`) with digit-by-digit phone pronunciation expansion and validator (`npm run audio:check`). _(Picture Mode toggle is omitted from the active web header to keep primary navigation focused on Help Chat, Care 72h, Support, and More.)_
 
-### 6. Tell-Once Encrypted Passport, Private Vault & Security Tools (`frontend/web/src/app`)
+### 8. Tell-Once Encrypted Passport, Private Vault & Security Tools (`frontend/web/src/app`)
 
 - **Tell-Once Passport (`passport/PassportPage.tsx` & `lib/crypto/passportCrypto.ts`):**
   - Encrypts a survivor's report client-side with Web Crypto AES-256-GCM before upload (`POST /api/v1/passports`); the decryption key stays strictly inside the URL fragment (`#k=...`) or 6-char `CODE#KEY` handoff string—never sent to the backend.
-  - Supports real-time encrypted two-way messaging between survivor and receiving organization using the same out-of-band key.
-- **Private Encrypted Record Vault (`vault/VaultPage.tsx`):** Stores personal incident notes encrypted locally in IndexedDB/storage (`lib/crypto/vault.ts`).
-- **Rights & Digital Safety (`rights/RightsPage.tsx`) & Privacy Wipe (`trust/PrivacyNotice.tsx`):** Practical phone privacy checklists and full client data wipe (`wipeLocalData`).
-- **More Tools Settings (`app/index.tsx`):** Unified Settings panel for switching protected UI language, updating the protected calendar passcode (with show/hide eye icon), toggling Light/Night theme (`cycle_theme`), or performing a confirmed **Reset PINs and settings**.
-- **Direct Return to Calendar (`lib/quickExit.ts`, `autoLock.ts`):** Persistent top-corner `Exit` button, `Esc` shortcut, coarse-pointer shake-to-exit, and 5-minute idle timeout all return directly back to the calendar with **no exposed Session Locked screen**. Includes clear honest notice: Quick Exit does not erase browser history or OS logs.
+  - Supports real-time encrypted two-way messaging between survivor and receiving organization and restores created codes inside encrypted IndexedDB history.
+- **Private Encrypted Record Vault (`vault/VaultPage.tsx`):** Generates SHA-256 local evidence timestamps + optional Ed25519 receipt stamps and stores private incident notes inside the encrypted IndexedDB history vault.
+- **More Tools Settings (`app/index.tsx`):** Unified Settings panel for switching UI language, re-keying the Protected PIN, managing encrypted IndexedDB saving consent, toggling Light/Night theme, opening **Rights & Ethiopia women's laws**, or performing a confirmed **Reset PINs and settings** / **Delete local data**.
 
-### 7. Offline PWA & Production API URL (`public/sw.js`, `lib/api.ts`)
+### 9. Offline PWA & Production API URL (`public/sw.js`, `lib/api.ts`)
 
 - **Service Worker (`frontend/web/public/sw.js`):** Caches the app shell and static offline assets cleanly (`Kokeb` manifest).
-- **Configurable API Origin (`VITE_API_BASE_URL` & `VITE_MOCK_MODE`):** Supports connecting web & portal frontends cleanly to deployed Fastify backends (e.g., Render) or offline fallback mode.
+- **Configurable API Origin (`VITE_API_BASE_URL` & `VITE_MOCK_MODE`):** Supports connecting web & portal frontends cleanly to deployed Fastify backends or offline fallback mode.
 
-### 8. Kokeb Partner Portal — 3 Role Dashboards (`frontend/portal` & `frontend/web/src/org/mountOrg.tsx`)
+### 10. Kokeb Partner Portal — 3 Role Dashboards (`frontend/portal` & `frontend/web/src/org/mountOrg.tsx`)
 
-- Accessible either standalone (`pnpm dev:portal` on port `5174`) or directly from the green **`Partner Portal`** button on Setup & Calendar.
-- **Login-Only Entry (`auth/Login.tsx`):** Self-signup/registration removed; clean login box with show/hide password eye toggle and clickable **Copy** & **Use** controls in the description panel for the 3 demo roles:
-  - **Admin (`admin@kokeb.demo` / `Admin1234!`):** Opens the **Admin Dashboard** (`admin/AdminDesk.tsx`) to create and manage **both Organizations and Volunteer Consultants**, inspect coarse Alerts/Gaps/Audit logs, and verify centers.
-  - **Organization (`org@kokeb.demo` / `Org12345!`):** Opens the **Organization Dashboard** (`intake/Intake.tsx`, `referrals/Referrals.tsx`, `capacity/Capacity.tsx`) plus **`ManageConsultants`** (`consultant/ManageConsultants.tsx`) to create and pause/activate **Volunteer Consultants** for their center.
-  - **Volunteer Consultant (`volunteer@kokeb.demo` / `Vol12345!`):** Opens the dedicated **Volunteer Consultant Dashboard** (`consultant/ConsultantDesk.tsx`) with assigned support sessions, availability toggles (`Available` / `In session` / `Offline`), private session notes, and warm Ethiopian helpline/referral links (`7711`, EWLA `+251 11 550 8394`).
+- Accessible standalone (`pnpm dev:portal` on port `5174`) or from the initial setup screen (`Partner Portal`). Removed from the daily Calendar screen for stronger discretion.
+- **Login-Only Entry (`auth/Login.tsx`):** Clean login box with show/hide password eye toggle and Copy/Use controls for the 3 demo roles, with complete synthetic demo fallbacks across **Intake**, **Referrals**, **Capacity**, **Gaps (k-anonymity)**, **Alerts**, **Audit Logs**, **Admin**, and **Volunteer Consultant** routes so zero API errors occur in offline demo mode:
+  - **Admin (`admin@kokeb.demo` / `Admin1234!`):** Opens **Admin Dashboard** (`admin/AdminDesk.tsx`) to create and manage **both Organizations and Volunteer Consultants**, inspect coarse Alerts/Gaps/Audit logs, and verify centers.
+  - **Organization (`org@kokeb.demo` / `Org12345!`):** Opens **Organization Dashboard** (`intake/Intake.tsx`, `referrals/Referrals.tsx`, `capacity/Capacity.tsx`) plus **`ManageConsultants`** (`consultant/ManageConsultants.tsx`) to create and pause/activate **Volunteer Consultants** for their center.
+  - **Volunteer Consultant (`volunteer@kokeb.demo` / `Vol12345!`):** Opens **Volunteer Consultant Dashboard** (`consultant/ConsultantDesk.tsx`) with assigned support sessions, availability toggles, private session notes, and warm Ethiopian helpline links (`7711`, EWLA `+251 11 550 8394`).
 
-### 9. Backend APIs (`backend/` + `referral_backend/`)
+### 11. Backend APIs (`backend/` + `referral_backend/`)
 
 - **Fastify API Server (`backend/src`, `/api/v1`):**
   - Type-safe Fastify + Zod + Drizzle ORM + PostgreSQL 16 (`SilentRequestLogController` disables request body and IP logging).

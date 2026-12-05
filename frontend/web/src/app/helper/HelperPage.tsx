@@ -2,6 +2,7 @@ import { AI_CARD_BY_ID, type AiCatalogCard } from '@safe-path/content';
 import { analyzeMessage } from '@safe-path/nlp';
 import { API_BASE_PATH, API_ROUTES, type Category, type Language } from '@safe-path/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { SavedChatMessage } from '../../lib/crypto/survivorHistoryStore.js';
 import { getLocaleUi, tUi } from '../../lib/i18n.js';
 import { createAsrProvider } from '../../lib/voice/asr.js';
 import { createTtsProvider } from '../../lib/voice/tts.js';
@@ -296,6 +297,12 @@ export function HelperPage({
   onOpenCare,
   onOpenMore,
   onPreparePassport,
+  savedMessages,
+  savedUserHistory,
+  historyHydratedVersion = 0,
+  historyApproved = true,
+  onToggleHistoryApproval,
+  onHistoryChange,
 }: {
   language: Language;
   timingStatus: TimingStatus;
@@ -304,9 +311,15 @@ export function HelperPage({
   onOpenCare: () => void;
   onOpenMore: () => void;
   onPreparePassport?: (summaryText: string, serviceId?: string) => void;
+  savedMessages?: SavedChatMessage[];
+  savedUserHistory?: string[];
+  historyHydratedVersion?: number;
+  historyApproved?: boolean;
+  onToggleHistoryApproval?: (approved: boolean) => void;
+  onHistoryChange?: (messages: SavedChatMessage[], userHistory: string[]) => void;
 }) {
   const [input, setInput] = useState('');
-  const [userHistory, setUserHistory] = useState<string[]>([]);
+  const [userHistory, setUserHistory] = useState<string[]>(() => savedUserHistory ?? []);
   const [reportOffered, setReportOffered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [detectedCoords, setDetectedCoords] = useState<GeoCoords | null>(null);
@@ -374,14 +387,47 @@ export function HelperPage({
     requirePhone: true,
   });
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: 'welcome',
-      role: 'assistant',
-      aiBadge: enUi.helper.safety_notice,
-      text: WELCOME_MESSAGE,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    savedMessages && savedMessages.length > 0
+      ? savedMessages.map((m) => ({ ...m }))
+      : [
+          {
+            id: 'welcome',
+            role: 'assistant',
+            aiBadge: enUi.helper.safety_notice,
+            text: WELCOME_MESSAGE,
+          },
+        ],
+  );
+  const lastHydratedVersionRef = useRef(historyHydratedVersion);
+
+  useEffect(() => {
+    if (historyHydratedVersion === lastHydratedVersionRef.current) return;
+    lastHydratedVersionRef.current = historyHydratedVersion;
+    if (savedMessages && savedMessages.length > 0) {
+      setMessages(savedMessages.map((m) => ({ ...m })));
+    }
+    if (savedUserHistory) {
+      setUserHistory(savedUserHistory);
+    }
+  }, [historyHydratedVersion, savedMessages, savedUserHistory]);
+
+  useEffect(() => {
+    if (!onHistoryChange) return;
+    const hasInteraction = messages.some((m) => m.id !== 'welcome') || userHistory.length > 0;
+    if (!hasInteraction) return;
+    const serializable: SavedChatMessage[] = messages.map((m) => ({
+      id: m.id,
+      role: m.role,
+      text: m.text,
+      ...(m.aiBadge ? { aiBadge: m.aiBadge } : {}),
+      ...(m.nextSteps ? { nextSteps: m.nextSteps } : {}),
+      ...(m.showPictureCards !== undefined ? { showPictureCards: m.showPictureCards } : {}),
+      ...(m.openClock !== undefined ? { openClock: m.openClock } : {}),
+      ...(m.report ? { report: m.report } : {}),
+    }));
+    onHistoryChange(serializable, userHistory);
+  }, [messages, userHistory, onHistoryChange]);
 
   useEffect(() => {
     const nearestLabel = `${nearestOneStop.resource.name} (${nearestOneStop.cityLabel})`;
@@ -919,19 +965,39 @@ export function HelperPage({
         <div>
           <div className="sp-chat-top">
             <h1>{enUi.helper.title}</h1>
-            <button
-              type="button"
-              className="sp-chip-btn"
-              onClick={() => setShowCardsGrid((v) => !v)}
-            >
-              {language === 'am'
-                ? showCardsGrid
-                  ? 'የድጋፍ ካርዶችን ደብቅ'
-                  : '8ቱን የድጋፍ ካርዶች አሳይ'
-                : showCardsGrid
-                  ? 'Hide support cards'
-                  : 'Show 8 support cards'}
-            </button>
+            <div className="sp-msg-actions" style={{ margin: 0 }}>
+              {onToggleHistoryApproval && (
+                <label
+                  className="sp-chip-btn"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={historyApproved}
+                    onChange={(e) => onToggleHistoryApproval(e.target.checked)}
+                  />
+                  <span>{isAm ? 'ታሪክን በመሳሪያ ላይ አስቀምጥ' : 'Save approved chat (encrypted)'}</span>
+                </label>
+              )}
+              <button
+                type="button"
+                className="sp-chip-btn"
+                onClick={() => setShowCardsGrid((v) => !v)}
+              >
+                {language === 'am'
+                  ? showCardsGrid
+                    ? 'የድጋፍ ካርዶችን ደብቅ'
+                    : '8ቱን የድጋፍ ካርዶች አሳይ'
+                  : showCardsGrid
+                    ? 'Hide support cards'
+                    : 'Show 8 support cards'}
+              </button>
+            </div>
           </div>
 
           {showCardsGrid && (
@@ -946,8 +1012,10 @@ export function HelperPage({
                   <span className="sp-card-icon">
                     <CardIcon icon={card.icon} />
                   </span>
-                  <strong>{tUi(language, card.titleKey, card.title)}</strong>
-                  <span>{tUi(language, card.summaryKey, card.summary)}</span>
+                  <div className="sp-card-copy">
+                    <strong>{tUi(language, card.titleKey, card.title)}</strong>
+                    <span>{tUi(language, card.summaryKey, card.summary)}</span>
+                  </div>
                 </button>
               ))}
             </div>

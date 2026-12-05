@@ -1,5 +1,6 @@
 import type { Language } from '@safe-path/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { SavedCareProgress, SavedReminder } from '../../lib/crypto/survivorHistoryStore.js';
 
 interface DisguisedReminder {
   id: string;
@@ -27,16 +28,50 @@ function loadReminders(): DisguisedReminder[] {
 export function CarePage({
   language = 'en',
   onTalkToPerson,
+  initialCareProgress,
+  historyHydratedVersion = 0,
+  onCareProgressChange,
 }: {
   language?: Language;
   onTalkToPerson: () => void;
+  initialCareProgress?: SavedCareProgress;
+  historyHydratedVersion?: number;
+  onCareProgressChange?: (progress: SavedCareProgress) => void;
 }) {
   const isAm = language === 'am';
-  const [hoursElapsed, setHoursElapsed] = useState(12);
-  const [washChecklist, setWashChecklist] = useState<number[]>([]);
-  const [reminders, setReminders] = useState<DisguisedReminder[]>(loadReminders);
+  const [hoursElapsed, setHoursElapsed] = useState(() => initialCareProgress?.hoursElapsed ?? 12);
+  const [washChecklist, setWashChecklist] = useState<number[]>(
+    () => initialCareProgress?.washChecklist ?? [],
+  );
+  const [reminders, setReminders] = useState<DisguisedReminder[]>(() =>
+    initialCareProgress?.reminders?.length ? initialCareProgress.reminders : loadReminders(),
+  );
   const [newDate, setNewDate] = useState('2026-12-10');
   const [newLabel, setNewLabel] = useState('General health follow-up');
+  const lastHydratedVersionRef = useRef(historyHydratedVersion);
+
+  useEffect(() => {
+    if (historyHydratedVersion === lastHydratedVersionRef.current) return;
+    lastHydratedVersionRef.current = historyHydratedVersion;
+    if (!initialCareProgress) return;
+    setHoursElapsed(initialCareProgress.hoursElapsed);
+    setWashChecklist(initialCareProgress.washChecklist);
+    if (initialCareProgress.reminders.length > 0) {
+      setReminders(initialCareProgress.reminders as SavedReminder[]);
+    }
+  }, [historyHydratedVersion, initialCareProgress]);
+
+  const emitProgress = (
+    nextHours: number,
+    nextChecklist: number[],
+    nextReminders: DisguisedReminder[],
+  ) => {
+    onCareProgressChange?.({
+      hoursElapsed: nextHours,
+      washChecklist: nextChecklist,
+      reminders: nextReminders,
+    });
+  };
 
   const hoursRemaining = Math.max(0, 72 - hoursElapsed);
   const percentElapsed = Math.min(100, Math.round((hoursElapsed / 72) * 100));
@@ -54,15 +89,23 @@ export function CarePage({
       ];
 
   const toggleWashItem = (idx: number) => {
-    setWashChecklist((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx],
-    );
+    const next = washChecklist.includes(idx)
+      ? washChecklist.filter((i) => i !== idx)
+      : [...washChecklist, idx];
+    setWashChecklist(next);
+    emitProgress(hoursElapsed, next, reminders);
+  };
+
+  const handleHoursChange = (nextHours: number) => {
+    setHoursElapsed(nextHours);
+    emitProgress(nextHours, washChecklist, reminders);
   };
 
   const addReminder = () => {
     if (!newDate || !newLabel.trim()) return;
     const next = [...reminders, { id: `rem-${Date.now()}`, date: newDate, label: newLabel.trim() }];
     setReminders(next);
+    emitProgress(hoursElapsed, washChecklist, next);
     try {
       localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
     } catch {
@@ -110,7 +153,7 @@ export function CarePage({
             min={0}
             max={96}
             value={hoursElapsed}
-            onChange={(e) => setHoursElapsed(Number(e.target.value))}
+            onChange={(e) => handleHoursChange(Number(e.target.value))}
           />
           <button type="button" className="sp-aside-hero-btn" onClick={onTalkToPerson}>
             {isAm ? 'One-Stop ማዕከል ፈልግ' : 'Find One-Stop Center'}
