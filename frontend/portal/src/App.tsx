@@ -106,7 +106,10 @@ export function PortalApp({
           />
           <Route path="/consultant" element={<ConsultantDesk staff={staff} />} />
           <Route path="/consultants" element={<ManageConsultants staff={staff} />} />
-          <Route path="/report-codes" element={<ReportCodes staff={staff} />} />
+          <Route
+            path="/report-codes"
+            element={<ReportCodes staff={staff} refreshKey={streamTick} />}
+          />
           <Route path="/referrals" element={<Referrals staff={staff} refreshKey={streamTick} />} />
           <Route path="/capacity" element={<Capacity staff={staff} />} />
           <Route path="/gaps" element={<Gaps />} />

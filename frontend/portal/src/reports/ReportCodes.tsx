@@ -14,7 +14,7 @@ function parseHandoff(value: string): { code: string; key: string } {
   };
 }
 
-export function ReportCodes({ staff }: { staff: StaffProfile }) {
+export function ReportCodes({ staff, refreshKey }: { staff: StaffProfile; refreshKey: number }) {
   const [handoff, setHandoff] = useState('');
   const [keyInput, setKeyInput] = useState('');
   const [notifications, setNotifications] = useState<StaffIntakeItem[]>([]);
@@ -31,7 +31,7 @@ export function ReportCodes({ staff }: { staff: StaffProfile }) {
     } catch (err) {
       setError(err instanceof PortalApiError ? err.message : 'Unable to load report notifications.');
     }
-  }, []);
+  }, [refreshKey]);
 
   useEffect(() => {
     void loadNotifications();
