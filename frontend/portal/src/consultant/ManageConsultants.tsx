@@ -8,8 +8,10 @@ import {
   type DemoAccount,
 } from '../lib/demoAccounts.js';
 import { portalApi } from '../lib/portalApi.js';
+import { FeatureLockedBanner, useOrgFeatureGate } from '../lib/useFeature.js';
 
 export function ManageConsultants({ staff }: { staff: StaffProfile }) {
+  const { allowed } = useOrgFeatureGate(staff, 'consultant_desk');
   const [consultants, setConsultants] = useState<DemoAccount[]>(() =>
     listDemoConsultants(staff.serviceId),
   );
@@ -49,6 +51,10 @@ export function ManageConsultants({ staff }: { staff: StaffProfile }) {
     setStatusMsg(
       `Created volunteer consultant ${created.email}. They can now sign in on the portal login page.`,
     );
+  }
+
+  if (!allowed) {
+    return <FeatureLockedBanner featureLabel="Consultant Desk" />;
   }
 
   return (

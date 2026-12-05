@@ -5,11 +5,19 @@ import { ServiceSchema } from './service.js';
 export const StaffProfileSchema = z.object({
   id: z.string().uuid(),
   serviceId: z.string().min(1).max(64),
+  organizationId: z.string().uuid().nullable().optional(),
   role: StaffRoleSchema,
   email: z.string().email(),
   mfaVerified: z.boolean(),
+  mustChangePassword: z.boolean().optional(),
 });
 export type StaffProfile = z.infer<typeof StaffProfileSchema>;
+
+export const AuthChangePasswordRequestSchema = z.object({
+  currentPassword: z.string().min(8).max(128),
+  newPassword: z.string().min(8).max(128),
+});
+export type AuthChangePasswordRequest = z.infer<typeof AuthChangePasswordRequestSchema>;
 
 export const AuthLoginRequestSchema = z.object({
   email: z.string().trim().email().max(160),

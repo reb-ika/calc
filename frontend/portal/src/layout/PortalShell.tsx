@@ -20,6 +20,24 @@ const ALL_LINKS: readonly NavLinkItem[] = [
     roles: ['admin'],
   },
   {
+    to: '/admin/organizations',
+    key: 'organizations',
+    fallbackLabel: 'Organizations',
+    roles: ['admin'],
+  },
+  {
+    to: '/admin/plans',
+    key: 'plans',
+    fallbackLabel: 'Plans & Features',
+    roles: ['admin'],
+  },
+  {
+    to: '/admin/payments',
+    key: 'paymentsAdmin',
+    fallbackLabel: 'Payments',
+    roles: ['admin'],
+  },
+  {
     to: '/consultant',
     key: 'consultantDesk',
     fallbackLabel: 'Consultant Desk',
@@ -28,7 +46,7 @@ const ALL_LINKS: readonly NavLinkItem[] = [
   {
     to: '/intake',
     key: 'intake',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'org_user'],
   },
   {
     to: '/report-codes',
@@ -40,17 +58,17 @@ const ALL_LINKS: readonly NavLinkItem[] = [
     to: '/consultants',
     key: 'consultants',
     fallbackLabel: 'Volunteer Consultants',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'org_user'],
   },
   {
     to: '/referrals',
     key: 'referrals',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'org_user'],
   },
   {
     to: '/capacity',
     key: 'capacity',
-    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor'],
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor', 'org_user'],
   },
   {
     to: '/gaps',
@@ -66,6 +84,20 @@ const ALL_LINKS: readonly NavLinkItem[] = [
     to: '/audit',
     key: 'audit',
     roles: ['admin'],
+  },
+  {
+    to: '/license',
+    key: 'license',
+    fallbackLabel: 'Partner Licence',
+    roles: [
+      'admin',
+      'nurse',
+      'shelter_coordinator',
+      'legal_officer',
+      'counsellor',
+      'responder',
+      'org_user',
+    ],
   },
 ];
 

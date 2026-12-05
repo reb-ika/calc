@@ -19,6 +19,8 @@ import { registerCapacityRoutes } from './modules/capacity/routes.js';
 import { registerGapsRoutes } from './modules/gaps/routes.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerIntakeRoutes } from './modules/intake/routes.js';
+import { registerLicensingRoutes } from './modules/licensing/routes.js';
+import { registerPaymentsRoutes } from './modules/payments/routes.js';
 import { registerPassportsRoutes, type PassportRouteOptions } from './modules/passports/routes.js';
 import { registerPictureAudioRoutes } from './modules/pictureAudio/routes.js';
 import { registerReceiptsRoutes } from './modules/receipts/routes.js';
@@ -129,6 +131,8 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
         await registerGapsRoutes(scopedApp, db, env);
         await registerAuditRoutes(scopedApp, db, env);
         await registerAdminRoutes(scopedApp, db, env);
+        await registerLicensingRoutes(scopedApp, db, env);
+        await registerPaymentsRoutes(scopedApp, db, env);
         await registerStaffStreamRoutes(scopedApp, db, env, streamBus);
       },
       { prefix: '/api/v1' },

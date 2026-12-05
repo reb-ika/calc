@@ -41,6 +41,14 @@ const EnvSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    PAYMENT_MODE: z.enum(['mock', 'live']).default('mock'),
+    TELEBIRR_MERCHANT_ID: z.string().default(''),
+    TELEBIRR_APP_ID: z.string().default(''),
+    TELEBIRR_APP_KEY: z.string().default(''),
+    TELEBIRR_WEBHOOK_SECRET: z.string().default(''),
+    CHAPA_SECRET_KEY: z.string().default(''),
+    CHAPA_WEBHOOK_SECRET: z.string().default(''),
+    RECEIPT_UPLOAD_DIR: z.string().default('./data/receipts'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.STAFF_MFA_REQUIRED) {

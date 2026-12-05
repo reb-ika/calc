@@ -724,3 +724,5 @@ export async function seedPartnerOrganizations(
     createdStaff,
   };
 }
+
+export { seedLicensingAndOrganizations } from './licensing.js';

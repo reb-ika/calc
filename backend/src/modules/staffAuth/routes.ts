@@ -11,6 +11,7 @@ import {
   setStaffSessionCookie,
 } from '../../plugins/auth.js';
 import {
+  AuthChangePasswordRequestSchema,
   AuthLoginRequestSchema,
   AuthLoginResponseSchema,
   AuthLogoutResponseSchema,
@@ -23,6 +24,7 @@ import {
 import {
   AccountLockedError,
   RegistrationConflictError,
+  changeStaffPassword,
   loginStaff,
   logoutStaff,
   registerOrganizationAndStaff,
@@ -280,6 +282,36 @@ export async function registerStaffAuthRoutes(
         }
         throw error;
       }
+    },
+  );
+
+  typedApp.post(
+    API_ROUTES.AUTH_CHANGE_PASSWORD,
+    {
+      preHandler: mfaLogoutGuard,
+      config: { rateLimit: { max: rateMax, timeWindow: '1 minute' } },
+      schema: {
+        body: AuthChangePasswordRequestSchema,
+        response: {
+          200: AuthLogoutResponseSchema,
+          401: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ok = await changeStaffPassword(
+        db,
+        request.staff!.id,
+        request.body.currentPassword,
+        request.body.newPassword,
+        getNow(),
+      );
+      if (!ok) {
+        return reply.status(401).send({
+          error: { code: 'UNAUTHORIZED', message: 'Current password is incorrect' },
+        });
+      }
+      return reply.status(200).send({ ok: true });
     },
   );
 }

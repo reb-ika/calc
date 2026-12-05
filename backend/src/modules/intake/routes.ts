@@ -6,6 +6,7 @@ import type { DbClient } from '../../db/client.js';
 import type { AppEnv } from '../../env.js';
 import type { StaffStreamBus } from '../../lib/streamBus.js';
 import { createStaffGuard } from '../../plugins/auth.js';
+import { createFeatureGuard } from '../../plugins/featureGuard.js';
 import { InvalidPassportTransitionError } from '../passports/stateMachine.js';
 import {
   PassportIdParamsSchema,
@@ -59,6 +60,7 @@ export async function registerIntakeRoutes(
     permission: 'passport:redeem',
     requireCsrf: true,
   });
+  const redeemFeatureGuard = createFeatureGuard(db, 'referral_passport');
   const intakeGuard = createStaffGuard(db, env, {
     permission: 'intake:read',
   });
@@ -70,7 +72,7 @@ export async function registerIntakeRoutes(
   typedApp.post(
     API_ROUTES.STAFF_PASSPORT_REDEEM,
     {
-      preHandler: redeemGuard,
+      preHandler: [redeemGuard, redeemFeatureGuard],
       config: {
         rateLimit: {
           max: 20,

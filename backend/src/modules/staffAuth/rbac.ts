@@ -28,6 +28,7 @@ const ROLE_PERMISSIONS = new Map<StaffRole, ReadonlySet<StaffPermission>>([
   ['shelter_coordinator', new Set(CLINICAL_SUPPORT_PERMS)],
   ['legal_officer', new Set(CLINICAL_SUPPORT_PERMS)],
   ['counsellor', new Set(CLINICAL_SUPPORT_PERMS)],
+  ['org_user', new Set(CLINICAL_SUPPORT_PERMS)],
   ['responder', new Set(['gaps:read', 'alerts:read', 'alerts:update'])],
   [
     'admin',
