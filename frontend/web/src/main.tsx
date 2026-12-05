@@ -175,6 +175,11 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
                 <PasswordEyeIcon visible={showSafePin} />
               </button>
             </div>
+            <p className="cycle-setup-hint">
+              {am
+                ? 'እንዴት ይሰራል፦ ከተዘጋጀ በኋላ የተደበቀውን የድጋፍ ቦታ ለመክፈት በቀን መቁጠሪያው ላይ ቀናትን 1–9 (ቀን 10 = 0) ይንኩ ወይም ቁጥሮቹን በኪቦርድ ይጻፉ።'
+                : 'How to unlock: tap calendar day numbers 1–9 (day 10 = 0) or type these digits on your keyboard to open the private support space.'}
+            </p>
 
             <label htmlFor="setup-diary-pin">
               {am

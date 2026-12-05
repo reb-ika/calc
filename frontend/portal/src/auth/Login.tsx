@@ -103,7 +103,7 @@ export function Login({
         </div>
       ) : null}
 
-      <div className="mx-auto grid max-w-5xl gap-8 py-4 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
+      <div className="mx-auto grid max-w-6xl gap-8 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
         <div className="grid min-w-0 gap-3 pt-2">
           <div className="flex items-center gap-2.5">
             <KokebLogo size={34} />
@@ -113,53 +113,54 @@ export function Login({
           </div>
           <SyntheticBadge />
           <h1 className="font-display text-3xl text-[#1c261e]">Institution &amp; Partner Login</h1>
-          <p className="max-w-md text-sm leading-relaxed text-[#6c7268]">
+          <p className="max-w-lg text-sm leading-relaxed text-[#6c7268]">
             Dedicated workspaces for Platform Admins, Ethiopian One-Stop Organizations, and
             Volunteer Consultants. Sign in below to open your dashboard.
           </p>
 
           <div
-            className="mt-1 grid gap-2 rounded-[12px] border border-[#e5e0d4] bg-[#f4f1e8] p-3 text-xs text-[#44574a]"
+            className="mt-1 grid gap-1 rounded-[12px] border border-[#e5e0d4] bg-[#f4f1e8] px-3 py-2 text-[11px] text-[#44574a]"
             aria-label="Demo login credentials"
           >
             <p className="font-semibold text-[#1c261e]">Demo accounts (copy or fill):</p>
             {DEMO_LOGIN_HINTS.map((item) => (
-              <div key={item.email} className="grid gap-1 border-t border-[#e5e0d4] pt-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-[#1c261e]">{item.role}</strong>
-                  <button
-                    type="button"
-                    className="border border-[#cbd8c3] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1b4332]"
-                    onClick={() => {
-                      setEmail(item.email);
-                      setPassword(item.pass);
-                      setError('');
-                    }}
-                  >
-                    Use
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
+              <div
+                key={item.email}
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#e5e0d4] py-1"
+              >
+                <strong className="min-w-[82px] text-[#1c261e]">{item.role}</strong>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <code className="font-mono text-[11px]">{item.email}</code>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 border border-[#e5e0d4] bg-white px-1.5 py-0.5 text-[10px] text-[#44574a]"
+                    className="inline-flex items-center border border-[#e5e0d4] bg-white px-1 py-0.5 text-[10px] text-[#44574a]"
                     aria-label={`Copy ${item.role} email`}
                     onClick={() => void copyValue(`${item.role}-email`, item.email)}
                   >
                     <CopyIcon copied={copiedKey === `${item.role}-email`} />
                   </button>
-                  <span>/</span>
+                  <span className="text-[#8b897e]">·</span>
                   <code className="font-mono text-[11px]">{item.pass}</code>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 border border-[#e5e0d4] bg-white px-1.5 py-0.5 text-[10px] text-[#44574a]"
+                    className="inline-flex items-center border border-[#e5e0d4] bg-white px-1 py-0.5 text-[10px] text-[#44574a]"
                     aria-label={`Copy ${item.role} password`}
                     onClick={() => void copyValue(`${item.role}-pass`, item.pass)}
                   >
                     <CopyIcon copied={copiedKey === `${item.role}-pass`} />
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="border border-[#cbd8c3] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1b4332]"
+                  onClick={() => {
+                    setEmail(item.email);
+                    setPassword(item.pass);
+                    setError('');
+                  }}
+                >
+                  Use
+                </button>
               </div>
             ))}
           </div>
