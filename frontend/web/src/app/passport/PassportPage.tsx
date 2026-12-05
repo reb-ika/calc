@@ -39,6 +39,7 @@ export function PassportPage({
   initialServiceId?: string;
   initialTimingStatus?: 'within72' | 'past72' | null;
 }) {
+  const hasChatReport = initialSummary.trim().length > 0;
   const [services, setServices] = useState<Service[]>(PUBLIC_ROUTE_FIXTURES.services.items);
   const [usedFallbackServices, setUsedFallbackServices] = useState(false);
   const [selectedService, setSelectedService] = useState(
@@ -174,6 +175,10 @@ export function PassportPage({
   const handleCreatePassport = async () => {
     setCreateError('');
     setRevokeMessage('');
+    if (!hasChatReport) {
+      setCreateError('Complete a help chat and prepare the report before generating a code.');
+      return;
+    }
     if (scopes.length === 0) {
       setCreateError('Select at least one consent scope.');
       return;
@@ -310,8 +315,9 @@ export function PassportPage({
       </div>
       <h1>Tell-once referral passport</h1>
       <p className="notice">
-        Send your encrypted report to any organization in our system and receive a 6-character code.
-        Both you and the organization can exchange encrypted messages using that code.
+        {hasChatReport
+          ? 'Your prepared chat report will be encrypted on this device before it is sent to the selected organization.'
+          : 'A report code is available only after you complete a help chat and prepare a report.'}
       </p>
 
       <div className="grid-2">
@@ -377,8 +383,12 @@ export function PassportPage({
 
           {createError ? <p role="alert">{createError}</p> : null}
 
-          <button type="button" disabled={creating} onClick={() => void handleCreatePassport()}>
-            {creating ? 'Encrypting & sending…' : 'Encrypt & send report to organization'}
+          <button
+            type="button"
+            disabled={creating || !hasChatReport}
+            onClick={() => void handleCreatePassport()}
+          >
+            {creating ? 'Encrypting & sending…' : 'Encrypt and send this report →'}
           </button>
         </article>
 

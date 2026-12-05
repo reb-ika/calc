@@ -31,6 +31,12 @@ const ALL_LINKS: readonly NavLinkItem[] = [
     roles: ['nurse', 'shelter_coordinator', 'legal_officer'],
   },
   {
+    to: '/report-codes',
+    key: 'reportCodes',
+    fallbackLabel: 'Report codes',
+    roles: ['nurse', 'shelter_coordinator', 'legal_officer', 'counsellor'],
+  },
+  {
     to: '/consultants',
     key: 'consultants',
     fallbackLabel: 'Volunteer Consultants',
