@@ -3,6 +3,7 @@ import { Badge, Card, Eyebrow } from '@safe-path/ui';
 import { useEffect, useState } from 'react';
 import { toServiceFallbackList } from '../lib/demoAccounts.js';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
+import { FeatureLockedBanner, useOrgFeatureGate } from '../lib/useFeature.js';
 import { ROLE_DESK_CONFIG } from '../roleConfig.js';
 
 const CAPACITY_OPTIONS: readonly CapacityStatus[] = ['available', 'limited', 'full', 'paused'];
@@ -24,6 +25,7 @@ function getCapacityOptionMeta(
 }
 
 export function Capacity({ staff }: { staff: StaffProfile }) {
+  const { allowed } = useOrgFeatureGate(staff, 'live_capacity');
   const [service, setService] = useState<Service | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -68,6 +70,10 @@ export function Capacity({ staff }: { staff: StaffProfile }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (!allowed) {
+    return <FeatureLockedBanner featureLabel="Live Capacity Updates" />;
   }
 
   return (

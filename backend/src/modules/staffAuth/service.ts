@@ -20,6 +20,7 @@ import {
   verifySecretArgon2id,
 } from '../../lib/crypto.js';
 import { writeAuditLog } from '../audit/service.js';
+import { expireOverdueLicences } from '../licensing/service.js';
 
 export const PRE_MFA_TTL_MS = 10 * 60 * 1000;
 export const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
@@ -149,6 +150,10 @@ export async function loginStaff(
     created_at: now,
   });
 
+  if (user.organization_id) {
+    await expireOverdueLicences(db, now);
+  }
+
   await writeAuditLog(db, {
     actorStaffId: user.id,
     action: 'auth.login.success',
@@ -161,9 +166,11 @@ export async function loginStaff(
     staff: {
       id: user.id,
       serviceId: user.service_id,
+      organizationId: user.organization_id,
       role: user.role as StaffRole,
       email: user.email,
       mfaVerified,
+      mustChangePassword: user.must_change_password,
     },
     sessionToken,
     expiresAt,
@@ -263,13 +270,50 @@ export async function verifyStaffMfa(
     staff: {
       id: user.id,
       serviceId: user.service_id,
+      organizationId: user.organization_id,
       role: user.role as StaffRole,
       email: user.email,
       mfaVerified: true,
+      mustChangePassword: user.must_change_password,
     },
     sessionToken: newSessionToken,
     expiresAt,
   };
+}
+
+export async function changeStaffPassword(
+  db: DbClient,
+  staffId: string,
+  currentPassword: string,
+  newPassword: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const rows = await db.select().from(staffUsers).where(eq(staffUsers.id, staffId)).limit(1);
+  const user = rows[0];
+  if (!user || !user.active) {
+    return false;
+  }
+  const ok = await verifySecretArgon2id(user.password_hash, currentPassword);
+  if (!ok) {
+    return false;
+  }
+  const newHash = await hashSecretArgon2id(newPassword);
+  await db
+    .update(staffUsers)
+    .set({
+      password_hash: newHash,
+      must_change_password: false,
+    })
+    .where(eq(staffUsers.id, user.id));
+
+  await writeAuditLog(db, {
+    actorStaffId: user.id,
+    action: 'auth.password_changed',
+    objectType: 'staff_user',
+    objectId: user.id,
+    at: now,
+  });
+  return true;
 }
 
 export async function logoutStaff(

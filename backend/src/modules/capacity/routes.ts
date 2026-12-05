@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { DbClient } from '../../db/client.js';
 import type { AppEnv } from '../../env.js';
 import { createStaffGuard } from '../../plugins/auth.js';
+import { createFeatureGuard } from '../../plugins/featureGuard.js';
 import { CapacityUpdateRequestSchema, CapacityUpdateResponseSchema } from './schema.js';
 import { updateOwnServiceCapacity } from './service.js';
 
@@ -17,11 +18,12 @@ export async function registerCapacityRoutes(
     permission: 'capacity:update',
     requireCsrf: true,
   });
+  const capacityFeatureGuard = createFeatureGuard(db, 'live_capacity');
 
   typedApp.patch(
     API_ROUTES.STAFF_SERVICE_CAPACITY,
     {
-      preHandler: guard,
+      preHandler: [guard, capacityFeatureGuard],
       schema: {
         body: CapacityUpdateRequestSchema,
         response: {

@@ -22,6 +22,10 @@ export interface RoleDeskConfig {
     alerts: string;
     audit: string;
     admin: string;
+    organizations?: string;
+    plans?: string;
+    paymentsAdmin?: string;
+    license?: string;
   };
   intake: {
     eyebrow: string;
@@ -399,6 +403,9 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
       alerts: 'Coarse Alerts',
       audit: 'Audit Log',
       admin: 'Org & Staff Admin',
+      organizations: 'Organizations',
+      plans: 'Plans & Features',
+      paymentsAdmin: 'Payments',
     },
     intake: {
       eyebrow: 'Admin Oversight',
@@ -427,6 +434,58 @@ export const ROLE_DESK_CONFIG: Record<StaffRole, RoleDeskConfig> = {
       subtitle: 'Capacity status for your assigned anchor organization.',
       options: {
         available: { label: 'Available', hint: 'Accepting referrals and walk-ins.' },
+        limited: { label: 'Limited', hint: 'Urgent cases prioritized.' },
+        full: { label: 'Full', hint: 'Waitlist / overflow routing.' },
+        paused: { label: 'Paused', hint: 'Temporarily paused.' },
+      },
+    },
+  },
+  org_user: {
+    role: 'org_user',
+    portalTitle: 'Partner Organization Portal',
+    roleLabel: 'Partner Organization',
+    defaultRoute: '/license',
+    theme: {
+      accentHex: '#1b4332',
+      tintBgHex: '#dfeae2',
+      tintBorderHex: '#c2d6c8',
+    },
+    navLabels: {
+      intake: 'Referral Intake',
+      consultants: 'Consultant Desk',
+      referrals: 'Referrals',
+      capacity: 'Live Capacity',
+      gaps: 'Gaps',
+      alerts: 'Alerts',
+      audit: 'Audit',
+      admin: 'Admin',
+      license: 'Partner Licence',
+    },
+    intake: {
+      eyebrow: 'Partner Intake',
+      heading: 'Consented Tell-once Passport queue',
+      subtitle: 'Redeem survivor codes in private and coordinate consented referrals.',
+      protocolTitle: 'Partner Intake Checklist',
+      checklist: [
+        'Only redeem Tell-once Passports with explicit survivor code sharing.',
+        'Keep clinical and legal notes out of server logs.',
+      ],
+      highlightScopes: ['triage_summary', 'referral_routing'],
+      redeemButton: 'Redeem passport',
+      emptyQueue: 'No passports waiting in queue.',
+      quickReplies: [],
+    },
+    referrals: {
+      heading: 'Partner referrals',
+      subtitle: 'Track incoming and outgoing consented referrals.',
+      recommendedTypes: ['one_stop_centre', 'shelter', 'free_legal_aid', 'psychosocial'],
+      recommendedHeading: 'Verified partners',
+    },
+    capacity: {
+      heading: 'Live capacity status',
+      subtitle: 'Keep your availability accurate for survivor routing.',
+      options: {
+        available: { label: 'Available', hint: 'Accepting referrals.' },
         limited: { label: 'Limited', hint: 'Urgent cases prioritized.' },
         full: { label: 'Full', hint: 'Waitlist / overflow routing.' },
         paused: { label: 'Paused', hint: 'Temporarily paused.' },

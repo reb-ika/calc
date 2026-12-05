@@ -158,6 +158,8 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
         last_active_at: sessions.last_active_at,
         expires_at: sessions.expires_at,
         service_id: staffUsers.service_id,
+        organization_id: staffUsers.organization_id,
+        must_change_password: staffUsers.must_change_password,
         role: staffUsers.role,
         email: staffUsers.email,
         active: staffUsers.active,
@@ -213,9 +215,11 @@ export function createStaffGuard(db: DbClient, env: AppEnv, options: StaffGuardO
     const staff: AuthenticatedStaff = {
       id: sessionRow.staff_id,
       serviceId: sessionRow.service_id,
+      organizationId: sessionRow.organization_id,
       role: sessionRow.role as StaffRole,
       email: sessionRow.email,
       mfaVerified: sessionRow.mfa_verified,
+      mustChangePassword: sessionRow.must_change_password,
       sessionTokenHash: sessionRow.token_hash,
     };
 
