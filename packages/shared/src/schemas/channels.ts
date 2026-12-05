@@ -1,6 +1,19 @@
 import { z } from 'zod';
 import { AlertKindSchema, AlertStatusSchema, LanguageSchema } from '../enums.js';
 
+export const VoiceTtsRequestSchema = z.object({
+  text: z.string().trim().min(1).max(160),
+  language: LanguageSchema,
+  speakerName: z.string().trim().min(1).max(32).default('Selam'),
+});
+export type VoiceTtsRequest = z.infer<typeof VoiceTtsRequestSchema>;
+
+export const VoiceTtsResponseSchema = z.object({
+  audioBase64: z.string().min(1),
+  mimeType: z.literal('audio/wav'),
+});
+export type VoiceTtsResponse = z.infer<typeof VoiceTtsResponseSchema>;
+
 export const UssdRequestSchema = z.object({
   sessionId: z.string().trim().min(1).max(64),
   serviceCode: z.string().trim().min(1).max(32),

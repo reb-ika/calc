@@ -1,10 +1,17 @@
+import { API_BASE_PATH, API_ROUTES } from '@safe-path/shared';
 import { USSD_MENU } from '@safe-path/content';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 function apiEndpoint(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
   if (!configured) return '/api/ussd';
   return `${configured.replace(/\/api\/v1\/?$/, '')}/api/ussd`;
+}
+
+function ttsEndpoint(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  if (!configured) return `${API_BASE_PATH}${API_ROUTES.VOICE_TTS}`;
+  return `${configured.replace(/\/$/, '')}${API_ROUTES.VOICE_TTS}`;
 }
 
 function mockScreen(input: string): { screen: string; end: boolean } {
@@ -55,6 +62,8 @@ export function UssdDemoPage({
   const [ended, setEnded] = useState(false);
   const [usingMock, setUsingMock] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const counter = useMemo(() => screen.length, [screen]);
   const pressKey = (key: string) => setDial((current) => `${current}${key}`);
@@ -70,8 +79,11 @@ export function UssdDemoPage({
     return 'en-US';
   };
 
-  const listen = () => {
-    if (!('speechSynthesis' in window)) return;
+  const speakWithBrowser = () => {
+    if (!('speechSynthesis' in window)) {
+      setVoiceStatus('Audio is not available on this device.');
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(screen);
     utterance.lang = voiceLanguage();
@@ -83,6 +95,38 @@ export function UssdDemoPage({
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
     window.speechSynthesis.speak(utterance);
+  };
+
+  const listen = async () => {
+    setVoiceStatus('');
+    try {
+      const response = await fetch(ttsEndpoint(), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          text: screen,
+          language: path.startsWith('1*')
+            ? (USSD_MENU.language.options[path.split('*')[1] ?? ''] ?? 'en')
+            : 'en',
+          speakerName: 'Selam',
+        }),
+      });
+      if (!response.ok) throw new Error('TTS unavailable');
+      const result = (await response.json()) as { audioBase64: string; mimeType: string };
+      audioRef.current?.pause();
+      const audio = new Audio(`data:${result.mimeType};base64,${result.audioBase64}`);
+      audioRef.current = audio;
+      setIsSpeaking(true);
+      audio.onended = () => setIsSpeaking(false);
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        speakWithBrowser();
+      };
+      await audio.play();
+    } catch {
+      setVoiceStatus('Online voice unavailable; using device voice.');
+      speakWithBrowser();
+    }
   };
 
   const requestScreen = async (input: string) => {
@@ -162,6 +206,11 @@ export function UssdDemoPage({
               </button>
               <span>Voice guidance for this screen</span>
             </div>
+            {voiceStatus && (
+              <p className="ussd-voice-status" role="status">
+                {voiceStatus}
+              </p>
+            )}
             <label className="ussd-dial-label" htmlFor="ussd-dial">
               Dial or enter a choice
             </label>

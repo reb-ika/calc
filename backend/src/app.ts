@@ -28,6 +28,7 @@ import { registerSmsRoutes } from './modules/sms/routes.js';
 import { registerStaffAuthRoutes, type StaffAuthRouteOptions } from './modules/staffAuth/routes.js';
 import { registerStaffStreamRoutes } from './modules/staffAuth/streamRoutes.js';
 import { registerUssdRoutes, registerUssdSimulatorRoute } from './modules/ussd/routes.js';
+import { registerVoiceRoutes } from './modules/voice/routes.js';
 import { registerCookiePlugin } from './plugins/auth.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
@@ -106,6 +107,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
       await registerUssdRoutes(scopedApp);
       await registerSmsRoutes(scopedApp);
       registerAiRoutes(scopedApp, aiService);
+      await registerVoiceRoutes(scopedApp, env);
     },
     { prefix: '/api/v1' },
   );
