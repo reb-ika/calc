@@ -27,7 +27,7 @@ import { registerServicesRoutes } from './modules/services/routes.js';
 import { registerSmsRoutes } from './modules/sms/routes.js';
 import { registerStaffAuthRoutes, type StaffAuthRouteOptions } from './modules/staffAuth/routes.js';
 import { registerStaffStreamRoutes } from './modules/staffAuth/streamRoutes.js';
-import { registerUssdRoutes } from './modules/ussd/routes.js';
+import { registerUssdRoutes, registerUssdSimulatorRoute } from './modules/ussd/routes.js';
 import { registerCookiePlugin } from './plugins/auth.js';
 import { registerCorsPlugin } from './plugins/cors.js';
 import { registerErrorHandlers } from './plugins/errors.js';
@@ -71,6 +71,7 @@ export async function buildApp(env: AppEnv, options: BuildAppOptions = {}) {
   await registerCorsPlugin(app, env.CORS_ORIGINS);
   await registerRateLimitPlugin(app);
   await registerCookiePlugin(app);
+  await registerUssdSimulatorRoute(app);
 
   app.get('/', async () => ({
     name: 'Safe Path API',

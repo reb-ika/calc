@@ -20,8 +20,20 @@ import { PassportPage } from './passport/PassportPage.js';
 import { RightsPage } from './rights/RightsPage.js';
 import { PrivacyNotice } from './trust/PrivacyNotice.js';
 import { VaultPage } from './vault/VaultPage.js';
+import { ProfessionalChatPage } from './professional/ProfessionalChatPage.js';
+import { UssdDemoPage } from './ussd/UssdDemoPage.js';
 
-type View = 'helper' | 'care' | 'directory' | 'more' | 'passport' | 'rights' | 'vault' | 'trust';
+type View =
+  | 'helper'
+  | 'care'
+  | 'directory'
+  | 'professionals'
+  | 'ussd'
+  | 'more'
+  | 'passport'
+  | 'rights'
+  | 'vault'
+  | 'trust';
 
 function getInitialLanguage(): Language {
   try {
@@ -273,6 +285,7 @@ export default function ProtectedApp() {
             timingStatus={timingStatus}
             onNavigate={(target) => setView(target)}
             onTalkToPerson={() => setView('directory')}
+            onTalkToProfessional={() => setView('professionals')}
             onOpenCare={() => setView('care')}
             onOpenMore={() => setView('more')}
             onPreparePassport={(summaryText, serviceId) => {
@@ -281,6 +294,14 @@ export default function ProtectedApp() {
               setView('passport');
             }}
           />
+        )}
+
+        {view === 'professionals' && (
+          <ProfessionalChatPage onBack={() => setView('helper')} onQuickExit={quickExit} />
+        )}
+
+        {view === 'ussd' && (
+          <UssdDemoPage onBack={() => setView('helper')} onQuickExit={quickExit} />
         )}
 
         {view === 'care' && (
@@ -393,6 +414,10 @@ export default function ProtectedApp() {
               <button type="button" className="sp-more-card" onClick={() => setView('passport')}>
                 <strong>Tell-once passport</strong>
                 <span>Create a short referral code or QR card</span>
+              </button>
+              <button type="button" className="sp-more-card" onClick={() => setView('ussd')}>
+                <strong>Feature-phone USSD demo</strong>
+                <span>Try reviewed safety menus without data or a smartphone</span>
               </button>
               <button type="button" className="sp-more-card" onClick={() => setView('vault')}>
                 <strong>Private record vault</strong>

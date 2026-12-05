@@ -293,6 +293,7 @@ export function HelperPage({
   timingStatus,
   onNavigate,
   onTalkToPerson,
+  onTalkToProfessional,
   onOpenCare,
   onOpenMore,
   onPreparePassport,
@@ -301,6 +302,7 @@ export function HelperPage({
   timingStatus: TimingStatus;
   onNavigate?: (target: SupportCardNavTarget) => void;
   onTalkToPerson: () => void;
+  onTalkToProfessional: () => void;
   onOpenCare: () => void;
   onOpenMore: () => void;
   onPreparePassport?: (summaryText: string, serviceId?: string) => void;
@@ -837,6 +839,15 @@ export function HelperPage({
     <section className="sp-chat-grid" aria-label="Help chat">
       <aside className="sp-chat-aside">
         <span className="sp-chat-privacy">{enUi.helper.safety_notice}</span>
+
+        <button type="button" className="sp-professional-entry" onClick={onTalkToProfessional}>
+          <span className="sp-online-dot" aria-hidden="true" />
+          <span>
+            <strong>{isAm ? 'ከእውነተኛ ባለሙያ ጋር ይነጋገሩ' : 'Talk to real professionals'}</strong>
+            <small>{isAm ? 'ንቁ ፈቃደኛ ባለሙያዎች አሉ' : 'Active volunteers are available now'}</small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </button>
 
         <div className="sp-aside-hero">
           <h2>
