@@ -2130,6 +2130,11 @@ output {
   color: var(--sp-muted, #a9b8aa);
   font-size: 0.72rem;
 }
+.ussd-voice-status {
+  margin: 6px 0 0;
+  color: #8b5e34;
+  font-size: 0.72rem;
+}
 .ussd-dial-label {
   display: block;
   margin: 16px 0 6px;
