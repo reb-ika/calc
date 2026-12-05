@@ -22,6 +22,7 @@ export interface RoleDeskConfig {
     alerts: string;
     audit: string;
     admin: string;
+    reportCodes?: string;
   };
   intake: {
     eyebrow: string;

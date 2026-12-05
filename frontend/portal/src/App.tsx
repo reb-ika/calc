@@ -14,6 +14,7 @@ import { PortalShell } from './layout/PortalShell.js';
 import { portalApi } from './lib/portalApi.js';
 import './portal-cycle.css';
 import { Referrals } from './referrals/Referrals.js';
+import { ReportCodes } from './reports/ReportCodes.js';
 import { ROLE_DESK_CONFIG } from './roleConfig.js';
 
 export function PortalApp({
@@ -105,6 +106,10 @@ export function PortalApp({
           />
           <Route path="/consultant" element={<ConsultantDesk staff={staff} />} />
           <Route path="/consultants" element={<ManageConsultants staff={staff} />} />
+          <Route
+            path="/report-codes"
+            element={<ReportCodes staff={staff} refreshKey={streamTick} />}
+          />
           <Route path="/referrals" element={<Referrals staff={staff} refreshKey={streamTick} />} />
           <Route path="/capacity" element={<Capacity staff={staff} />} />
           <Route path="/gaps" element={<Gaps staff={staff} />} />

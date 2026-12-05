@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 interface DiaryEntry {
   id: string;
   date: string;
+  savedAt?: string;
   title: string;
   mood: string;
   body: string;
@@ -25,6 +26,7 @@ const DEFAULT_ENTRIES: DiaryEntry[] = [
   {
     id: 'diary-1',
     date: '2026-12-04',
+    savedAt: '2026-12-04T08:30:00.000Z',
     title: 'Morning coffee & rain outside',
     mood: 'Peaceful',
     tags: ['morning', 'routine'],
@@ -35,6 +37,7 @@ const DEFAULT_ENTRIES: DiaryEntry[] = [
   {
     id: 'diary-2',
     date: '2026-12-02',
+    savedAt: '2026-12-02T19:15:00.000Z',
     title: 'Weekend reading list & market notes',
     mood: 'Reflective',
     tags: ['books', 'home'],
@@ -43,6 +46,15 @@ const DEFAULT_ENTRIES: DiaryEntry[] = [
     body: 'Picked up fresh shiro, avocados, and mint tea on the way back. Want to finish two chapters this weekend and organize my desk notebooks.',
   },
 ];
+
+function formatSavedAt(entry: DiaryEntry): string {
+  const value = entry.savedAt ?? entry.updatedAt ?? `${entry.date}T12:00:00`;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return entry.date;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    date,
+  );
+}
 
 function loadEntries(): DiaryEntry[] {
   try {
@@ -170,6 +182,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
           ? {
               ...entry,
               date: entryDate || todayIso,
+              savedAt: entry.savedAt ?? nowIso,
               title: cleanTitle,
               mood,
               tags: parsedTags,
@@ -184,6 +197,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
       const newEntry: DiaryEntry = {
         id: nextSelectedId,
         date: entryDate || todayIso,
+        savedAt: nowIso,
         title: cleanTitle,
         mood,
         tags: parsedTags,
@@ -443,7 +457,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
                   <article key={entry.id} className="diary-entry-item">
                     <div className="diary-entry-item-head">
                       <div>
-                        <span className="cycle-eyebrow">{entry.date}</span>
+                        <span className="cycle-eyebrow">Saved {formatSavedAt(entry)}</span>
                         <h2 style={{ margin: '2px 0 4px', fontSize: '1.15rem' }}>{entry.title}</h2>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                           <span className="cycle-tag">{entry.mood}</span>
@@ -503,7 +517,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
           <article className="cycle-card diary-reader-card">
             <div className="diary-header" style={{ marginBottom: '14px' }}>
               <div>
-                <span className="cycle-eyebrow">{selectedEntry.date}</span>
+                <span className="cycle-eyebrow">Saved {formatSavedAt(selectedEntry)}</span>
                 <h2 style={{ margin: '4px 0 6px', fontSize: '1.45rem' }}>{selectedEntry.title}</h2>
                 <div
                   style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}

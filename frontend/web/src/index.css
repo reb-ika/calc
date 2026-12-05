@@ -1039,6 +1039,12 @@ output {
   display: grid;
   gap: 10px;
 }
+
+/* The chat sidebar stays focused on the conversation and nearby support. */
+.sp-chat-aside > .sp-aside-hero,
+.sp-chat-aside > .sp-aside-card:last-child {
+  display: none;
+}
 .sp-aside-eyebrow {
   margin: 0;
   font-size: 0.7rem;

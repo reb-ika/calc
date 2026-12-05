@@ -105,7 +105,7 @@ describe('@safe-path/web', () => {
     fireEvent.change(safeInput, {
       target: { value: '1234' },
     });
-    fireEvent.change(screen.getByLabelText('Diary passcode — face password (4–6 digits)'), {
+    fireEvent.change(screen.getByLabelText('Diary passcode — fake password (4–6 digits)'), {
       target: { value: '7391' },
     });
     fireEvent.click(screen.getByText('Save and open calendar'));
@@ -383,13 +383,20 @@ describe('@safe-path/web', () => {
     fireEvent.click(screen.getByRole('button', { name: /Encrypt on device/i }));
     await waitFor(() => expect(screen.getByText(/Saved private notes \(1\)/)).toBeTruthy());
 
-    // Create referral passport
-    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
-    fireEvent.click(screen.getByRole('button', { name: /Tell-once passport/i }));
+    // Prepare report in Help Chat and hand off to Tell-once passport
+    fireEvent.click(screen.getAllByRole('button', { name: 'Help Chat' })[0]!);
+    fireEvent.change(screen.getByLabelText('Message AI helper'), {
+      target: { value: 'Yes, prepare report' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const sendButtons = await screen.findAllByRole('button', {
+      name: /Send encrypted report & get code/i,
+    });
+    fireEvent.click(sendButtons[0]!);
     fireEvent.change(screen.getByLabelText(/Report summary to encrypt for this organization/i), {
       target: { value: 'Need confidential shelter' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Encrypt & send report to organization/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Encrypt and send this report/i }));
     await waitFor(() => expect(screen.getByText(/Saved referral codes \(1\)/)).toBeTruthy(), {
       timeout: 5000,
     });
