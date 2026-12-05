@@ -9,3 +9,4 @@ export * from './ai.js';
 export * from './receipts.js';
 export * from './channels.js';
 export * from './content.js';
+export * from './licensing.js';

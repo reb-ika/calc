@@ -497,4 +497,54 @@ describe('@safe-path/web', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Myth vs Fact/i }));
     expect(screen.getByText(/both spouses must agree to sell/i)).toBeTruthy();
   });
+
+  it('tracks period flow, symptoms & notes accurately, persists across reload, and manages Log History', async () => {
+    localStorage.clear();
+    const store = {
+      safe: await hashPin('2580'),
+      duress: await hashPin('7391'),
+    };
+    const { unmount } = render(
+      <CycleApp
+        initialLanguage="en"
+        pinStore={store}
+        onUnlockSafe={vi.fn()}
+        onUnlockDecoy={vi.fn()}
+      />,
+    );
+
+    // Log today's period with symptoms and note
+    fireEvent.click(screen.getByRole('button', { name: 'Log today' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Medium' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cramps' }));
+    fireEvent.change(screen.getByLabelText('Notes'), {
+      target: { value: 'Day 1 cramps noted' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+
+    // Calendar displays active Period · Day 1 and renders flow, symptoms, and note
+    expect(screen.getByText('Period · Day 1')).toBeTruthy();
+    expect(screen.getByText('Cramps')).toBeTruthy();
+    expect(screen.getByText('Day 1 cramps noted')).toBeTruthy();
+    unmount();
+
+    // Reload Calendar and verify persistence + Insights Recorded Periods & Log History filter
+    render(
+      <CycleApp
+        initialLanguage="en"
+        pinStore={store}
+        onUnlockSafe={vi.fn()}
+        onUnlockDecoy={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Period · Day 1')).toBeTruthy();
+    expect(screen.getByText('Day 1 cramps noted')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Insights' }));
+    expect(screen.getByText('Recorded periods')).toBeTruthy();
+    expect(screen.getAllByText(/Day 1 cramps noted/).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Period days' }));
+    expect(screen.getAllByText(/Flow: Medium/).length).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -90,6 +90,16 @@ const COPY = {
     noCycleYet: 'Log your period to see predictions',
     periodInDays: (days: number) =>
       days === 0 ? 'Period expected today' : `Period in ${days} ${days === 1 ? 'day' : 'days'}`,
+    periodActiveTitle: (day: number) => `Period · Day ${day}`,
+    periodHistory: 'Recorded periods',
+    cycleLengthLabel: (days: number) => `${days}d cycle`,
+    flowDaysLabel: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} flow`,
+    allLogsTitle: 'Log history',
+    filterAllLogs: 'All logs',
+    filterPeriodOnly: 'Period days',
+    editLogBtn: 'Edit',
+    deleteLogBtn: 'Delete',
+    dateFieldLabel: 'Log date',
     expectedPrefix: 'Expected',
     averageCycle: 'Average cycle',
     daysUnit: (n: number) => `${n} days`,
@@ -147,6 +157,16 @@ const COPY = {
     ofCycle: 'ከዑደትዎ',
     noCycleYet: 'ግምቶችን ለማየት የወር አበባ ቀንዎን ይመዝግቡ',
     periodInDays: (days: number) => (days === 0 ? 'የወር አበባ ዛሬ ይጠበቃል' : `የወር አበባ በ${days} ቀናት ውስጥ`),
+    periodActiveTitle: (day: number) => `የወር አበባ · ቀን ${day}`,
+    periodHistory: 'የተመዘገቡ የወር አበባ ዑደቶች',
+    cycleLengthLabel: (days: number) => `${days} ቀን ዑደት`,
+    flowDaysLabel: (days: number) => `${days} ቀን ፍሰት`,
+    allLogsTitle: 'የመዝገብ ታሪክ',
+    filterAllLogs: 'ሁሉም መዝገቦች',
+    filterPeriodOnly: 'የወር አበባ ቀናት ብቻ',
+    editLogBtn: 'አስተካክል',
+    deleteLogBtn: 'ሰርዝ',
+    dateFieldLabel: 'ቀን',
     expectedPrefix: 'የሚጠበቀው',
     averageCycle: 'አማካይ ዑደት',
     daysUnit: (n: number) => `${n} ቀናት`,
@@ -237,6 +257,7 @@ export function CycleApp({
     () => tracker.entries[selectedKey] ?? { flow: 'none', moods: [], symptoms: [] },
   );
   const [saveMessage, setSaveMessage] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'period'>('all');
 
   // Shared 4-6 digit dual-PIN buffer driven by calendar day clicks (1-9, 10=0) AND keyboard digits
   const pinBufferRef = useRef('');
@@ -437,6 +458,30 @@ export function CycleApp({
     setActiveTab('calendar');
   };
 
+  const handleDeleteHistoryKey = (key: string) => {
+    const nextEntries = { ...tracker.entries };
+    delete nextEntries[key];
+    const nextState: TrackerState = { entries: nextEntries, isSample: false };
+    setTracker(nextState);
+    saveTrackerState(nextState);
+    if (key === selectedKey) {
+      setDraftEntry({ flow: 'none', moods: [], symptoms: [], note: '' });
+    }
+  };
+
+  const sortedHistoryKeys = useMemo(
+    () =>
+      Object.keys(tracker.entries)
+        .filter((key) =>
+          historyFilter === 'period'
+            ? isFlowEntry(tracker.entries[key])
+            : hasAnyLog(tracker.entries[key]),
+        )
+        .sort()
+        .reverse(),
+    [tracker.entries, historyFilter],
+  );
+
   const handleClearDay = () => {
     const nextEntries = { ...tracker.entries };
     delete nextEntries[selectedKey];
@@ -468,6 +513,7 @@ export function CycleApp({
 
   const translateMood = (id: string) => MOOD_OPTIONS.find((m) => m.id === id)?.[lang] ?? id;
   const translateSleep = (id: string) => SLEEP_OPTIONS.find((s) => s.id === id)?.[lang] ?? id;
+  const translateSymptom = (id: string) => SYMPTOM_OPTIONS.find((s) => s.id === id)?.[lang] ?? id;
   const translateFlow = (flow: FlowLevel) =>
     FLOW_OPTIONS.find((f) => f.value === flow)?.[lang] ?? flow;
 
@@ -683,9 +729,11 @@ export function CycleApp({
 
                   <div>
                     <h2 className="cycle-countdown-title">
-                      {selectedSummary.daysUntilNext !== null
-                        ? copy.periodInDays(selectedSummary.daysUntilNext)
-                        : copy.noCycleYet}
+                      {selectedSummary.phase === 'period' && selectedSummary.cycleDay !== null
+                        ? copy.periodActiveTitle(selectedSummary.cycleDay)
+                        : selectedSummary.daysUntilNext !== null
+                          ? copy.periodInDays(selectedSummary.daysUntilNext)
+                          : copy.noCycleYet}
                     </h2>
                     {expectedDateLabel && (
                       <p className="cycle-countdown-sub">{expectedDateLabel}</p>
@@ -737,6 +785,26 @@ export function CycleApp({
                           </div>
                         </div>
                       )}
+                      {selectedEntry && selectedEntry.symptoms.length > 0 && (
+                        <div className="cycle-entry-group">
+                          <span className="cycle-entry-label">{copy.symptomsLabel}</span>
+                          <div className="cycle-chips-wrap">
+                            {selectedEntry.symptoms.map((s) => (
+                              <span key={s} className="cycle-chip-tag">
+                                {translateSymptom(s)}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {selectedEntry?.note && (
+                        <div className="cycle-entry-group">
+                          <span className="cycle-entry-label">{copy.noteLabel}</span>
+                          <p className="cycle-eth-sub" style={{ margin: 0 }}>
+                            {selectedEntry.note}
+                          </p>
+                        </div>
+                      )}
                     </>
                   ) : (
                     <p className="cycle-eth-sub">{copy.noEntry}</p>
@@ -768,7 +836,10 @@ export function CycleApp({
 
           {activeTab === 'log' && (
             <section className="cycle-subpage" aria-label={copy.navLog}>
-              <div className="cycle-actions-row" style={{ justifyContent: 'space-between' }}>
+              <div
+                className="cycle-actions-row"
+                style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}
+              >
                 <div className="cycle-pill-group">
                   <button
                     type="button"
@@ -792,6 +863,31 @@ export function CycleApp({
                     ›
                   </button>
                 </div>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.86rem',
+                  }}
+                >
+                  <span>{copy.dateFieldLabel}</span>
+                  <input
+                    type="date"
+                    aria-label={copy.dateFieldLabel}
+                    value={selectedKey}
+                    onChange={(e) => {
+                      if (e.target.value) openLogForKey(e.target.value);
+                    }}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--c-border)',
+                      background: 'var(--c-input-bg)',
+                      color: 'var(--c-text)',
+                    }}
+                  />
+                </label>
               </div>
 
               <div className="cycle-card cycle-entry-card">
@@ -912,6 +1008,100 @@ export function CycleApp({
                   {copy.saveEntry}
                 </button>
               </div>
+
+              <div className="cycle-card cycle-entry-card" aria-label={copy.allLogsTitle}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <p className="cycle-eyebrow" style={{ margin: 0 }}>
+                    {copy.allLogsTitle} ({sortedHistoryKeys.length})
+                  </p>
+                  <div className="cycle-pill-group">
+                    <button
+                      type="button"
+                      className={`cycle-pill-btn${historyFilter === 'all' ? ' active' : ''}`}
+                      onClick={() => setHistoryFilter('all')}
+                    >
+                      {copy.filterAllLogs}
+                    </button>
+                    <button
+                      type="button"
+                      className={`cycle-pill-btn${historyFilter === 'period' ? ' active' : ''}`}
+                      onClick={() => setHistoryFilter('period')}
+                    >
+                      {copy.filterPeriodOnly}
+                    </button>
+                  </div>
+                </div>
+                {sortedHistoryKeys.length === 0 ? (
+                  <p className="cycle-eth-sub">{copy.noEntry}</p>
+                ) : (
+                  <div className="cycle-entry-group" style={{ gap: '8px' }}>
+                    {sortedHistoryKeys.map((key) => {
+                      const entry = tracker.entries[key]!;
+                      const parts: string[] = [];
+                      if (isFlowEntry(entry) && entry.flow)
+                        parts.push(`${copy.flowLabel}: ${translateFlow(entry.flow)}`);
+                      if (entry.moods.length > 0)
+                        parts.push(entry.moods.map(translateMood).join(', '));
+                      if (entry.sleep) parts.push(translateSleep(entry.sleep));
+                      if (entry.symptoms.length > 0)
+                        parts.push(entry.symptoms.map(translateSymptom).join(', '));
+                      if (entry.note) parts.push(`"${entry.note}"`);
+                      return (
+                        <div
+                          key={key}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            paddingTop: '8px',
+                            borderTop: '1px solid var(--c-border)',
+                          }}
+                        >
+                          <span className="cycle-eth-sub" style={{ margin: 0 }}>
+                            <strong>{key}:</strong> {parts.join(' · ') || copy.noEntry}
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              className="cycle-btn-outline"
+                              style={{
+                                padding: '4px 10px',
+                                minHeight: '30px',
+                                fontSize: '0.78rem',
+                              }}
+                              onClick={() => openLogForKey(key)}
+                            >
+                              {copy.editLogBtn}
+                            </button>
+                            <button
+                              type="button"
+                              className="cycle-btn-outline"
+                              style={{
+                                padding: '4px 10px',
+                                minHeight: '30px',
+                                fontSize: '0.78rem',
+                              }}
+                              onClick={() => handleDeleteHistoryKey(key)}
+                            >
+                              {copy.deleteLogBtn}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </section>
           )}
 
@@ -944,25 +1134,141 @@ export function CycleApp({
               </div>
 
               <div className="cycle-card cycle-entry-card">
-                <p className="cycle-eyebrow">{copy.recentLogs}</p>
-                <div className="cycle-entry-group">
-                  {Object.keys(tracker.entries)
-                    .sort()
-                    .reverse()
-                    .slice(0, 6)
-                    .map((key) => {
+                <p className="cycle-eyebrow">{copy.periodHistory}</p>
+                {analysis.cycles.length === 0 ? (
+                  <p className="cycle-eth-sub">{copy.noCycleYet}</p>
+                ) : (
+                  <div className="cycle-entry-group" style={{ gap: '8px' }}>
+                    {[...analysis.cycles].reverse().map((cycle, idx, list) => {
+                      const prevStart = list[idx + 1]?.start;
+                      const cycleLen = prevStart ? diffDaysKeys(prevStart, cycle.start) : null;
+                      return (
+                        <div
+                          key={cycle.start}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            paddingTop: idx > 0 ? '8px' : '0',
+                            borderTop: idx > 0 ? '1px solid var(--c-border)' : '0',
+                          }}
+                        >
+                          <span className="cycle-eth-sub" style={{ margin: 0 }}>
+                            <strong>
+                              {cycle.start}
+                              {cycle.end !== cycle.start ? ` → ${cycle.end}` : ''}
+                            </strong>{' '}
+                            · {copy.flowDaysLabel(cycle.lengthDays)}
+                            {cycleLen !== null ? ` · ${copy.cycleLengthLabel(cycleLen)}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="cycle-btn-outline"
+                            style={{ padding: '4px 10px', minHeight: '30px', fontSize: '0.78rem' }}
+                            onClick={() => openLogForKey(cycle.start)}
+                          >
+                            {copy.editLogBtn}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="cycle-card cycle-entry-card">
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <p className="cycle-eyebrow" style={{ margin: 0 }}>
+                    {copy.recentLogs} ({sortedHistoryKeys.length})
+                  </p>
+                  <div className="cycle-pill-group">
+                    <button
+                      type="button"
+                      className={`cycle-pill-btn${historyFilter === 'all' ? ' active' : ''}`}
+                      onClick={() => setHistoryFilter('all')}
+                    >
+                      {copy.filterAllLogs}
+                    </button>
+                    <button
+                      type="button"
+                      className={`cycle-pill-btn${historyFilter === 'period' ? ' active' : ''}`}
+                      onClick={() => setHistoryFilter('period')}
+                    >
+                      {copy.filterPeriodOnly}
+                    </button>
+                  </div>
+                </div>
+                <div className="cycle-entry-group" style={{ gap: '8px' }}>
+                  {sortedHistoryKeys.length === 0 ? (
+                    <p className="cycle-eth-sub">{copy.noEntry}</p>
+                  ) : (
+                    sortedHistoryKeys.map((key) => {
                       const entry = tracker.entries[key]!;
                       const parts: string[] = [];
-                      if (isFlowEntry(entry) && entry.flow) parts.push(translateFlow(entry.flow));
+                      if (isFlowEntry(entry) && entry.flow)
+                        parts.push(`${copy.flowLabel}: ${translateFlow(entry.flow)}`);
                       if (entry.moods.length > 0)
                         parts.push(entry.moods.map(translateMood).join(', '));
                       if (entry.sleep) parts.push(translateSleep(entry.sleep));
+                      if (entry.symptoms.length > 0)
+                        parts.push(entry.symptoms.map(translateSymptom).join(', '));
+                      if (entry.note) parts.push(`"${entry.note}"`);
                       return (
-                        <span key={key} className="cycle-eth-sub">
-                          <strong>{key}:</strong> {parts.join(' · ') || copy.noEntry}
-                        </span>
+                        <div
+                          key={key}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            paddingTop: '8px',
+                            borderTop: '1px solid var(--c-border)',
+                          }}
+                        >
+                          <span className="cycle-eth-sub" style={{ margin: 0 }}>
+                            <strong>{key}:</strong> {parts.join(' · ') || copy.noEntry}
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              className="cycle-btn-outline"
+                              style={{
+                                padding: '4px 10px',
+                                minHeight: '30px',
+                                fontSize: '0.78rem',
+                              }}
+                              onClick={() => openLogForKey(key)}
+                            >
+                              {copy.editLogBtn}
+                            </button>
+                            <button
+                              type="button"
+                              className="cycle-btn-outline"
+                              style={{
+                                padding: '4px 10px',
+                                minHeight: '30px',
+                                fontSize: '0.78rem',
+                              }}
+                              onClick={() => handleDeleteHistoryKey(key)}
+                            >
+                              {copy.deleteLogBtn}
+                            </button>
+                          </div>
+                        </div>
                       );
-                    })}
+                    })
+                  )}
                 </div>
                 <div className="cycle-actions-row">
                   <button

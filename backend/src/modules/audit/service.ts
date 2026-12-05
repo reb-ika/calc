@@ -8,6 +8,8 @@ export interface WriteAuditEntryInput {
   action: string;
   objectType: string;
   objectId: string;
+  details?: Record<string, unknown>;
+  reason?: string;
   at?: Date;
 }
 
@@ -17,6 +19,8 @@ export async function writeAuditLog(db: DbClient, entry: WriteAuditEntryInput): 
     action: entry.action,
     object_type: entry.objectType,
     object_id: entry.objectId,
+    details: entry.details ?? null,
+    reason: entry.reason ?? null,
     at: entry.at ?? new Date(),
   });
 }
