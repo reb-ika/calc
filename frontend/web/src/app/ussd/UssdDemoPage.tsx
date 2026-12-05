@@ -60,11 +60,25 @@ export function UssdDemoPage({
   const pressKey = (key: string) => setDial((current) => `${current}${key}`);
   const clear = () => setDial('');
 
+  const voiceLanguage = () => {
+    const selected = path.startsWith('1*')
+      ? USSD_MENU.language.options[path.split('*')[1] ?? '']
+      : 'en';
+    if (selected === 'am') return 'am-ET';
+    if (selected === 'om') return 'om-ET';
+    if (selected === 'ti') return 'ti-ET';
+    return 'en-US';
+  };
+
   const listen = () => {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(screen);
-    utterance.lang = 'en-US';
+    utterance.lang = voiceLanguage();
+    const matchingVoice = window.speechSynthesis
+      .getVoices()
+      .find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2)));
+    if (matchingVoice) utterance.voice = matchingVoice;
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
