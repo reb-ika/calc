@@ -4,6 +4,7 @@ import './EthCalendar/cycle.css';
 type DiaryEntry = {
   id: string;
   date: string;
+  savedAt?: string;
   mood: string;
   title: string;
   body: string;
@@ -28,6 +29,13 @@ const SAMPLE_DIARY: DiaryEntry[] = [
     body: 'Made ginger tea after dinner and finished two chapters before sleeping early.',
   },
 ];
+
+function formatSavedAt(entry: DiaryEntry): string {
+  const value = entry.savedAt ?? `${entry.date}T12:00:00`;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return entry.date;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
 
 function loadDiary(): DiaryEntry[] {
   try {
@@ -69,6 +77,7 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
     const nextEntry: DiaryEntry = {
       id: `d-${Date.now()}`,
       date: new Date().toISOString().slice(0, 10),
+      savedAt: new Date().toISOString(),
       mood,
       title: title.trim() || 'Daily note',
       body: body.trim(),
@@ -87,25 +96,34 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="cycle-shell" data-theme={theme}>
-      <main className="cycle-main">
+      <div className="cycle-layout">
+        <aside className="cycle-sidebar">
+          <div className="cycle-sidebar-top">
+            <div className="cycle-brand">
+              <span className="cycle-brand-mark" aria-hidden="true" />
+              <span className="cycle-brand-name">My Diary</span>
+            </div>
+            <nav className="cycle-nav" aria-label="Diary navigation">
+              <button type="button" className="cycle-nav-item active" aria-current="page">
+                Writing dashboard
+              </button>
+              <button type="button" className="cycle-nav-item" onClick={toggleTheme}>
+                {theme === 'light' ? 'Night mode' : 'Light mode'}
+              </button>
+              <button type="button" className="cycle-nav-item" onClick={onBack}>
+                Back to calendar
+              </button>
+            </nav>
+          </div>
+          <span className="cycle-sidebar-foot">Private on this device</span>
+        </aside>
+
+        <main className="cycle-main">
         <header className="cycle-topbar">
           <div>
             <p className="cycle-eyebrow">PERSONAL JOURNAL</p>
             <h1 className="cycle-date-heading">My Diary</h1>
             <p className="cycle-eth-sub">Private daily notes and reflections</p>
-          </div>
-          <div className="cycle-topbar-controls">
-            <button type="button" className="cycle-theme-pill" onClick={toggleTheme}>
-              {theme === 'light' ? 'Night' : 'Light'}
-            </button>
-            <button
-              type="button"
-              className="cycle-btn-primary"
-              style={{ width: 'auto' }}
-              onClick={onBack}
-            >
-              Back to Calendar
-            </button>
           </div>
         </header>
 
@@ -169,7 +187,9 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
             {entries.map((entry) => (
               <article key={entry.id} className="cycle-card cycle-entry-card">
                 <div className="cycle-avg-row" style={{ borderTop: 0, paddingTop: 0 }}>
-                  <span className="cycle-eyebrow">{entry.date}</span>
+                  <time className="cycle-eyebrow" dateTime={entry.savedAt ?? entry.date}>
+                    Saved {formatSavedAt(entry)}
+                  </time>
                   <span className="cycle-chip-tag">{entry.mood}</span>
                 </div>
                 <h2 className="cycle-countdown-title">{entry.title}</h2>
@@ -178,7 +198,8 @@ export function DiaryDecoy({ onBack }: { onBack: () => void }) {
             ))}
           </aside>
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

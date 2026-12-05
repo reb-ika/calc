@@ -124,8 +124,8 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
           </div>
           <p className="cycle-eth-sub">
             {am
-              ? 'ቋንቋዎን፣ ዋና የይለፍ ቃልዎን እና የማስታወሻ (Face) የይለፍ ቃልዎን ያዘጋጁ።'
-              : 'Choose your language, protected passcode, and a face diary passcode.'}
+              ? 'ቋንቋዎን፣ ዋና የይለፍ ቃልዎን እና የማስታወሻ (Fake) የይለፍ ቃልዎን ያዘጋጁ።'
+              : 'Choose your language, protected passcode, and a fake diary passcode.'}
           </p>
           <div className="cycle-setup-card">
             <label htmlFor="setup-lang">{am ? 'ቋንቋ' : 'Language'}</label>
@@ -166,8 +166,8 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
 
             <label htmlFor="setup-diary-pin">
               {am
-                ? 'የማስታወሻ (Face) የይለፍ ቃል (4–6 አሃዝ)'
-                : 'Diary passcode — face password (4–6 digits)'}
+                ? 'የማስታወሻ (Fake) የይለፍ ቃል (4–6 አሃዝ)'
+                : 'Diary passcode — fake password (4–6 digits)'}
             </label>
             <div className="cycle-pass-wrap">
               <input
@@ -191,7 +191,7 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
             <p className="cycle-setup-hint">
               {am
                 ? 'የይለፍ ቃሉን እንዲከፍቱ ከተገደዱ ይህ ኮድ ንጹህ የግል ማስታወሻ ገጽ ይከፍታል።'
-                : 'Face password: opens a harmless personal diary if you are ever forced to unlock the app.'}
+                : 'Fake password: opens a harmless personal diary if you are ever forced to unlock the app.'}
             </p>
 
             <p className="cycle-setup-hint">

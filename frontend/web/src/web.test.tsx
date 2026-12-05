@@ -29,7 +29,7 @@ describe('@safe-path/web', () => {
     fireEvent.change(safeInput, {
       target: { value: '1234' },
     });
-    fireEvent.change(screen.getByLabelText('Diary passcode — face password (4–6 digits)'), {
+    fireEvent.change(screen.getByLabelText('Diary passcode — fake password (4–6 digits)'), {
       target: { value: '7391' },
     });
     fireEvent.click(screen.getByText('Save and open calendar'));
