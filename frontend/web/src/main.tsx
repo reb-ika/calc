@@ -1,5 +1,10 @@
 import { StrictMode, useState } from 'react';
-import { getAppRoot, loadOrganizationModule, loadSecondaryModule } from './boot.js';
+import {
+  clearActiveSessionCode,
+  getAppRoot,
+  loadOrganizationModule,
+  loadSecondaryModule,
+} from './boot.js';
 import { KokebLogo, PasswordEyeIcon } from './components/KokebLogo.js';
 import { DiaryDecoy } from './disguise/DiaryDecoy.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
@@ -95,9 +100,14 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
     }
   };
 
-  const openProtected = () => {
+  const openProtected = (enteredPin?: string) => {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    void loadSecondaryModule();
+    void loadSecondaryModule(enteredPin);
+  };
+
+  const openDecoy = () => {
+    clearActiveSessionCode();
+    setDecoyOpen(true);
   };
 
   const handleOpenOrganization = () => {
@@ -115,8 +125,10 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
         <div className="cycle-setup-box">
           <div className="cycle-setup-header">
             <div className="cycle-brand" style={{ padding: 0 }}>
-              <KokebLogo size={32} />
-              <h1 className="cycle-brand-name">{am ? 'ኮከብ (Kokeb)' : 'Kokeb (ኮከብ)'}</h1>
+              <KokebLogo size={42} />
+              <h1 className="cycle-brand-name" style={{ fontSize: '1.65rem' }}>
+                {am ? 'ኮከብ (Kokeb)' : 'Kokeb (ኮከብ)'}
+              </h1>
             </div>
             <button type="button" className="cycle-org-entry-btn" onClick={handleOpenOrganization}>
               Partner Portal
@@ -163,6 +175,11 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
                 <PasswordEyeIcon visible={showSafePin} />
               </button>
             </div>
+            <p className="cycle-setup-hint">
+              {am
+                ? 'እንዴት ይሰራል፦ ከተዘጋጀ በኋላ የተደበቀውን የድጋፍ ቦታ ለመክፈት በቀን መቁጠሪያው ላይ ቀናትን 1–9 (ቀን 10 = 0) ይንኩ ወይም ቁጥሮቹን በኪቦርድ ይጻፉ።'
+                : 'How to unlock: tap calendar day numbers 1–9 (day 10 = 0) or type these digits on your keyboard to open the private support space.'}
+            </p>
 
             <label htmlFor="setup-diary-pin">
               {am
@@ -227,8 +244,7 @@ export function CalcRoot({ onOpenOrganization }: { onOpenOrganization?: () => vo
       initialLanguage={getStoredLanguage()}
       pinStore={pinStore}
       onUnlockSafe={openProtected}
-      onUnlockDecoy={() => setDecoyOpen(true)}
-      onOpenOrganization={handleOpenOrganization}
+      onUnlockDecoy={openDecoy}
     />
   );
 }

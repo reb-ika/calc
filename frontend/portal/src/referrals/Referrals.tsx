@@ -15,11 +15,37 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
 
   const roleConfig = ROLE_DESK_CONFIG[staff.role];
 
+  const isDemoMode = staff.id.startsWith('demo-');
+
   const loadData = useCallback(async () => {
-    if (staff.id.startsWith('demo-')) {
+    if (isDemoMode) {
       const otherServices = toServiceFallbackList().filter((s) => s.id !== staff.serviceId);
       setServices(otherServices);
       setToServiceId((prev) => prev || otherServices[0]?.id || '');
+      const demoPassport: StaffIntakeItem = {
+        id: 'e0000001-0000-4000-8000-000000000001',
+        status: 'redeemed',
+        scopes: ['triage_summary', 'referral_routing'],
+        routing: staff.serviceId,
+        createdAt: '2026-12-04T09:15:00.000Z',
+        expiresAt: '2026-12-05T09:15:00.000Z',
+      };
+      setIntakeItems([demoPassport]);
+      setPassportId((prev) => prev || demoPassport.id);
+      setReferrals((prev) =>
+        prev.length > 0
+          ? prev
+          : [
+              {
+                id: 'd0000001-0000-4000-8000-000000000001',
+                passportId: demoPassport.id,
+                fromServiceId: staff.serviceId,
+                toServiceId: otherServices[0]?.id ?? 'awsad-shelter',
+                status: 'pending',
+                createdAt: '2026-12-04T09:40:00.000Z',
+              },
+            ],
+      );
       return;
     }
     try {
@@ -45,7 +71,7 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
     } catch (err) {
       setError(err instanceof PortalApiError ? err.message : 'Failed to load referrals');
     }
-  }, [staff.id, staff.serviceId, roleConfig.referrals.recommendedTypes]);
+  }, [isDemoMode, staff.serviceId, roleConfig.referrals.recommendedTypes]);
 
   useEffect(() => {
     void loadData();
@@ -53,8 +79,21 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
-    if (!passportId || !toServiceId) return;
+    if (!toServiceId) return;
     setError('');
+    if (isDemoMode) {
+      const demoItem: ReferralResponse = {
+        id: `d0000001-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, '0')}`,
+        passportId: passportId || 'demo-case-1',
+        fromServiceId: staff.serviceId,
+        toServiceId,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      setReferrals((prev) => [demoItem, ...prev]);
+      return;
+    }
+    if (!passportId) return;
     try {
       await portalApi.createReferral(passportId, toServiceId);
       await loadData();
@@ -65,6 +104,10 @@ export function Referrals({ staff, refreshKey }: { staff: StaffProfile; refreshK
 
   async function handleUpdate(id: string, status: 'accepted' | 'declined' | 'completed') {
     setError('');
+    if (isDemoMode) {
+      setReferrals((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      return;
+    }
     try {
       await portalApi.updateReferralStatus(id, status);
       await loadData();

@@ -112,9 +112,9 @@ export function PortalApp({
           />
           <Route path="/referrals" element={<Referrals staff={staff} refreshKey={streamTick} />} />
           <Route path="/capacity" element={<Capacity staff={staff} />} />
-          <Route path="/gaps" element={<Gaps />} />
-          <Route path="/alerts" element={<Alerts refreshKey={streamTick} />} />
-          <Route path="/audit" element={<Audit />} />
+          <Route path="/gaps" element={<Gaps staff={staff} />} />
+          <Route path="/alerts" element={<Alerts staff={staff} refreshKey={streamTick} />} />
+          <Route path="/audit" element={<Audit staff={staff} />} />
           <Route path="/admin" element={<AdminDesk />} />
           <Route path="*" element={<Navigate to={defaultRoute} replace />} />
         </Route>

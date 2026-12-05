@@ -25,13 +25,19 @@ export function ReportCodes({ staff, refreshKey }: { staff: StaffProfile; refres
   const [loading, setLoading] = useState(false);
 
   const loadNotifications = useCallback(async () => {
+    if (staff.id.startsWith('demo-')) {
+      setNotifications([]);
+      return;
+    }
     try {
       const result = await portalApi.listIntake('issued');
       setNotifications(result.items);
     } catch (err) {
-      setError(err instanceof PortalApiError ? err.message : 'Unable to load report notifications.');
+      setError(
+        err instanceof PortalApiError ? err.message : 'Unable to load report notifications.',
+      );
     }
-  }, [refreshKey]);
+  }, [staff.id, refreshKey]);
 
   useEffect(() => {
     void loadNotifications();
@@ -123,22 +129,34 @@ export function ReportCodes({ staff, refreshKey }: { staff: StaffProfile; refres
             {loading ? 'Opening encrypted report…' : 'Open exact report'}
           </Button>
         </form>
-        {error ? <p role="alert" className="text-[#c0392b]">{error}</p> : null}
-        {decryptError ? <p role="alert" className="text-[#c0392b]">{decryptError}</p> : null}
+        {error ? (
+          <p role="alert" className="text-[#c0392b]">
+            {error}
+          </p>
+        ) : null}
+        {decryptError ? (
+          <p role="alert" className="text-[#c0392b]">
+            {decryptError}
+          </p>
+        ) : null}
       </Card>
 
       {redeemed && (
         <Card className="grid gap-3 bg-white p-5">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="info">Report opened</Badge>
-            <span className="text-sm text-[#6c7268]">Expires {new Date(redeemed.expiresAt).toLocaleString()}</span>
+            <span className="text-sm text-[#6c7268]">
+              Expires {new Date(redeemed.expiresAt).toLocaleString()}
+            </span>
           </div>
           {report ? (
             <pre className="whitespace-pre-wrap overflow-auto rounded-[10px] border border-[#e5e0d4] bg-[#f7f5ee] p-4 text-sm">
               {typeof report === 'string' ? report : JSON.stringify(report, null, 2)}
             </pre>
           ) : (
-            <p className="text-sm text-[#6c7268]">The report is still encrypted. Paste the secure key above to reveal it.</p>
+            <p className="text-sm text-[#6c7268]">
+              The report is still encrypted. Paste the secure key above to reveal it.
+            </p>
           )}
         </Card>
       )}
@@ -146,13 +164,20 @@ export function ReportCodes({ staff, refreshKey }: { staff: StaffProfile; refres
       <Card className="grid gap-2 bg-white p-5">
         <h2 className="font-display text-lg text-[#1c261e]">Incoming notifications</h2>
         {notifications.length === 0 ? (
-          <p className="text-sm text-[#6c7268]">No new encrypted reports are waiting for {staff.serviceId}.</p>
+          <p className="text-sm text-[#6c7268]">
+            No new encrypted reports are waiting for {staff.serviceId}.
+          </p>
         ) : (
           notifications.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e0d4] py-2 last:border-b-0">
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e0d4] py-2 last:border-b-0"
+            >
               <div>
                 <strong>Encrypted report waiting</strong>
-                <p className="text-xs text-[#6c7268]">Received {new Date(item.createdAt).toLocaleString()}</p>
+                <p className="text-xs text-[#6c7268]">
+                  Received {new Date(item.createdAt).toLocaleString()}
+                </p>
               </div>
               <Badge tone="warning">Code required</Badge>
             </div>

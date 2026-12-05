@@ -1,13 +1,89 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ProtectedApp from './app/index.js';
+import { RightsPage } from './app/rights/RightsPage.js';
+import { clearActiveSessionCode } from './boot.js';
+import { DiaryDecoy } from './disguise/DiaryDecoy.js';
 import { CycleApp } from './disguise/EthCalendar/CycleApp.js';
 import { toEthiopicDate } from './disguise/EthCalendar/ethiopic.js';
+import {
+  flushSurvivorHistory,
+  hasEncryptedHistory,
+  isHistorySessionUnlocked,
+  lockSurvivorHistorySession,
+  unlockSurvivorHistory,
+} from './lib/crypto/survivorHistoryStore.js';
 import { hashPin, loadDualPinStore } from './lib/pinCrypto.js';
 import { CalcRoot } from './main.js';
 
+function createPersistentMockIdb(): { idb: IDBFactory; rawStore: Map<string, unknown> } {
+  const rawStore = new Map<string, unknown>();
+  const makeReq = <T,>(run: () => T) => {
+    const req: Record<string, unknown> = {
+      result: undefined as T | undefined,
+      error: null,
+      onsuccess: null,
+      onerror: null,
+      onupgradeneeded: null,
+    };
+    setTimeout(() => {
+      try {
+        req.result = run();
+        if (typeof req.onupgradeneeded === 'function') {
+          (req.onupgradeneeded as () => void)();
+        }
+        if (typeof req.onsuccess === 'function') {
+          (req.onsuccess as () => void)();
+        }
+      } catch (err) {
+        req.error = err;
+        if (typeof req.onerror === 'function') {
+          (req.onerror as () => void)();
+        }
+      }
+    }, 0);
+    return req;
+  };
+
+  const idb = {
+    open: () => {
+      const db = {
+        objectStoreNames: { contains: () => true },
+        createObjectStore: () => ({}),
+        close: () => undefined,
+        transaction: () => ({
+          objectStore: () => ({
+            get: (k: IDBValidKey) => makeReq(() => rawStore.get(String(k))),
+            put: (v: unknown, k: IDBValidKey) =>
+              makeReq(() => {
+                rawStore.set(String(k), v);
+                return k;
+              }),
+            delete: (k: IDBValidKey) =>
+              makeReq(() => {
+                rawStore.delete(String(k));
+              }),
+          }),
+        }),
+      };
+      return makeReq(() => db) as unknown as IDBOpenDBRequest;
+    },
+    deleteDatabase: () =>
+      makeReq(() => {
+        rawStore.clear();
+      }) as unknown as IDBOpenDBRequest,
+    databases: async () => [{ name: 'cycle_local_store', version: 1 }],
+  } as unknown as IDBFactory;
+
+  return { idb, rawStore };
+}
+
 describe('@safe-path/web', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    lockSurvivorHistorySession();
+    clearActiveSessionCode();
+  });
 
   it('converts Gregorian dates accurately to the 13-month Ethiopian calendar', () => {
     const eth = toEthiopicDate(new Date(2026, 8, 26)); // September 26, 2026
@@ -102,7 +178,7 @@ describe('@safe-path/web', () => {
     expect(screen.getByRole('heading', { name: 'Has 72 hours passed?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
     expect(screen.getByRole('heading', { name: 'Help Chat' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Call 7711' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Call 7711' }).length).toBeGreaterThanOrEqual(1);
     expect(getCurrentPosition).not.toHaveBeenCalled();
 
     // All 8 survivor-support cards are rendered
@@ -150,7 +226,7 @@ describe('@safe-path/web', () => {
     expect(screen.queryByRole('button', { name: 'Picture mode' })).toBeNull();
   });
 
-  it('shows the green Partner Portal button on setup and calendar entry', async () => {
+  it('shows Partner Portal only on setup and removes it from the disguised calendar page', async () => {
     localStorage.clear();
     const onOrgFromSetup = vi.fn();
     const { unmount } = render(<CalcRoot onOpenOrganization={onOrgFromSetup} />);
@@ -162,18 +238,15 @@ describe('@safe-path/web', () => {
       safe: await hashPin('2580'),
       duress: await hashPin('7391'),
     };
-    const onOrgFromCalendar = vi.fn();
     render(
       <CycleApp
         initialLanguage="en"
         pinStore={store}
         onUnlockSafe={vi.fn()}
         onUnlockDecoy={vi.fn()}
-        onOpenOrganization={onOrgFromCalendar}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Partner Portal' }));
-    expect(onOrgFromCalendar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Partner Portal' })).toBeNull();
   });
 
   it('explains How Safe Path works when clicked and shows translation-pending notice for non-English chat', () => {
@@ -267,5 +340,161 @@ describe('@safe-path/web', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send transcript' }));
 
     expect(screen.getByText('I need medical help within 72 hours')).toBeTruthy();
+  });
+
+  it('persists approved chat, notes, care progress & referrals in encrypted IndexedDB across Quick Exit & reload while blocking Diary PIN', async () => {
+    localStorage.clear();
+    const { idb, rawStore } = createPersistentMockIdb();
+    const onQuickExitOverride = vi.fn();
+
+    // 1. Unlock protected workspace with Safe PIN "2580"
+    const firstSession = render(
+      <ProtectedApp
+        initialPasscode="2580"
+        customIdb={idb}
+        onQuickExitOverride={onQuickExitOverride}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'No — within 72 hours' }));
+    await waitFor(() => expect(isHistorySessionUnlocked()).toBe(true), { timeout: 5000 });
+
+    // Send approved chat message
+    fireEvent.change(screen.getByLabelText('Message AI helper'), {
+      target: { value: 'Need private Addis health info' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.getByText('Need private Addis health info')).toBeTruthy());
+
+    // Save care progress reminder
+    fireEvent.click(screen.getAllByRole('button', { name: 'Care (72h)' })[0]!);
+    fireEvent.change(screen.getByLabelText('Neutral reminder label'), {
+      target: { value: 'Clinic PEP check' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add reminder' }));
+
+    // Save encrypted vault note
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /Private record vault/i }));
+    await screen.findByLabelText(/Optional extra passphrase/i);
+    fireEvent.change(screen.getByLabelText('Private record'), {
+      target: { value: 'Kept confidential doctor note safely.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Encrypt on device/i }));
+    await waitFor(() => expect(screen.getByText(/Saved private notes \(1\)/)).toBeTruthy());
+
+    // Prepare report in Help Chat and hand off to Tell-once passport
+    fireEvent.click(screen.getAllByRole('button', { name: 'Help Chat' })[0]!);
+    fireEvent.change(screen.getByLabelText('Message AI helper'), {
+      target: { value: 'Yes, prepare report' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const sendButtons = await screen.findAllByRole('button', {
+      name: /Send encrypted report & get code/i,
+    });
+    fireEvent.click(sendButtons[0]!);
+    fireEvent.change(screen.getByLabelText(/Report summary to encrypt for this organization/i), {
+      target: { value: 'Need confidential shelter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Encrypt and send this report/i }));
+    await waitFor(() => expect(screen.getByText(/Saved referral codes \(1\)/)).toBeTruthy(), {
+      timeout: 5000,
+    });
+
+    // Wait for async encrypted IDB write queue and verify ciphertext contains no plaintext strings
+    await flushSurvivorHistory();
+    await waitFor(() => expect(rawStore.size).toBeGreaterThan(0));
+    const decryptedCheck = await unlockSurvivorHistory('2580', idb);
+    expect(
+      decryptedCheck.snapshot.chatHistory.some((m) =>
+        m.text.includes('Need private Addis health info'),
+      ),
+    ).toBe(true);
+    expect(decryptedCheck.snapshot.notes.length).toBe(1);
+    expect(
+      decryptedCheck.snapshot.careProgress.reminders.some((r) => r.label === 'Clinic PEP check'),
+    ).toBe(true);
+    expect(decryptedCheck.snapshot.referrals.length).toBe(1);
+
+    const serializedRaw = JSON.stringify(rawStore.get('profile_blob'));
+    expect(serializedRaw).not.toContain('Need private Addis health info');
+    expect(serializedRaw).not.toContain('Kept confidential doctor note safely.');
+
+    // 2. Quick Exit locks session in memory WITHOUT deleting encrypted IndexedDB
+    fireEvent.click(screen.getAllByRole('button', { name: /Exit/i })[0]!);
+    expect(onQuickExitOverride).toHaveBeenCalledTimes(1);
+    expect(isHistorySessionUnlocked()).toBe(false);
+    expect(await hasEncryptedHistory(idb)).toBe(true);
+    firstSession.unmount();
+
+    // 3. Diary PIN ("7391") must NEVER decrypt protected history
+    await expect(unlockSurvivorHistory('7391', idb)).rejects.toThrow(/Incorrect passcode/i);
+    expect(isHistorySessionUnlocked()).toBe(false);
+
+    // 4. Simulate browser reload & re-entry with correct Safe PIN ("2580") -> restores records automatically
+    lockSurvivorHistorySession();
+    const restoredSession = render(<ProtectedApp initialPasscode="2580" customIdb={idb} />);
+    await waitFor(() => expect(screen.getByText('Need private Addis health info')).toBeTruthy(), {
+      timeout: 5000,
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Care (72h)' })[0]!);
+    expect(screen.getByText(/Clinic PEP check/)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /Private record vault/i }));
+    expect(screen.getByText(/Kept confidential doctor note safely\./)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /Tell-once passport/i }));
+    expect(screen.getByText(/Saved referral codes \(1\)/)).toBeTruthy();
+    restoredSession.unmount();
+  }, 20000);
+
+  it('provides a realistic personal Diary web app that creates, searches, toggles Night/Light mode & saves entries locally', () => {
+    localStorage.clear();
+    const { unmount } = render(<DiaryDecoy onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'My Diary' })).toBeTruthy();
+    const mainEl = screen.getByRole('main', { name: 'Personal diary' });
+    expect(mainEl.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+    expect(mainEl.getAttribute('data-theme')).toBe('night');
+
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Study session at library' },
+    });
+    fireEvent.change(screen.getByLabelText('Your diary note'), {
+      target: { value: 'Finished biology chapter and drank macchiato with friends.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+    expect(screen.getByText(/Entry saved to your personal diary/i)).toBeTruthy();
+    unmount();
+
+    // Reopen diary, switch to Saved entries tab, and confirm entry persisted & is searchable
+    render(<DiaryDecoy onBack={vi.fn()} />);
+    expect(screen.getByRole('main', { name: 'Personal diary' }).getAttribute('data-theme')).toBe(
+      'night',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Saved entries/i }));
+    expect(screen.getByText('Study session at library')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search diary entries'), {
+      target: { value: 'macchiato' },
+    });
+    expect(screen.getByText('Study session at library')).toBeTruthy();
+  });
+
+  it('renders Ethiopia Women Rights content pack across situations, myths, gaps, and languages', () => {
+    render(<RightsPage language="en" onOpenSupport={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Rights of Women in Ethiopia' })).toBeTruthy();
+    expect(screen.getAllByText(/7711/).length).toBeGreaterThanOrEqual(1);
+
+    // Switch situation to S4 (pregnancy & work)
+    fireEvent.click(screen.getByRole('button', { name: /S4:/ }));
+    expect(screen.getByText(/Maternity leave/)).toBeTruthy();
+
+    // Switch to Myth vs Fact tab
+    fireEvent.click(screen.getByRole('tab', { name: /Myth vs Fact/i }));
+    expect(screen.getByText(/both spouses must agree to sell/i)).toBeTruthy();
   });
 });

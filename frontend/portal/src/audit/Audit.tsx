@@ -1,25 +1,64 @@
-import type { AuditLogItem } from '@safe-path/shared';
+import type { AuditLogItem, StaffProfile } from '@safe-path/shared';
 import { Eyebrow } from '@safe-path/ui';
 import { useEffect, useState } from 'react';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 
-export function Audit() {
+const DEMO_AUDIT_ITEMS: AuditLogItem[] = [
+  {
+    id: 'b0000001-0000-4000-8000-000000000001',
+    actorStaffId: null,
+    action: 'passport.issued',
+    objectType: 'passport',
+    objectId: 'KP72M4',
+    at: '2026-12-04T09:15:00.000Z',
+  },
+  {
+    id: 'b0000001-0000-4000-8000-000000000002',
+    actorStaffId: 'c0000001-0000-4000-8000-000000000002',
+    action: 'referral.created',
+    objectType: 'referral',
+    objectId: 'ref-gandhi-awsad',
+    at: '2026-12-04T09:30:00.000Z',
+  },
+  {
+    id: 'b0000001-0000-4000-8000-000000000003',
+    actorStaffId: 'c0000001-0000-4000-8000-000000000001',
+    action: 'capacity.updated',
+    objectType: 'service',
+    objectId: 'gandhi-osc',
+    at: '2026-12-04T10:05:00.000Z',
+  },
+];
+
+export function Audit({ staff }: { staff?: StaffProfile }) {
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
+  const isDemoMode = Boolean(staff?.id.startsWith('demo-'));
 
   useEffect(() => {
+    setError('');
+    if (isDemoMode) {
+      setItems(DEMO_AUDIT_ITEMS);
+      setTotal(DEMO_AUDIT_ITEMS.length);
+      return;
+    }
     portalApi
       .getAudit(page, 25)
       .then((res) => {
         setItems(res.items);
         setTotal(res.total);
       })
-      .catch((err) =>
-        setError(err instanceof PortalApiError ? err.message : 'Unable to load audit log'),
-      );
-  }, [page]);
+      .catch((err) => {
+        if (staff) {
+          setError(err instanceof PortalApiError ? err.message : 'Unable to load audit log');
+        } else {
+          setItems(DEMO_AUDIT_ITEMS);
+          setTotal(DEMO_AUDIT_ITEMS.length);
+        }
+      });
+  }, [isDemoMode, page, staff]);
 
   return (
     <div className="grid gap-4">

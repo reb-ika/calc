@@ -3,8 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PortalApp } from './App.js';
-import { PortalShell } from './layout/PortalShell.js';
+import { Alerts } from './alerts/Alerts.js';
+import { Audit } from './audit/Audit.js';
+import { Capacity } from './capacity/Capacity.js';
+import { Gaps } from './gaps/Gaps.js';
 import { Intake } from './intake/Intake.js';
+import { PortalShell } from './layout/PortalShell.js';
+import { Referrals } from './referrals/Referrals.js';
 
 describe('@safe-path/portal', () => {
   afterEach(() => {
@@ -212,5 +217,38 @@ describe('@safe-path/portal', () => {
 
     await waitFor(() => expect(screen.getByText('Support & Consultation Workspace')).toBeTruthy());
     expect(screen.getByText('Assigned consultations')).toBeTruthy();
+  });
+
+  it('loads Alerts, Gaps, Audit, Referrals & Capacity in demo mode with zero API error banners', async () => {
+    const demoAdmin: StaffProfile = {
+      id: 'demo-admin-1',
+      serviceId: 'gandhi-osc',
+      role: 'admin',
+      email: 'admin@kokeb.demo',
+      mfaVerified: true,
+    };
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <Alerts staff={demoAdmin} refreshKey={0} />
+        <Gaps staff={demoAdmin} />
+        <Audit staff={demoAdmin} />
+        <Referrals staff={demoAdmin} refreshKey={0} />
+        <Capacity staff={demoAdmin} />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Addis Ababa (Bole)')).toBeTruthy();
+      expect(screen.getAllByText('< 5 (suppressed)').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('passport.issued')).toBeTruthy();
+      expect(screen.getByText('Create warm referral')).toBeTruthy();
+    });
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+
+    // Interactive demo referral creation works offline without API errors
+    fireEvent.click(screen.getByRole('button', { name: 'Create warm referral' }));
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    unmount();
   });
 });

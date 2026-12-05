@@ -1,21 +1,54 @@
-import type { StaffAlertItem } from '@safe-path/shared';
+import type { StaffAlertItem, StaffProfile } from '@safe-path/shared';
 import { Badge, Eyebrow } from '@safe-path/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalApiError, portalApi } from '../lib/portalApi.js';
 
-export function Alerts({ refreshKey }: { refreshKey: number }) {
+const DEMO_ALERTS: StaffAlertItem[] = [
+  {
+    id: 'a0000001-0000-4000-8000-000000000001',
+    kind: 'checkin',
+    regionCoarse: 'Addis Ababa (Bole)',
+    status: 'open',
+    createdAt: '2026-12-04T09:20:00.000Z',
+  },
+  {
+    id: 'a0000001-0000-4000-8000-000000000002',
+    kind: 'sos',
+    regionCoarse: 'Adama',
+    status: 'acknowledged',
+    createdAt: '2026-12-04T08:10:00.000Z',
+  },
+  {
+    id: 'a0000001-0000-4000-8000-000000000003',
+    kind: 'duress',
+    regionCoarse: 'Hawassa',
+    status: 'resolved',
+    createdAt: '2026-12-03T17:45:00.000Z',
+  },
+];
+
+export function Alerts({ staff, refreshKey = 0 }: { staff?: StaffProfile; refreshKey?: number }) {
   const [items, setItems] = useState<StaffAlertItem[]>([]);
   const [error, setError] = useState('');
+  const isDemoMode = Boolean(staff?.id.startsWith('demo-'));
 
   const loadAlerts = useCallback(async () => {
     setError('');
+    if (isDemoMode) {
+      setItems((prev) => (prev.length > 0 ? prev : DEMO_ALERTS));
+      return;
+    }
     try {
       const res = await portalApi.listAlerts();
       setItems(res.items);
     } catch (err) {
-      setError(err instanceof PortalApiError ? err.message : 'Unable to load alerts');
+      if (staff) {
+        setError(err instanceof PortalApiError ? err.message : 'Unable to load alerts');
+      } else {
+        setItems(DEMO_ALERTS);
+      }
     }
-  }, []);
+  }, [isDemoMode, staff]);
 
   useEffect(() => {
     void loadAlerts();
@@ -23,6 +56,10 @@ export function Alerts({ refreshKey }: { refreshKey: number }) {
 
   async function updateStatus(id: string, status: 'acknowledged' | 'resolved') {
     setError('');
+    if (isDemoMode) {
+      setItems((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+      return;
+    }
     try {
       await portalApi.updateAlertStatus(id, status);
       await loadAlerts();

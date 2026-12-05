@@ -1,8 +1,22 @@
 // OWNER: Sosi & Elsa | TASK: C1 / B2 / B4 / B6 / B7
 import type { Language } from '@safe-path/shared';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { clearActiveSessionCode, getActiveSessionCode, setActiveSessionCode } from '../boot.js';
 import { KokebLogo, PasswordEyeIcon } from '../components/KokebLogo.js';
 import { initAutoLock } from '../lib/autoLock.js';
+import {
+  createEmptyHistorySnapshot,
+  deleteEncryptedHistory,
+  lockSurvivorHistorySession,
+  rekeySurvivorHistory,
+  saveSurvivorHistory,
+  unlockSurvivorHistory,
+  type SavedCareProgress,
+  type SavedChatMessage,
+  type SavedPrivateNote,
+  type SavedReferralRecord,
+  type SurvivorHistorySnapshot,
+} from '../lib/crypto/survivorHistoryStore.js';
 import { getLocaleUi, isTranslationPending } from '../lib/i18n.js';
 import {
   clearDualPinStore,
@@ -170,7 +184,16 @@ function Footer({ view, setView }: { view: View; setView: (view: View) => void }
   );
 }
 
-export default function ProtectedApp() {
+export default function ProtectedApp({
+  initialPasscode,
+  onQuickExitOverride,
+  customIdb,
+}: {
+  initialPasscode?: string;
+  onQuickExitOverride?: () => void;
+  customIdb?: IDBFactory;
+} = {}) {
+  const effectivePasscode = initialPasscode ?? getActiveSessionCode() ?? undefined;
   const [view, setView] = useState<View>('helper');
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
   const [theme, setTheme] = useState<'night' | 'light'>(getInitialTheme);
@@ -179,11 +202,152 @@ export default function ProtectedApp() {
   const [passportDraft, setPassportDraft] = useState('');
   const [passportTargetServiceId, setPassportTargetServiceId] = useState('');
 
+  // Persistent anonymous encrypted history in IndexedDB (key kept in memory only while unlocked)
+  const [historySnapshot, setHistorySnapshot] = useState<SurvivorHistorySnapshot>(() =>
+    createEmptyHistorySnapshot(true),
+  );
+  const [historyUnlocked, setHistoryUnlocked] = useState(false);
+  const [historyLockedError, setHistoryLockedError] = useState('');
+  const [historyHydratedVersion, setHistoryHydratedVersion] = useState(0);
+  const snapshotRef = useRef(historySnapshot);
+  snapshotRef.current = historySnapshot;
+
   // Settings inside More Tools (moved out of calendar)
   const [newPin, setNewPin] = useState('');
   const [showNewPin, setShowNewPin] = useState(false);
   const [pinStatus, setPinStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const handleQuickExit = useCallback(() => {
+    lockSurvivorHistorySession();
+    clearActiveSessionCode();
+    setHistoryUnlocked(false);
+    setHistorySnapshot(createEmptyHistorySnapshot(true));
+    if (onQuickExitOverride) {
+      onQuickExitOverride();
+    } else {
+      quickExit();
+    }
+  }, [onQuickExitOverride]);
+
+  useEffect(() => {
+    if (!effectivePasscode) return;
+    let active = true;
+    void unlockSurvivorHistory(effectivePasscode, customIdb)
+      .then(({ snapshot, existed }) => {
+        if (!active) return;
+        const current = snapshotRef.current;
+        const hydrated = existed
+          ? {
+              ...snapshot,
+              chatHistory:
+                snapshot.chatHistory.length > 0 ? snapshot.chatHistory : current.chatHistory,
+              userMessages:
+                snapshot.userMessages.length > 0 ? snapshot.userMessages : current.userMessages,
+              notes: snapshot.notes.length > 0 ? snapshot.notes : current.notes,
+              referrals: snapshot.referrals.length > 0 ? snapshot.referrals : current.referrals,
+              timingStatus: snapshot.timingStatus ?? current.timingStatus,
+              careProgress:
+                current.careProgress.reminders.length > snapshot.careProgress.reminders.length
+                  ? current.careProgress
+                  : snapshot.careProgress,
+            }
+          : current;
+        snapshotRef.current = hydrated;
+        setHistorySnapshot(hydrated);
+        setHistoryUnlocked(true);
+        setHistoryLockedError('');
+        setHistoryHydratedVersion((v) => v + 1);
+        if (hydrated.timingStatus) {
+          setTimingStatus(hydrated.timingStatus);
+          setTimingModalOpen(false);
+        }
+        if (
+          hydrated.approved &&
+          (hydrated.chatHistory.length > 0 ||
+            hydrated.notes.length > 0 ||
+            hydrated.referrals.length > 0 ||
+            hydrated.timingStatus)
+        ) {
+          void saveSurvivorHistory(hydrated, customIdb).catch(() => undefined);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setHistoryUnlocked(false);
+        setHistoryLockedError('Protected records remain locked for this session.');
+      });
+    return () => {
+      active = false;
+      lockSurvivorHistorySession();
+    };
+  }, [effectivePasscode, customIdb]);
+
+  const commitHistoryUpdate = useCallback(
+    (updater: (prev: SurvivorHistorySnapshot) => SurvivorHistorySnapshot) => {
+      const next = updater(snapshotRef.current);
+      snapshotRef.current = next;
+      setHistorySnapshot(next);
+      if (historyUnlocked && next.approved) {
+        void saveSurvivorHistory(next, customIdb).catch(() => undefined);
+      }
+    },
+    [historyUnlocked, customIdb],
+  );
+
+  const handleHistoryChatChange = useCallback(
+    (chatHistory: SavedChatMessage[], userMessages: string[]) => {
+      commitHistoryUpdate((prev) => ({ ...prev, chatHistory, userMessages }));
+    },
+    [commitHistoryUpdate],
+  );
+
+  const handleCareProgressChange = useCallback(
+    (careProgress: SavedCareProgress) => {
+      commitHistoryUpdate((prev) => ({ ...prev, careProgress }));
+    },
+    [commitHistoryUpdate],
+  );
+
+  const handleSaveNoteToHistory = useCallback(
+    (entry: SavedPrivateNote) => {
+      commitHistoryUpdate((prev) => ({
+        ...prev,
+        notes: [entry, ...prev.notes],
+      }));
+    },
+    [commitHistoryUpdate],
+  );
+
+  const handleSaveReferral = useCallback(
+    (record: SavedReferralRecord) => {
+      commitHistoryUpdate((prev) => ({
+        ...prev,
+        referrals: [record, ...prev.referrals.filter((r) => r.code !== record.code)],
+      }));
+    },
+    [commitHistoryUpdate],
+  );
+
+  const handleToggleHistoryApproval = useCallback(
+    (approved: boolean) => {
+      const next: SurvivorHistorySnapshot = { ...snapshotRef.current, approved };
+      snapshotRef.current = next;
+      setHistorySnapshot(next);
+      if (historyUnlocked && approved) {
+        void saveSurvivorHistory(next, customIdb).catch(() => undefined);
+      }
+    },
+    [historyUnlocked, customIdb],
+  );
+
+  const updateTimingStatus = useCallback(
+    (status: TimingStatus) => {
+      setTimingStatus(status);
+      commitHistoryUpdate((prev) => ({ ...prev, timingStatus: status }));
+    },
+    [commitHistoryUpdate],
+  );
 
   const setLanguage = (next: Language) => {
     setLanguageState(next);
@@ -210,6 +374,10 @@ export default function ProtectedApp() {
         const fallbackDuress = await hashPin('7391');
         saveDualPinStore({ safe: nextSafe, duress: fallbackDuress });
       }
+      if (historyUnlocked) {
+        await rekeySurvivorHistory(newPin, snapshotRef.current, customIdb);
+      }
+      setActiveSessionCode(newPin);
       localStorage.setItem('cycle_configured', '1');
       setNewPin('');
       setPinStatus('Protected passcode updated.');
@@ -228,8 +396,9 @@ export default function ProtectedApp() {
     } catch {
       // Ignore storage errors.
     }
+    void deleteEncryptedHistory(customIdb).catch(() => undefined);
     setConfirmReset(false);
-    quickExit();
+    handleQuickExit();
   };
 
   const toggleTheme = () => {
@@ -243,14 +412,14 @@ export default function ProtectedApp() {
   };
 
   useEffect(() => {
-    const stopAutoLock = initAutoLock(quickExit, 5 * 60 * 1000);
+    const stopAutoLock = initAutoLock(handleQuickExit, 5 * 60 * 1000);
     const supportsMotion =
       'DeviceMotionEvent' in window &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(pointer: coarse)').matches;
-    const stopShakeExit = supportsMotion ? initShakeToExit(quickExit) : () => undefined;
+    const stopShakeExit = supportsMotion ? initShakeToExit(handleQuickExit) : () => undefined;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') quickExit();
+      if (event.key === 'Escape') handleQuickExit();
     };
     window.addEventListener('keydown', handleEscape);
     return () => {
@@ -258,12 +427,12 @@ export default function ProtectedApp() {
       stopShakeExit();
       window.removeEventListener('keydown', handleEscape);
     };
-  }, []);
+  }, [handleQuickExit]);
 
   return (
     <main className="protected" data-theme={theme}>
       <Header
-        onExit={quickExit}
+        onExit={handleQuickExit}
         view={view}
         setView={setView}
         theme={theme}
@@ -279,6 +448,12 @@ export default function ProtectedApp() {
       )}
 
       <div className="sp-content">
+        {historyLockedError && (
+          <p className="notice" role="alert">
+            {historyLockedError}
+          </p>
+        )}
+
         {view === 'helper' && (
           <HelperPage
             language={language}
@@ -288,6 +463,12 @@ export default function ProtectedApp() {
             onTalkToProfessional={() => setView('professionals')}
             onOpenCare={() => setView('care')}
             onOpenMore={() => setView('more')}
+            savedMessages={historySnapshot.chatHistory}
+            savedUserHistory={historySnapshot.userMessages}
+            historyHydratedVersion={historyHydratedVersion}
+            historyApproved={historySnapshot.approved}
+            onToggleHistoryApproval={handleToggleHistoryApproval}
+            onHistoryChange={handleHistoryChatChange}
             onPreparePassport={(summaryText, serviceId) => {
               setPassportDraft(summaryText);
               setPassportTargetServiceId(serviceId ?? '');
@@ -305,7 +486,13 @@ export default function ProtectedApp() {
         )}
 
         {view === 'care' && (
-          <CarePage language={language} onTalkToPerson={() => setView('directory')} />
+          <CarePage
+            language={language}
+            onTalkToPerson={() => setView('directory')}
+            initialCareProgress={historySnapshot.careProgress}
+            historyHydratedVersion={historyHydratedVersion}
+            onCareProgressChange={handleCareProgressChange}
+          />
         )}
         {view === 'directory' && (
           <DirectoryPage
@@ -410,6 +597,35 @@ export default function ProtectedApp() {
               </div>
             </div>
 
+            <div className="sp-settings-card" style={{ marginTop: '12px' }}>
+              <p className="card-kicker">ENCRYPTED DEVICE HISTORY (INDEXEDDB)</p>
+              <p className="hint" style={{ marginTop: 0 }}>
+                {historyUnlocked
+                  ? `Encrypted session unlocked on this device only: ${historySnapshot.chatHistory.length} chat messages, ${historySnapshot.notes.length} notes, ${historySnapshot.careProgress.reminders.length} care reminders, ${historySnapshot.referrals.length} referrals. Nothing is sent to any server.`
+                  : 'Enter via your Protected PIN from the calendar to encrypt and automatically restore saved chat, notes, care progress, and referrals across Quick Exit and browser refresh.'}
+              </p>
+              <div className="sp-msg-actions">
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={historySnapshot.approved}
+                    onChange={(e) => handleToggleHistoryApproval(e.target.checked)}
+                  />
+                  <span>Save approved history on this device (AES-GCM encrypted)</span>
+                </label>
+                <button type="button" className="sp-outline-pill" onClick={handleQuickExit}>
+                  Lock &amp; Quick Exit (keep encrypted records)
+                </button>
+              </div>
+            </div>
+
             <div className="sp-more-grid">
               <button type="button" className="sp-more-card" onClick={() => setView('passport')}>
                 <strong>Tell-once passport</strong>
@@ -424,8 +640,8 @@ export default function ProtectedApp() {
                 <span>Save encrypted notes on this device</span>
               </button>
               <button type="button" className="sp-more-card" onClick={() => setView('rights')}>
-                <strong>Rights &amp; phone safety</strong>
-                <span>Clear guides for digital privacy and rights</span>
+                <strong>Rights &amp; Ethiopia women&apos;s laws</strong>
+                <span>Clear guides on legal protections, myths &amp; phone safety</span>
               </button>
               <button type="button" className="sp-more-card" onClick={() => setView('trust')}>
                 <strong>Privacy &amp; clear data</strong>
@@ -444,6 +660,8 @@ export default function ProtectedApp() {
               initialSummary={passportDraft}
               initialServiceId={passportTargetServiceId}
               initialTimingStatus={timingStatus}
+              savedReferrals={historySnapshot.referrals}
+              onSaveReferral={handleSaveReferral}
             />
           </>
         )}
@@ -452,7 +670,7 @@ export default function ProtectedApp() {
             <button type="button" className="back" onClick={() => setView('more')}>
               ← Back
             </button>
-            <RightsPage />
+            <RightsPage language={language} onOpenSupport={() => setView('directory')} />
           </>
         )}
         {view === 'vault' && (
@@ -460,7 +678,11 @@ export default function ProtectedApp() {
             <button type="button" className="back" onClick={() => setView('more')}>
               ← Back
             </button>
-            <VaultPage />
+            <VaultPage
+              savedNotes={historySnapshot.notes}
+              historyUnlocked={historyUnlocked}
+              onSaveNoteToHistory={handleSaveNoteToHistory}
+            />
           </>
         )}
         {view === 'trust' && (
@@ -495,7 +717,7 @@ export default function ProtectedApp() {
                 type="button"
                 className="sp-modal-primary"
                 onClick={() => {
-                  setTimingStatus('within72');
+                  updateTimingStatus('within72');
                   setTimingModalOpen(false);
                 }}
               >
@@ -504,7 +726,7 @@ export default function ProtectedApp() {
               <button
                 type="button"
                 onClick={() => {
-                  setTimingStatus('past72');
+                  updateTimingStatus('past72');
                   setTimingModalOpen(false);
                 }}
               >

@@ -3,3 +3,4 @@ export * from './csv.js';
 export * from './catalog.js';
 export * from './pictureContent.js';
 export * from './ussd.js';
+export * from './womenRights.js';
